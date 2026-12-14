@@ -688,6 +688,8 @@ public final class NativeHoroscopeActivity extends Activity {
         float scale = contentWidth / sourceWidth;
         float sourcePageHeight = contentHeight / scale;
         int pageCount = (int) Math.ceil(sourceHeight / sourcePageHeight);
+        // A last slice that only holds a few pixels of bottom padding is not a page of its own.
+        if (pageCount > 1 && sourceHeight - (pageCount - 1) * sourcePageHeight < 16f) pageCount--;
         if (pageCount < 1 || pageCount > MAX_NATIVE_PDF_PAGES) {
             throw new IOException("Horoscope PDF contains " + pageCount
                     + " pages. The safety limit is " + MAX_NATIVE_PDF_PAGES + " pages.");
@@ -709,11 +711,13 @@ public final class NativeHoroscopeActivity extends Activity {
                     raster.save();
                     raster.translate(PDF_MARGIN, PDF_MARGIN);
                     raster.scale(scale, scale);
-                    // Canvas clips are fixed in device space at clipRect() time.
-                    // Move the current source-page slice to the output origin first;
-                    // clipping before this translation pushed page 2+ below the bitmap.
-                    raster.translate(0f, -sourceTop);
+                    // clipRect() is interpreted in the CURRENT coordinate system and then stored in
+                    // device space. Clip the fixed output window (0..sourcePageHeight in scaled page
+                    // coordinates) BEFORE sliding the report up by sourceTop. Clipping after the
+                    // translate moved the window to y = -sourceTop (above the bitmap) for page 2 and
+                    // later, so only page 1 was ever drawn and every other page rendered blank.
                     raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight);
+                    raster.translate(0f, -sourceTop);
                     exportHost.draw(raster);
                     raster.restore();
 
