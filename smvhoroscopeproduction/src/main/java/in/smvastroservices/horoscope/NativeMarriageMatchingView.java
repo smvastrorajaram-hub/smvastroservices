@@ -601,6 +601,22 @@ final class NativeMarriageMatchingView {
             body.addView(overlapHeading,matchWrap());
             renderTable(periods.optJSONArray("overlap"));
         }
+        JSONObject narrative=selected.optJSONObject("narrative");
+        if(narrative!=null) {
+            renderNarrativeRows(t("மணமகள் – தசா–புக்தி வாழ்க்கைப் பலன்","Bride – Dasha–Bhukti Reading"),
+                    narrative.optJSONArray("bride"));
+            renderNarrativeRows(t("மணமகன் – தசா–புக்தி வாழ்க்கைப் பலன்","Groom – Dasha–Bhukti Reading"),
+                    narrative.optJSONArray("groom"));
+            JSONObject transitNarrative=narrative.optJSONObject("transit");
+            if(transitNarrative!=null) {
+                renderNarrativeRows(t("மணமகள் – கோச்சாரப் பலன்","Bride – Transit Reading"),
+                        transitNarrative.optJSONArray("bride"));
+                renderNarrativeRows(t("மணமகன் – கோச்சாரப் பலன்","Groom – Transit Reading"),
+                        transitNarrative.optJSONArray("groom"));
+            }
+            renderNarrativeRows(t("இருவரும் இணைந்து கவனிக்க வேண்டிய நிகழ்வுகள்","Shared Relationship Considerations"),
+                    narrative.optJSONArray("shared"));
+        }
         TextView transitHeading=label(t("இருவரின் கோச்சார நிலைகள்","Both Partners' Transit Positions"),15,true);
         body.addView(transitHeading,matchWrap());
         renderTable(selected.optJSONArray("transits"));
@@ -609,6 +625,37 @@ final class NativeMarriageMatchingView {
         renderTable(selected.optJSONArray("events"));
         addMessage(t("இவை கணக்கிடப்பட்ட தசா–புக்தி மற்றும் கோச்சார நிலைகளின் பாரம்பரிய ஜோதிட விளக்கங்கள். நிகழ்வுகள் உறுதி செய்யப்பட்ட தேதிகள் அல்ல.",
                 "These are traditional astrological interpretations of calculated Dasha–Bhukti and transit positions, not guaranteed event dates."));
+    }
+
+    private void renderNarrativeRows(String title,JSONArray rows) {
+        if(rows==null||rows.length()==0)return;
+        TextView heading=label(title,15,true);
+        heading.setTextColor(Color.parseColor("#8E1B2E"));
+        LinearLayout.LayoutParams headingParams=matchWrap();
+        headingParams.topMargin=NativeUi.dpValue(context,9);
+        body.addView(heading,headingParams);
+        for(int i=0;i<rows.length();i++) {
+            Object item=rows.opt(i);
+            String text="";
+            if(item instanceof JSONObject) {
+                JSONObject row=(JSONObject)item;
+                String from=row.optString("from","");
+                String to=row.optString("to","");
+                String range=from.isEmpty()?"":from+(to.isEmpty()?"":" → "+to)+" • ";
+                text=range+row.optString("text","");
+            } else if(item!=null&&item!=JSONObject.NULL) {
+                text=String.valueOf(item);
+            }
+            if(text.trim().isEmpty())continue;
+            TextView paragraph=label(text,13,false);
+            paragraph.setLineSpacing(NativeUi.dpValue(context,2),1.08f);
+            paragraph.setBackground(NativeUi.inputBackground(context));
+            paragraph.setPadding(NativeUi.dpValue(context,9),NativeUi.dpValue(context,7),
+                    NativeUi.dpValue(context,9),NativeUi.dpValue(context,7));
+            LinearLayout.LayoutParams lp=matchWrap();
+            lp.bottomMargin=NativeUi.dpValue(context,5);
+            body.addView(paragraph,lp);
+        }
     }
 
     private void push(int kind,String key) {
