@@ -705,9 +705,9 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
   assert.match(view, /bodyScroll\.setFillViewport\(true\)/);
   assert.match(view, /bodyScroll\.setMinimumHeight\(NativeUi\.dpValue\(context, 360\)\)/);
   assert.match(view, /body\.setMinimumHeight\(NativeUi\.dpValue\(context, 360\)\)/);
-  assert.match(view, /shell\.addView\(status, matchWrap\(\)\);[\\s\\S]*?shell\.addView\(bodyScroll, new LinearLayout\.LayoutParams\(\\s*ViewGroup\.LayoutParams\.MATCH_PARENT, ViewGroup\.LayoutParams\.MATCH_PARENT\)\)/,
+  assert.match(view, /shell\.addView\(status, matchWrap\(\)\);[\s\S]*?shell\.addView\(bodyScroll, new LinearLayout\.LayoutParams\(\s*ViewGroup\.LayoutParams\.MATCH_PARENT, ViewGroup\.LayoutParams\.MATCH_PARENT\)\)/,
     'The status stays above a ScrollView that fills the remaining measured screen height.');
-  assert.doesNotMatch(view, /new LinearLayout\.LayoutParams\(\\s*ViewGroup\.LayoutParams\.MATCH_PARENT, 0, 1f\)/,
+  assert.doesNotMatch(view, /new LinearLayout\.LayoutParams\(\s*ViewGroup\.LayoutParams\.MATCH_PARENT, 0, 1f\)/,
     'The marriage input must not rely on a zero-height weighted ScrollView.');
   assert.match(view, /bodyScroll\.setVisibility\(View\.VISIBLE\)/);
   assert.match(view, /body\.getChildCount\(\) == 0/);
