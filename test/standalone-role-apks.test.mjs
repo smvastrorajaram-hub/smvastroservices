@@ -499,10 +499,14 @@ test("Customer and Astrologer built-in launcher icons use premium in-APK vector 
     assert.ok(manifest.includes('@mipmap/' + icon));
     assert.ok(adaptive.includes('@drawable/' + icon + '_foreground'));
     assert.ok(adaptive.includes('@drawable/' + icon + '_background'));
-    assert.ok(foreground.includes('android:strokeColor='));
-    assert.ok(background.includes('android:fillColor='));
+    assert.ok(foreground.includes('<path'));
+    assert.ok(foreground.includes('android:pathData='));
+    assert.ok(background.includes('<path'));
     assert.ok(legacy.includes('android:pathData='));
     assert.ok(!foreground.includes('data:image/'));
+    const monochrome = read(module + "/src/main/res/drawable/" + icon + "_monochrome.xml");
+    assert.ok(monochrome.includes('<vector'));
+    assert.ok(monochrome.includes('android:pathData='));
   }
   const adminManifest = read("smvadminproduction/src/main/AndroidManifest.xml");
   assert.ok(adminManifest.includes("@mipmap/smv_admin_launcher"));
