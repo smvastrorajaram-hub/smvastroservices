@@ -234,6 +234,51 @@ test('Public Astrologer directory provides approved-review average and count for
   assert.equal(query.limit,1000);
 });
 
+test('Public Astrologer directory uses positive legacy average/count when primary values are zero',async()=>{
+  const firestore=fixture({queries:{
+    smv_astrologers:[{id:'approved-legacy',data:{
+      status:'approved',name:'Legacy Astro',rating:0,averageRating:5,reviewCount:0,ratingCount:15
+    }}],
+    smv_reviews:[]
+  }});
+  const {app}=register({firestore});
+  const res=response();
+  await app.handlers.get('GET /public/astrologers')(request(),res);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
+  assert.equal(res.body.astrologers[0].rating,5);
+  assert.equal(res.body.astrologers[0].averageRating,5);
+  assert.equal(res.body.astrologers[0].reviewCount,15);
+  assert.equal(res.body.astrologers[0].ratingCount,15);
+});
+
+test('Public Astrologer directory aggregates legacy approved reviews absent from the newest createdAt scan',async()=>{
+  const legacyReviews=Array.from({length:15},(_,index)=>({
+    id:'legacy-review-'+index,
+    data:{astrologerId:'approved-legacy',approved:true,rating:5,review:'Helpful'}
+  }));
+  const firestore=fixture({queries:{
+    smv_astrologers:[{id:'approved-legacy',data:{status:'approved',name:'Legacy Astro'}}]
+  }});
+  const baseRunQuery=firestore.runQuery.bind(firestore);
+  firestore.runQuery=async options=>{
+    if(options.collectionPath==='smv_reviews'){
+      firestore.calls.queries.push(options);
+      return options.orderBy ? [] : legacyReviews;
+    }
+    return baseRunQuery(options);
+  };
+  const {app}=register({firestore});
+  const res=response();
+  await app.handlers.get('GET /public/astrologers')(request(),res);
+  assert.equal(res.statusCode,200,JSON.stringify(res.body));
+  assert.equal(res.body.astrologers[0].rating,5);
+  assert.equal(res.body.astrologers[0].averageRating,5);
+  assert.equal(res.body.astrologers[0].reviewCount,15);
+  assert.equal(res.body.astrologers[0].ratingCount,15);
+  const targeted=firestore.calls.queries.find(query=>query.collectionPath==='smv_reviews'&&query.filters?.some(filter=>filter.field==='astrologerId'));
+  assert.equal(targeted.limit,1000);
+});
+
 test('Public Astrologer directory includes total previously started sessions without changing Busy state',async()=>{
   const firestore=fixture({queries:{
     smv_astrologers:[{id:'approved-1',data:{
