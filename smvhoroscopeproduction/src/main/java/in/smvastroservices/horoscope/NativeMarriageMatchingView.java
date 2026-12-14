@@ -348,8 +348,11 @@ final class NativeMarriageMatchingView {
     private void renderBirthInput() {
         setTitle(matchMode == MODE_ADVANCED ? "மேம்பட்ட திருமணப் பொருத்த ஆய்வு" : "பத்து பொருத்தம்",
                 matchMode == MODE_ADVANCED ? "Advanced Marriage Matching Analysis" : "Ten Porutham");
-        addMessage(t("மணமகன் மற்றும் மணமகள் விவரங்களை ஒரே திரையில் உள்ளிடவும். பலன் மொழி மற்றும் பிற பொதுவான அமைப்புகள் ஒருமுறை மட்டுமே பயன்படுத்தப்படும்.",
-                "Enter Bride and Groom details on one screen. Shared report settings are applied once, not repeated for each partner."));
+        addMessage(useCurrentChart
+                ? t("ஏற்கெனவே கணக்கிட்ட ஜாதகத்துடன், மற்றவரின் பிறந்த தேதி, நேரம் மற்றும் இடத்தை மட்டும் உள்ளிடவும்.",
+                        "Enter only the other partner’s birth date, time and place; the calculated Horoscope is reused.")
+                : t("மணமகள் மற்றும் மணமகன் இருவரின் பிறப்பு விவரங்களையும் ஒரே திரையில் உள்ளிடவும்.",
+                        "Enter Bride and Groom birth details on one screen."));
         brideFields = null;
         groomFields = null;
         partnerFields = null;
