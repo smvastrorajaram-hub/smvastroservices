@@ -515,6 +515,14 @@ test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calcul
   assert.match(advanced, /private void showSubSectionDetail\(ReportSection section, ReportSubSection sub\)/);
   assert.match(advanced, /extractSubSections\(section\.card\)/);
   assert.match(advanced, /setOnClickListener\(v -> action\.run\(\)\)/);
+  // Match PR #865's report styling: unframed maroon section heading + gold bar,
+  // not the new gradient action boxes or cream-title navigation cards.
+  assert.match(advanced, /NativeUi\.addSectionCard\(parent, context, headingText\)/);
+  assert.match(advanced, /NativeUi\.styleLabel\(view\)/);
+  assert.match(advanced, /addClickableSubHeading\(navigationHost, sub\.title/);
+  assert.match(advanced, /private void addBackButton\(LinearLayout parent, String label, Runnable action\)/);
+  assert.doesNotMatch(advanced, /NativeUi\.styleActionBox\(item\)/);
+  assert.doesNotMatch(advanced, /NativeUi\.addCreamTitleBox\(navigationHost/);
   // Chakra screens use the real structured values and fixed 9x9 cell dimensions.
   assert.match(advanced, /addSarvatobhadraGrid\(card, sbc\)/);
   assert.match(advanced, /addSarvaTable\(card, av == null \? null : av\.optJSONArray\("sarva"\), chart\)/);
