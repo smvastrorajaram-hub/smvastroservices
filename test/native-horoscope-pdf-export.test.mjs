@@ -26,8 +26,8 @@ test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a
   assert.ok(activity.includes('saveReportButton.setOnClickListener(view -> saveCurrentHoroscope())'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   const reportActionsStart = activity.indexOf('reportActions = new LinearLayout(this)');
-  const analysisActionsStart = activity.indexOf('// Full-screen Advanced Analysis and Marriage Matching entry points.');
-  const reportActionsSource = activity.slice(reportActionsStart, analysisActionsStart);
+  const reportActionsEnd = activity.indexOf('page.addView(reportActions, params())', reportActionsStart);
+  const reportActionsSource = activity.slice(reportActionsStart, reportActionsEnd);
   assert.equal((reportActionsSource.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2);
   assert.ok(activity.includes('downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
 
