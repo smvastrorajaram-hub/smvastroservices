@@ -686,6 +686,7 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
   const view = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeMarriageMatchingView.java');
 
   assert.match(activity, /new NativeMarriageMatchingView\(this, rootFrame, runtime,\s*englishResult,\s*entryPoint/);
+  assert.match(activity, /marriageMatchingView != null && marriageMatchingView[.]handleBack[(][)]/);
   assert.match(activity, /private void openMarriageMatching\(int entryPoint\)/);
   assert.match(activity, /openMarriageMatching\(NativeMarriageMatchingView\.ENTRY_TEN_PORUTHAM\)/);
   assert.match(activity, /openMarriageMatching\(NativeMarriageMatchingView\.ENTRY_ADVANCED\)/);
@@ -718,20 +719,20 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
     view.indexOf('private void renderBasic()'));
   assert.match(advancedResults, /I[.] பத்து பொருத்தம்/);
   assert.match(advancedResults, /II[.] மேம்பட்ட திருமணப் பொருத்த ஆய்வு/);
-  assert.match(advancedResults, /renderBasicContent\\(false\\)/);
-  assert.match(advancedResults, /renderDeepMenuContent\\(\\)/);
+  assert.match(advancedResults, /renderBasicContent\(false\)/);
+  assert.match(advancedResults, /renderDeepMenuContent\(\)/);
   assert.ok(advancedResults.indexOf('I. பத்து பொருத்தம்')
     < advancedResults.indexOf('II. மேம்பட்ட திருமணப் பொருத்த ஆய்வு'));
-  assert.doesNotMatch(advancedResults, /addSelector|push\\(BASIC|push\\(DEEP_MENU/,
+  assert.doesNotMatch(advancedResults, /addSelector|push\(BASIC|push\(DEEP_MENU/,
     'Advanced results must show both inner sections continuously instead of a second two-choice menu.');
-  assert.match(view, /createSelectionBoxAdapter\\(List<String> values\\)/);
-  assert.match(view, /styleSelectionSpinner\\(Spinner spinner\\)/);
-  assert.match(view, /spinner[.]setBackground\\(NativeUi[.]inputBackground\\(context\\)\\)/);
-  assert.match(view, /styleSelectionText\\(TextView item, boolean dropdown\\)/);
+  assert.match(view, /createSelectionBoxAdapter\(List<String> values\)/);
+  assert.match(view, /styleSelectionSpinner\(Spinner spinner\)/);
+  assert.match(view, /spinner[.]setBackground\(NativeUi[.]inputBackground\(context\)\)/);
+  assert.match(view, /styleSelectionText\(TextView item, boolean dropdown\)/);
   assert.doesNotMatch(view, /Button back = new Button|← பின்|← Back|மூடு\\\\nClose/,
     'No in-screen Back or Close button should be rendered.');
-  assert.match(view, /boolean handleBack\\(\\)/);
-  assert.match(view, /Page leaving = history[.]remove\\(history[.]size\\(\\) - 1\\)/);
+  assert.match(view, /boolean handleBack\(\)/);
+  assert.match(view, /Page leaving = history[.]remove\(history[.]size\(\) - 1\)/);
   assert.doesNotMatch(view, /currentInput|currentResult|currentIsBride|currentIsGroom/,
     'Marriage Matching must not depend on an already calculated Horoscope or treat one partner as pre-filled.');
 
