@@ -569,6 +569,14 @@ final class HoroscopeAdvancedReport {
             KotaChakraView kotaView = new KotaChakraView(context);
             kotaView.setData(kota);
             card.addView(kotaView, matchWrap());
+            addSubTitle(card, title("கோட்டா மண்டல விளக்கம்", "Kota Zone Legend"));
+            List<String[]> zoneRows = new ArrayList<>();
+            zoneRows.add(new String[]{title("மண்டலம்", "Zone"), title("நிறம் / பொருள்", "Color / Meaning")});
+            zoneRows.add(new String[]{title("ஸ்தம்பம்", "Stambha"), title("தங்க நிறம் — மையத் தடுப்பு", "Gold — central barrier")});
+            zoneRows.add(new String[]{title("துர்காந்தர / மத்தியம்", "Durgantara / Madhya"), title("ஊதா நிறம் — இடை மண்டலம்", "Purple — middle zone")});
+            zoneRows.add(new String[]{title("பிரகாரம்", "Prakaara"), title("பச்சை நிறம் — உள் அரண்", "Green — inner enclosure")});
+            zoneRows.add(new String[]{title("பாஹ்யம்", "Bahya"), title("பழுப்பு நிறம் — வெளி மண்டலம்", "Brown — outer zone")});
+            addTable(card, zoneRows);
             addKeyValue(card, title("கோட்டா ஸ்வாமி", "Kota Swami"),
                     value(kota.optJSONObject("kotaSwami"), "planet"));
             addKeyValue(card, title("கோட்டா பாலன்", "Kota Pala"),
