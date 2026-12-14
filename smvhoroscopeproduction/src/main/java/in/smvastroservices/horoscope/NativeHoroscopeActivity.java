@@ -446,8 +446,14 @@ public final class NativeHoroscopeActivity extends Activity {
         addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
                 () -> openMarriageAdvancedBirthInput(false));
 
-        NativeUi.addGap(home, this, 8);
-        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions");
+        NativeUi.addGap(home, this, 5);
+        TextView marriagePredictionsSubheading = text(
+                "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions", 16, true);
+        NativeUi.styleLabel(marriagePredictionsSubheading);
+        marriagePredictionsSubheading.setGravity(android.view.Gravity.CENTER);
+        marriagePredictionsSubheading.setTextSize(17);
+        marriagePredictionsSubheading.setPadding(0, dp(8), 0, dp(8));
+        home.addView(marriagePredictionsSubheading, params());
         addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
                 () -> openMarriageAdvancedBirthInput(true));
         return scroll;
