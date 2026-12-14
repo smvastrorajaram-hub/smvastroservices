@@ -572,10 +572,10 @@ final class HoroscopeAdvancedReport {
             addSubTitle(card, title("கோட்டா மண்டல விளக்கம்", "Kota Zone Legend"));
             List<String[]> zoneRows = new ArrayList<>();
             zoneRows.add(new String[]{title("மண்டலம்", "Zone"), title("நிறம் / பொருள்", "Color / Meaning")});
-            zoneRows.add(new String[]{title("ஸ்தம்பம்", "Stambha"), title("தங்க நிறம் — மையத் தடுப்பு", "Gold — central barrier")});
-            zoneRows.add(new String[]{title("துர்காந்தர / மத்தியம்", "Durgantara / Madhya"), title("ஊதா நிறம் — இடை மண்டலம்", "Purple — middle zone")});
-            zoneRows.add(new String[]{title("பிரகாரம்", "Prakaara"), title("பச்சை நிறம் — உள் அரண்", "Green — inner enclosure")});
-            zoneRows.add(new String[]{title("பாஹ்யம்", "Bahya"), title("பழுப்பு நிறம் — வெளி மண்டலம்", "Brown — outer zone")});
+            zoneRows.add(new String[]{title("ஸ்தம்பம்", "Stambha"), title("தங்க நிறம்", "Gold")});
+            zoneRows.add(new String[]{title("துர்காந்தர / மத்தியம்", "Durgantara / Madhya"), title("ஊதா நிறம்", "Purple")});
+            zoneRows.add(new String[]{title("பிரகாரம்", "Prakaara"), title("பச்சை நிறம்", "Green")});
+            zoneRows.add(new String[]{title("பாஹ்யம்", "Bahya"), title("பழுப்பு நிறம்", "Brown")});
             addTable(card, zoneRows);
             addKeyValue(card, title("கோட்டா ஸ்வாமி", "Kota Swami"),
                     value(kota.optJSONObject("kotaSwami"), "planet"));
