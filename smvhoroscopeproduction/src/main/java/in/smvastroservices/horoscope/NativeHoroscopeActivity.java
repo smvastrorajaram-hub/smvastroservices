@@ -2,7 +2,6 @@ package in.smvastroservices.horoscope;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -327,10 +326,14 @@ public final class NativeHoroscopeActivity extends Activity {
         saveTitle.setTextColor(Color.parseColor("#FFF1C9"));
         saveTitle.setGravity(android.view.Gravity.CENTER);
         saveTitle.setIncludeFontPadding(false);
+        // text() adds 8dp top/bottom padding by default. Remove it on the two
+        // stacked Save labels so the lower "Save" line is never clipped in 60dp.
+        saveTitle.setPadding(0, 0, 0, 0);
         TextView saveLabel = text("Save", 14, true);
         saveLabel.setTextColor(Color.parseColor("#FFF1C9"));
         saveLabel.setGravity(android.view.Gravity.CENTER);
         saveLabel.setIncludeFontPadding(false);
+        saveLabel.setPadding(0, 0, 0, 0);
         saveReportButton.addView(saveTitle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         saveReportButton.addView(saveLabel, new LinearLayout.LayoutParams(
@@ -780,20 +783,6 @@ public final class NativeHoroscopeActivity extends Activity {
         return slices;
     }
 
-    private boolean hasVisiblePdfContent(Bitmap bitmap) {
-        int visiblePixels = 0;
-        for (int y = PDF_MARGIN; y < bitmap.getHeight() - PDF_MARGIN; y += 3) {
-            for (int x = PDF_MARGIN; x < bitmap.getWidth() - PDF_MARGIN; x += 3) {
-                int pixel = bitmap.getPixel(x, y);
-                if (Color.red(pixel) < 232 || Color.green(pixel) < 222 || Color.blue(pixel) < 205) {
-                    visiblePixels++;
-                    if (visiblePixels >= 25) return true;
-                }
-            }
-        }
-        return false;
-    }
-
     private void writeNativeHoroscopePdf(File outputFile) throws IOException {
         int sourceWidth = page == null ? 0
                 : page.getWidth() - page.getPaddingLeft() - page.getPaddingRight();
@@ -819,46 +808,36 @@ public final class NativeHoroscopeActivity extends Activity {
         }
 
         PdfDocument document = new PdfDocument();
-        Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         Paint footer = new Paint(Paint.ANTI_ALIAS_FLAG);
         footer.setColor(Color.DKGRAY);
         footer.setTextSize(9f);
         try {
             for (int index = 0; index < pageCount; index++) {
-                Bitmap pageBitmap = Bitmap.createBitmap(
-                        PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, Bitmap.Config.ARGB_8888);
+                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(
+                        PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
+                PdfDocument.Page pdfPage = document.startPage(info);
                 try {
-                    Canvas raster = new Canvas(pageBitmap);
-                    raster.drawColor(Color.WHITE);
+                    // Draw the native View tree directly onto Android's PDF canvas.
+                    // Text, table borders, horoscope-chart lines and labels stay vector-based
+                    // and remain sharp when zoomed; no page-sized bitmap is embedded.
+                    Canvas pdfCanvas = pdfPage.getCanvas();
+                    pdfCanvas.drawColor(Color.WHITE);
                     int sourceTop = pageSlices.get(index)[0];
                     int sourceBottom = pageSlices.get(index)[1];
                     float sliceHeight = sourceBottom - sourceTop;
-                    raster.save();
-                    raster.translate(PDF_MARGIN, PDF_MARGIN);
-                    raster.scale(scale, scale);
-                    // Clip the fixed output window before translating the report. Page ends are
-                    // selected at complete row / grid / section boundaries, not at arbitrary slices.
-                    raster.clipRect(0f, 0f, sourceWidth, sliceHeight);
-                    raster.translate(0f, -sourceTop);
-                    exportHost.draw(raster);
-                    raster.restore();
+                    int canvasSave = pdfCanvas.save();
+                    pdfCanvas.translate(PDF_MARGIN, PDF_MARGIN);
+                    pdfCanvas.scale(scale, scale);
+                    // Keep the page window fixed, then translate the selected report slice into it.
+                    pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight);
+                    pdfCanvas.translate(0f, -sourceTop);
+                    exportHost.draw(pdfCanvas);
+                    pdfCanvas.restoreToCount(canvasSave);
 
-                    if (!hasVisiblePdfContent(pageBitmap)) {
-                        throw new IOException("PDF page " + (index + 1)
-                                + " rendered blank; export stopped instead of saving a white page.");
-                    }
-
-                    PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(
-                            PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
-                    PdfDocument.Page pdfPage = document.startPage(info);
-                    Canvas pdfCanvas = pdfPage.getCanvas();
-                    pdfCanvas.drawColor(Color.WHITE);
-                    pdfCanvas.drawBitmap(pageBitmap, 0f, 0f, bitmapPaint);
                     pdfCanvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
                             PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
-                    document.finishPage(pdfPage);
                 } finally {
-                    pageBitmap.recycle();
+                    document.finishPage(pdfPage);
                 }
             }
             try (FileOutputStream outputStream = new FileOutputStream(outputFile)) {
