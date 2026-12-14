@@ -456,6 +456,26 @@ test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calcul
   assert.match(advanced, /renderVarga\(selectedHost/);
   assert.match(advanced, /new KotaChakraView\(context\)/);
   assert.match(advanced, /new SudarshanaChakraView\(context\)/);
+  // Advanced Analysis uses main headings → section headings → clickable subheadings.
+  assert.match(advanced, /private void showMainMenu\(\)/);
+  assert.match(advanced, /private void showCategory\(String key\)/);
+  assert.match(advanced, /private void showSubSectionMenu\(ReportSection section\)/);
+  assert.match(advanced, /private void showSubSectionDetail\(ReportSection section, ReportSubSection sub\)/);
+  assert.match(advanced, /extractSubSections\(section\.card\)/);
+  assert.match(advanced, /setOnClickListener\(v -> action\.run\(\)\)/);
+  // Chakra screens use the real structured values and fixed 9x9 cell dimensions.
+  assert.match(advanced, /addSarvatobhadraGrid\(card, sbc\)/);
+  assert.match(advanced, /planetMarks/);
+  assert.match(advanced, /TableRow\.LayoutParams\(\s*NativeUi\.dpValue\(context, pdfLayout \? 30 : 36\)/);
+  assert.match(advanced, /addActivityStateTable\(card, avasthaExtra\.optJSONArray\("activity"\)\)/);
+  assert.doesNotMatch(advanced, /String\.valueOf\(avasthaExtra\.opt\("activity"\)\)/);
+  const kota = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/KotaChakraView.java');
+  const sudarshana = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/SudarshanaChakraView.java');
+  assert.match(kota, /janmaPada = kota\.optInt\("janmaNakshatraPada", 0\)/);
+  assert.match(kota, /splitLabel\(stars\[i\]\)/);
+  assert.match(kota, /shortPlanet\(planet\.optString/);
+  assert.match(sudarshana, /void setData\(JSONArray rings, boolean english\)/);
+  assert.match(sudarshana, /occupants\[r\]\[h\] = shortPlanets/);
   assert.match(astro, /lagna:Number\.isFinite\(vargaLagnaLongitude\)/);
   assert.match(astro, /pushkaraNavamsa:safe\(\(\)=>pushkaraNavamsa\(chart,lang\)\)/);
   assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
