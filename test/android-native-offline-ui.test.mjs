@@ -450,7 +450,7 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(activity, /CompletableFuture<JSONObject> brideTask = runtime\.calculate\(brideInput\)/);
   assert.match(activity, /CompletableFuture<JSONObject> groomTask = runtime\.calculate\(groomInput\)/);
   assert.match(activity, /private JSONObject marriageBirthInput\(MarriageBirthPerson person, String gender\)/);
-  assert.match(activity, /person\.selectedPlace = selected/);
+  assert.match(activity, /person\.selectedPlace = item/);
   const marriage = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeMarriageCompatibility.java');
   assert.match(marriage, /static Report fromHoroscopeResults/);
   assert.match(marriage, /static Report fromRasiNakshatra/);
