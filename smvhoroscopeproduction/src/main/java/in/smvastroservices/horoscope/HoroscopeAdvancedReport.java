@@ -19,7 +19,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Native rendering of the existing Advanced Analysis payload.
@@ -334,7 +336,7 @@ final class HoroscopeAdvancedReport {
         addSubTitle(card, title("பின்னாஷ்டகவர்க்கம் (BAV)", "Bhinna Ashtakavarga (BAV)"));
         addBhinnaTable(card, av == null ? null : av.optJSONArray("bhinna"));
         addSubTitle(card, title("சர்வாஷ்டகவர்க்கம் (SAV)", "Sarva Ashtakavarga (SAV)"));
-        addSarvaTable(card, av == null ? null : av.optJSONArray("sarva"));
+        addSarvaTable(card, av == null ? null : av.optJSONArray("sarva"), chart);
         addSubTitle(card, title("பிரஸ்தார அஷ்டகவர்க்கம் (PAV)", "Prastaara Ashtakavarga (PAV)"));
         addPrastaraTables(card, av == null ? null : av.optJSONArray("bhinna"));
         JSONObject kakshya = av == null ? null : av.optJSONObject("kakshya");
@@ -361,7 +363,7 @@ final class HoroscopeAdvancedReport {
 
         // 4. Three relationship tables are consolidated in one category.
         card = section(title("4. கிரக உறவுகள்", "4. Planetary Relationships"));
-        addRelationshipTable(card, advanced.optJSONObject("planetRelations"));
+        addRelationshipMatrix(card, advanced.optJSONObject("planetRelations"), chart);
 
         // 5. Select one of the 16 Varga charts and show its chart + planetary table.
         card = section(title("5. வர்க்கக் கட்டங்கள் — 16 வர்க்கங்கள்", "5. Divisional Charts — 16 Vargas"));
@@ -748,14 +750,42 @@ final class HoroscopeAdvancedReport {
         addTable(card, table);
     }
 
-    private void addSarvaTable(LinearLayout card, JSONArray values) {
-        if (values == null) return;
+    private void addSarvaTable(LinearLayout card, JSONArray values, JSONObject chartData) {
+        if (values == null || values.length() < 12) return;
+        List<String>[] entries = emptySigns();
+        for (int i = 0; i < 12; i++) {
+            entries[i].add(String.valueOf(values.optInt(i)));
+            entries[i].add(title("SAV பிந்து", "SAV Bindus"));
+        }
+        JSONObject lagna = chartData == null ? null : chartData.optJSONObject("lagna");
+        int lagnaSign = lagna == null ? -1
+                : Math.floorMod((int) Math.floor(lagna.optDouble("longitude", 0.0) / 30.0), 12);
+        HoroscopeChartView savChart = new HoroscopeChartView(context);
+        savChart.setChart(chartStyle, lagnaSign,
+                title("சர்வாஷ்டகவர்க்கம்", "Sarvashtakavarga"), en, entries);
+        card.addView(savChart, matchWrap());
+
+        addKeyValue(card, title("மொத்த பிந்துக்கள்", "Total Bindus"),
+                String.valueOf(sum(values)));
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{title("ராசி", "Rasi"), title("சர்வாஷ்டக பிந்து", "Sarva Bindus")});
-        for (int i = 0; i < values.length() && i < 12; i++) {
+        for (int i = 0; i < 12; i++) {
             rows.add(new String[]{HoroscopeText.rasi(i, en), String.valueOf(values.optInt(i))});
         }
         addTable(card, rows);
+    }
+
+    private int sum(JSONArray values) {
+        int total = 0;
+        for (int i = 0; values != null && i < values.length() && i < 12; i++) total += values.optInt(i);
+        return total;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String>[] emptySigns() {
+        List<String>[] signs = new List[12];
+        for (int i = 0; i < 12; i++) signs[i] = new ArrayList<>();
+        return signs;
     }
 
     private void addPrastaraTables(LinearLayout card, JSONArray rows) {
@@ -778,21 +808,136 @@ final class HoroscopeAdvancedReport {
         }
     }
 
-    private void addRelationshipTable(LinearLayout card, JSONObject relations) {
-        JSONArray rows = relations == null ? null : relations.optJSONArray("rows");
-        if (rows == null) return;
-        List<String[]> table = new ArrayList<>();
-        table.add(new String[]{title("கிரகம்", "Planet"), title("ஒப்பிடும் கிரகம்", "Compared Planet"),
-                title("தற்காலிக உறவு", "Temporary"), title("இயற்கை உறவு", "Natural"),
-                title("பஞ்சதா உறவு", "Panchadha")});
-        for (int i = 0; i < rows.length(); i++) {
-            JSONObject r = rows.optJSONObject(i);
-            if (r == null) continue;
-            table.add(new String[]{HoroscopeText.word(r.optString("from"), en),
-                    HoroscopeText.word(r.optString("to"), en), relation(r.optString("temporary")),
-                    relation(r.optString("natural")), relation(r.optString("compound"))});
+    private void addRelationshipMatrix(LinearLayout card, JSONObject relations, JSONObject chart) {
+        JSONArray relationRows = relations == null ? null : relations.optJSONArray("rows");
+        JSONArray chartPlanets = chart == null ? null : chart.optJSONArray("planets");
+        String[] planets = {
+                "சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு",
+                "சுக்கிரன்", "சனி", "ராகு", "கேது"
+        };
+        Map<String, Integer> signs = new HashMap<>();
+        for (int i = 0; chartPlanets != null && i < chartPlanets.length(); i++) {
+            JSONObject item = chartPlanets.optJSONObject(i);
+            if (item == null) continue;
+            String name = HoroscopeText.word(item.optString("name"), false);
+            if (item.has("longitude")) {
+                signs.put(name, Math.floorMod((int) Math.floor(item.optDouble("longitude") / 30.0), 12));
+            }
         }
-        addTable(card, table);
+
+        Map<String, JSONObject> matrix = new HashMap<>();
+        for (int i = 0; relationRows != null && i < relationRows.length(); i++) {
+            JSONObject item = relationRows.optJSONObject(i);
+            if (item == null) continue;
+            matrix.put(item.optString("from") + "|" + item.optString("to"), item);
+        }
+
+        addSubTitle(card, title("ஒன்பது கிரகங்களின் நட்பு–பகை அட்டவணை",
+                "Nine-Planet Friendship & Enmity Matrix"));
+        addKeyValue(card, title("அட்டவணை வாசிக்கும் முறை", "Matrix legend"),
+                title("இ = இயற்கை · த = தற்காலிக · ப = பஞ்சதா உறவு",
+                        "N = Natural · T = Temporary · P = Panchadha relationship"));
+
+        TableLayout table = new TableLayout(context);
+        table.setStretchAllColumns(false);
+        TableRow header = new TableRow(context);
+        addMatrixCell(header, title("கிரகம்", "Planet"), true, true);
+        for (String planet : planets) {
+            addMatrixCell(header, HoroscopeText.planetShort(planet, en), true, false);
+        }
+        table.addView(header);
+
+        for (String from : planets) {
+            TableRow row = new TableRow(context);
+            addMatrixCell(row, HoroscopeText.planetShort(from, en), true, true);
+            for (String to : planets) {
+                String cell;
+                if (from.equals(to)) {
+                    cell = title("சுயம்", "Self");
+                } else {
+                    JSONObject data = matrix.get(from + "|" + to);
+                    String natural = data == null ? null : data.optString("natural", null);
+                    String temporary = data == null ? null : data.optString("temporary", null);
+                    String compound = data == null ? null : data.optString("compound", null);
+
+                    // Natural and Panchadha node relationships are not emitted by the
+                    // current calculation payload. Their cells stay explicit rather
+                    // than inventing values; the temporary relationship is derived
+                    // from the same six-house rule used by the seven classical planets.
+                    if (temporary == null || temporary.isEmpty()) {
+                        Integer fromSign = signs.get(from);
+                        Integer toSign = signs.get(to);
+                        if (fromSign != null && toSign != null) {
+                            int house = Math.floorMod(toSign - fromSign, 12) + 1;
+                            boolean friend = house == 2 || house == 3 || house == 4
+                                    || house == 10 || house == 11 || house == 12;
+                            temporary = friend ? "friend" : "enemy";
+                        }
+                    }
+                    cell = relationCell(natural, temporary, compound);
+                }
+                addMatrixCell(row, cell, false, false);
+            }
+            table.addView(row);
+        }
+
+        HorizontalScrollView scroll = new HorizontalScrollView(context);
+        scroll.setHorizontalScrollBarEnabled(true);
+        scroll.setFillViewport(false);
+        scroll.addView(table, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(scroll, matchWrap());
+
+        unavailableInside(card, title(
+                "குறிப்பு: ராகு–கேதுவிற்கான இயற்கை மற்றும் பஞ்சதா உறவுகள் இந்தக் கணக்கீட்டுத் தரவில் வழங்கப்படவில்லை; அவற்றை ஊகமாக நிரப்பவில்லை. தற்காலிக உறவு மட்டும் கிரக இருப்பிடத்திலிருந்து காட்டப்படுகிறது.",
+                "Note: Natural and Panchadha relationships for Rahu/Ketu are not supplied by this calculation payload and are not guessed. Their temporary relationship is shown from the planetary positions."));
+    }
+
+    private void addMatrixCell(TableRow row, String value, boolean header, boolean rowHeader) {
+        float size = pdfLayout ? 5.8f : 7.2f;
+        TextView cell = NativeUi.compactTableCell(context, value, header, size);
+        cell.setGravity(Gravity.CENTER);
+        cell.setMaxLines(4);
+        cell.setMinHeight(NativeUi.dpValue(context, pdfLayout ? 32 : 44));
+        int width = rowHeader ? (pdfLayout ? 42 : 58) : (pdfLayout ? 38 : 54);
+        row.addView(cell, new TableRow.LayoutParams(
+                NativeUi.dpValue(context, width), ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private String relationCell(String natural, String temporary, String compound) {
+        String n = relationShort(natural);
+        String t = relationShort(temporary);
+        String p = relationShort(compound);
+        if (en) return "N:" + n + "\\nT:" + t + "\\nP:" + p;
+        return "இ:" + n + "\\nத:" + t + "\\nப:" + p;
+    }
+
+    private String relationShort(String raw) {
+        if (raw == null || raw.isEmpty() || "null".equals(raw)) return "—";
+        if (en) {
+            switch (raw) {
+                case "friend": return "Fr";
+                case "enemy": return "En";
+                case "neutral": return "Ne";
+                case "adhimitra": return "Ami";
+                case "mitra": return "Mit";
+                case "sama": return "Sam";
+                case "satru": return "Sat";
+                case "adhisatru": return "Asa";
+                default: return raw;
+            }
+        }
+        switch (raw) {
+            case "friend": return "நட்";
+            case "enemy": return "பகை";
+            case "neutral": return "சம";
+            case "adhimitra": return "அதி";
+            case "mitra": return "மித்";
+            case "sama": return "சம";
+            case "satru": return "சத்ரு";
+            case "adhisatru": return "அதிச";
+            default: return raw;
+        }
     }
 
     private String relation(String raw) {
