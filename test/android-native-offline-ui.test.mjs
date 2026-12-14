@@ -372,11 +372,16 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(nativeUi, /public static final int BRIGHT_BOLD_GOLD = Color.parseColor\("#996100"\)/);
   assert.ok(activity.slice(Math.max(0, create - 260), create).includes('NativeUi.addGap(page, this, 4);'));
   assert.ok(activity.slice(create, language).includes('NativeUi.addGap(page, this, 8);'));
+  const calculatePosition = activity.indexOf('page.addView(calculate, params())');
   const resultHostPosition = activity.indexOf('page.addView(resultHost, params())');
+  const analysisActionsPosition = activity.indexOf('page.addView(analysisActions, params())');
   const actionsPosition = activity.indexOf('page.addView(reportActions, params())');
   const savedHeading = activity.indexOf('heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes"');
+  assert.ok(calculatePosition >= 0 && analysisActionsPosition > calculatePosition
+      && analysisActionsPosition < resultHostPosition,
+    'Advanced Analysis and Marriage Matching must appear immediately below Calculate, not below the long report.');
   assert.ok(resultHostPosition >= 0 && actionsPosition > resultHostPosition);
-  assert.ok(savedHeading > actionsPosition, 'Saved Horoscopes appears after the complete calculation and action boxes.');
+  assert.ok(savedHeading > actionsPosition, 'Saved Horoscopes appears after the complete calculation and Save/Download action boxes.');
   assert.ok(activity.slice(savedHeading).includes('renderSavedHoroscopes();'));
   assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
   assert.ok(activity.includes('TextView saveTitle = text("சேமிக்க", 12, true)'));
@@ -387,10 +392,17 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   const reportActionsStart = activity.indexOf('reportActions = new LinearLayout(this)');
+  const reportActionsEnd = activity.indexOf('page.addView(reportActions, params())', reportActionsStart);
   const analysisActionsStart = activity.indexOf('// Full-screen Advanced Analysis and Marriage Matching entry points.');
-  const reportActionsSource = activity.slice(reportActionsStart, analysisActionsStart);
+  const analysisActionsEnd = activity.indexOf('page.addView(analysisActions, params())', analysisActionsStart);
+  const reportActionsSource = activity.slice(reportActionsStart, reportActionsEnd);
+  const analysisActionsSource = activity.slice(analysisActionsStart, analysisActionsEnd);
   assert.equal((reportActionsSource.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2,
     'Save and Download each occupy one equally sized compact box.');
+  assert.equal((analysisActionsSource.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2,
+    'Advanced Analysis and Marriage Matching each occupy one equally sized compact box.');
+  assert.ok(analysisActionsSource.includes('setText("மேம்பட்ட பகுப்பாய்வு\\nAdvanced Analysis")'));
+  assert.ok(analysisActionsSource.includes('setText("திருமணப் பொருத்தம்\\nMarriage Matching")'));
   assert.ok(activity.includes('downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
   assert.ok(activity.includes('deleteButton.setText("நீக்கு\\nDelete")'));
   assert.ok(activity.includes('confirmDeleteSavedHoroscope(savedFile, savedName)'));
@@ -415,6 +427,8 @@ test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Fire
   assert.match(source, /NativeInputParser[.]createInput/);
   assert.match(source, /runtime[.]calculate\(input\)/);
   assert.doesNotMatch(gradle, /SMV_FIREBASE_API_KEY|SMV_FIREBASE_PROJECT_ID|buildConfig true/);
+  assert.match(gradle, /debug \{[\s\S]{0,220}applicationIdSuffix "\.debug"[\s\S]{0,120}versionNameSuffix "-debug"[\s\S]{0,120}resValue "string", "app_name", "SMV HOROSCOPE DEBUG"/,
+    'The review APK must install side-by-side with production and be clearly labelled.');
   assert.match(await read('smvhoroscopeproduction/src/main/AndroidManifest.xml'), /android[.]permission[.]INTERNET/,
     'Internet remains enabled for worldwide location search and timezone lookup.');
 });
