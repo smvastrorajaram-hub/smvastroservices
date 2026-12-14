@@ -117,6 +117,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private final Deque<Integer> navigationStack = new ArrayDeque<>();
     private int currentScreen = SCREEN_HOME;
     private boolean advancedMarriageMode;
+    private boolean predictionMarriageMode;
     private static final int SCREEN_HOME = 0;
     private static final int SCREEN_HOROSCOPE = 1;
     private static final int SCREEN_MARRIAGE_METHODS = 2;
@@ -438,10 +439,15 @@ public final class NativeHoroscopeActivity extends Activity {
 
         NativeUi.addGap(home, this, 14);
         NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
-        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
+        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility",
                 () -> openMarriageMethods(false));
-        addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
-                () -> openMarriageMethods(true));
+        addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility",
+                () -> openMarriageAdvancedBirthInput(false));
+
+        NativeUi.addGap(home, this, 8);
+        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions");
+        addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions",
+                () -> openMarriageAdvancedBirthInput(true));
         return scroll;
     }
 
@@ -472,8 +478,19 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void openMarriageMethods(boolean advanced) {
         advancedMarriageMode = advanced;
+        predictionMarriageMode = false;
         marriageMethodScreen = buildMarriageMethodsScreen();
         navigateTo(SCREEN_MARRIAGE_METHODS);
+    }
+
+    /**
+     * Advanced and Prediction use the existing birth-detail form directly.
+     * The Basic flow deliberately retains its Rasi/Nakshatra or Birth Details chooser.
+     */
+    private void openMarriageAdvancedBirthInput(boolean prediction) {
+        advancedMarriageMode = !prediction;
+        predictionMarriageMode = prediction;
+        openMarriageBirthInput();
     }
 
     private ScrollView buildMarriageMethodsScreen() {
@@ -560,9 +577,11 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView buildMarriageBirthScreen() {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
-        NativeUi.addCreamTitleBox(body, this,
-                advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
-                advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
+        String marriageTamilTitle = predictionMarriageMode ? "திருமணப் பொருத்த பலன்கள்"
+                : advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்";
+        String marriageEnglishTitle = predictionMarriageMode ? "Marriage Compatibility Predictions"
+                : advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility";
+        NativeUi.addCreamTitleBox(body, this, marriageTamilTitle, marriageEnglishTitle);
         TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
                 + "Enter birth details separately for both people.", 13, false);
         NativeUi.styleStatus(note);
