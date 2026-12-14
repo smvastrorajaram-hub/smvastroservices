@@ -685,7 +685,7 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const view = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeMarriageMatchingView.java');
 
-  assert.match(activity, /new NativeMarriageMatchingView\(this, rootFrame, runtime,\s*englishResult,\s*entryPoint/);
+  assert.match(activity, /new NativeMarriageMatchingView\(this, rootFrame, runtime,\s*lastInput,\s*lastResult,\s*englishResult,\s*entryPoint/);
   assert.match(activity, /marriageMatchingView != null && marriageMatchingView[.]handleBack[(][)]/);
   assert.match(activity, /private void openMarriageMatching\(int entryPoint\)/);
   assert.match(activity, /openMarriageMatching\(NativeMarriageMatchingView\.ENTRY_TEN_PORUTHAM\)/);
@@ -733,8 +733,18 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
     'No in-screen Back or Close button should be rendered.');
   assert.match(view, /boolean handleBack\(\)/);
   assert.match(view, /Page leaving = history[.]remove\(history[.]size\(\) - 1\)/);
-  assert.doesNotMatch(view, /currentInput|currentResult|currentIsBride|currentIsGroom/,
-    'Marriage Matching must not depend on an already calculated Horoscope or treat one partner as pre-filled.');
+  assert.match(view, /private final JSONObject currentInput;/);
+  assert.match(view, /private final JSONObject currentResult;/);
+  assert.match(view, /if \(currentInput != null && currentResult != null\) \{\s*history.add\(new Page\(HOME, ""\)\);/);
+  assert.match(view, /Current chart is Bride/);
+  assert.match(view, /Current chart is Groom/);
+  assert.match(view, /useCurrentChart = true; currentChartIsBride = true/);
+  assert.match(view, /useCurrentChart = true; currentChartIsBride = false/);
+  assert.match(view, /partnerFields = new PersonFields\(role\)/);
+  assert.match(view, /JSONObject current = new JSONObject\(currentInput.toString\(\)\)/);
+  assert.match(view, /else if \(entryPoint == ENTRY_TEN_PORUTHAM\) \{\s*history.add\(new Page\(METHOD_MENU, ""\)\);/);
+  assert.match(view, /else if \(entryPoint == ENTRY_ADVANCED\) \{\s*history.add\(new Page\(INPUT, ""\)\);/);
+  assert.match(view, /if \(matchMode == MODE_BASIC\) \{[\s\S]*?Rasi \/ Nakshatra only/);
 
   assert.match(view, /renderPersonMenu\(String person\)/);
   assert.match(view, /renderPersonDetail\(String key\)/);
