@@ -521,6 +521,7 @@ final class HoroscopeReport {
     }
 
     private View bhuktiPdfTile(JSONObject bhukti, String today) {
+        if (bhukti == null) return new View(context);
         LinearLayout tile = new LinearLayout(context);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setPadding(NativeUi.dpValue(context, 2), NativeUi.dpValue(context, 2),
