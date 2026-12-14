@@ -67,8 +67,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView rootScroll;
     private FrameLayout rootFrame;
     private LinearLayout savedReportsHost;
-    private LinearLayout analysisActions;
-    private Button advancedAnalysisButton, marriageMatchingButton;
+    private LinearLayout homeMenu;
+    private Button homeHoroscopeButton, homeMarriageButton, homeAdvancedButton;
     private NativeAdvancedAnalysisView advancedAnalysisView;
     private NativeMarriageMatchingView marriageMatchingView;
     private LinearLayout reportActions;
@@ -188,29 +188,65 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
+        LinearLayout rootPage = new LinearLayout(this);
+        rootPage.setOrientation(LinearLayout.VERTICAL);
+        NativeUi.stylePage(rootPage);
+        scroll.addView(rootPage);
+        NativeUi.addHeader(rootPage, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
+        NativeUi.addGap(rootPage, this, 4);
+
+        Button mainTitleButton = new Button(this);
+        mainTitleButton.setText("ஜாதக கணிப்பு\\nHoroscope Calculation");
+        NativeUi.styleCreamButton(mainTitleButton);
+        mainTitleButton.setTextSize(17);
+        mainTitleButton.setMaxLines(2);
+        mainTitleButton.setGravity(android.view.Gravity.CENTER);
+        mainTitleButton.setMinHeight(dp(66));
+        rootPage.addView(mainTitleButton, params());
+        NativeUi.addGap(rootPage, this, 10);
+
+        homeMenu = new LinearLayout(this);
+        homeMenu.setOrientation(LinearLayout.VERTICAL);
+        homeHoroscopeButton = new Button(this);
+        homeHoroscopeButton.setText("ஜாதகம்\\nHoroscope");
+        homeMarriageButton = new Button(this);
+        homeMarriageButton.setText("திருமணப் பொருத்தம்\\nMarriage Matching");
+        homeAdvancedButton = new Button(this);
+        homeAdvancedButton.setText("மேம்பட்ட பகுப்பாய்வு\\nAdvanced Analysis");
+        for (Button button : new Button[]{homeHoroscopeButton, homeMarriageButton, homeAdvancedButton}) {
+            NativeUi.styleButton(button);
+            button.setTextSize(16);
+            button.setMaxLines(2);
+            button.setGravity(android.view.Gravity.CENTER);
+            button.setMinHeight(dp(64));
+            button.setPadding(dp(8), dp(6), dp(8), dp(6));
+            LinearLayout.LayoutParams menuParams = params();
+            menuParams.bottomMargin = dp(8);
+            homeMenu.addView(button, menuParams);
+        }
+        rootPage.addView(homeMenu, params());
+
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        NativeUi.stylePage(page);
-        scroll.addView(page);
-        NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
-        NativeUi.addGap(page, this, 4);
+        page.setVisibility(View.GONE);
+        rootPage.addView(page, params());
+        Button backToHome = new Button(this);
+        backToHome.setText("← முகப்பு\\n← Home");
+        NativeUi.styleButton(backToHome);
+        backToHome.setTextSize(13);
+        backToHome.setMaxLines(2);
+        backToHome.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams backParams = params();
+        backParams.bottomMargin = dp(8);
+        page.addView(backToHome, backParams);
+        backToHome.setOnClickListener(view -> {
+            page.setVisibility(View.GONE);
+            homeMenu.setVisibility(View.VISIBLE);
+            if (rootScroll != null) rootScroll.smoothScrollTo(0, 0);
+        });
+        heading("அடிப்படை ஜாதகம் / Basic Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 19);
         heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20);
         NativeUi.addGap(page, this, 8);
-        TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
-        NativeUi.styleLabel(languageCaption);
-        page.addView(languageCaption);
-        LinearLayout languageRow = choiceRow();
-        languageTamil = choice(languageRow, "தமிழ்", () -> setResultLanguage(false));
-        languageEnglish = choice(languageRow, "English", () -> setResultLanguage(true));
-        TextView styleCaption = text("ஜாதகக் கட்ட அமைப்பு / Chart Style", 13, true);
-        NativeUi.styleLabel(styleCaption);
-        page.addView(styleCaption);
-        LinearLayout styleRow = choiceRow();
-        styleRow.setWeightSum(3f);
-        styleNorth = choice(styleRow, "வட\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
-        styleSouth = choice(styleRow, "தென்\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
-        styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
-
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
 
         TextView genderCaption = text("பாலினம் / Gender", 13, true);
@@ -218,8 +254,24 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(genderCaption);
         LinearLayout genderRow = choiceRow();
         genderRow.setWeightSum(2f);
-        genderMale = choice(genderRow, "ஆண்\nMale", () -> setGender("M"));
-        genderFemale = choice(genderRow, "பெண்\nFemale", () -> setGender("F"));
+        genderMale = choice(genderRow, "ஆண்\\nMale", () -> setGender("M"));
+        genderFemale = choice(genderRow, "பெண்\\nFemale", () -> setGender("F"));
+
+        TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
+        NativeUi.styleLabel(languageCaption);
+        page.addView(languageCaption);
+        LinearLayout languageRow = choiceRow();
+        languageTamil = choice(languageRow, "தமிழ்", () -> setResultLanguage(false));
+        languageEnglish = choice(languageRow, "English", () -> setResultLanguage(true));
+
+        TextView styleCaption = text("ஜாதகக் கட்ட அமைப்பு / Chart Style", 13, true);
+        NativeUi.styleLabel(styleCaption);
+        page.addView(styleCaption);
+        LinearLayout styleRow = choiceRow();
+        styleRow.setWeightSum(3f);
+        styleNorth = choice(styleRow, "வட\\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
+        styleSouth = choice(styleRow, "தென்\\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
+        styleEast = choice(styleRow, "கிழக்கு\\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
         refreshChoices();
 
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "");
@@ -303,32 +355,6 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.styleButton(calculate);
         calculate.setEnabled(false);
         page.addView(calculate, params());
-        // Full-screen Advanced Analysis and Marriage Matching entry points.
-        analysisActions = new LinearLayout(this);
-        analysisActions.setOrientation(LinearLayout.HORIZONTAL);
-        analysisActions.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        advancedAnalysisButton = new Button(this);
-        advancedAnalysisButton.setText("மேம்பட்ட பகுப்பாய்வு\nAdvanced Analysis");
-        NativeUi.styleButton(advancedAnalysisButton);
-        advancedAnalysisButton.setTextSize(12);
-        advancedAnalysisButton.setMaxLines(2);
-        advancedAnalysisButton.setGravity(android.view.Gravity.CENTER);
-        advancedAnalysisButton.setPadding(dp(4), dp(4), dp(4), dp(4));
-        marriageMatchingButton = new Button(this);
-        marriageMatchingButton.setText("திருமணப் பொருத்தம்\nMarriage Matching");
-        NativeUi.styleButton(marriageMatchingButton);
-        marriageMatchingButton.setTextSize(12);
-        marriageMatchingButton.setMaxLines(2);
-        marriageMatchingButton.setGravity(android.view.Gravity.CENTER);
-        marriageMatchingButton.setPadding(dp(4), dp(4), dp(4), dp(4));
-        LinearLayout.LayoutParams advancedParams = new LinearLayout.LayoutParams(0, dp(60), 1f);
-        advancedParams.setMargins(dp(4), dp(4), dp(4), dp(4));
-        LinearLayout.LayoutParams marriageParams = new LinearLayout.LayoutParams(0, dp(60), 1f);
-        marriageParams.setMargins(dp(4), dp(4), dp(4), dp(4));
-        analysisActions.addView(advancedAnalysisButton, advancedParams);
-        analysisActions.addView(marriageMatchingButton, marriageParams);
-        analysisActions.setVisibility(View.GONE);
-        page.addView(analysisActions, params());
         status = text("கணக்கீட்டு இயந்திரம் தயாராகிறது…", 14, false);
         NativeUi.styleStatus(status);
         NativeUi.addGap(page, this, 12);
@@ -400,8 +426,13 @@ public final class NativeHoroscopeActivity extends Activity {
         renderSavedHoroscopes();
 
         calculate.setOnClickListener(view -> calculate());
-        advancedAnalysisButton.setOnClickListener(view -> openAdvancedAnalysis());
-        marriageMatchingButton.setOnClickListener(view -> openMarriageMatching());
+        homeHoroscopeButton.setOnClickListener(view -> {
+            homeMenu.setVisibility(View.GONE);
+            page.setVisibility(View.VISIBLE);
+            if (rootScroll != null) rootScroll.smoothScrollTo(0, 0);
+        });
+        homeMarriageButton.setOnClickListener(view -> openMarriageMatching());
+        homeAdvancedButton.setOnClickListener(view -> openAdvancedAnalysis());
         saveReportButton.setOnClickListener(view -> saveCurrentHoroscope());
         downloadPdfButton.setOnClickListener(view -> requestHoroscopePdfDownload());
         rootScroll = scroll;
@@ -524,16 +555,13 @@ public final class NativeHoroscopeActivity extends Activity {
         }
         if (marriageMatchingView != null) return;
         marriageMatchingView = new NativeMarriageMatchingView(this, rootFrame, runtime,
-                lastInput, lastResult, englishResult, () -> marriageMatchingView = null);
+                englishResult, () -> marriageMatchingView = null);
         marriageMatchingView.open();
     }
 
     private void showReportActions() {
         boolean available = lastResult != null && lastInput != null;
         if (reportActions != null) reportActions.setVisibility(available ? View.VISIBLE : View.GONE);
-        if (analysisActions != null) analysisActions.setVisibility(available ? View.VISIBLE : View.GONE);
-        if (advancedAnalysisButton != null) advancedAnalysisButton.setEnabled(available);
-        if (marriageMatchingButton != null) marriageMatchingButton.setEnabled(available);
         if (saveReportButton != null) {
             saveReportButton.setEnabled(available);
             saveReportButton.setAlpha(available ? 1f : 0.55f);
