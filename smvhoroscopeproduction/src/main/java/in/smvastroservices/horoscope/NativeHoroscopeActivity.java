@@ -321,9 +321,9 @@ public final class NativeHoroscopeActivity extends Activity {
         saveReportButton.setGravity(android.view.Gravity.CENTER);
         saveReportButton.setClickable(true);
         saveReportButton.setFocusable(true);
-        saveReportButton.setContentDescription("பெயரில் சேமி / Save");
+        saveReportButton.setContentDescription("சேமிக்க / Save");
         NativeUi.styleActionBox(saveReportButton);
-        TextView saveTitle = text("பெயரில் சேமி", 12, true);
+        TextView saveTitle = text("சேமிக்க", 12, true);
         saveTitle.setTextColor(Color.parseColor("#FFF1C9"));
         saveTitle.setGravity(android.view.Gravity.CENTER);
         saveTitle.setIncludeFontPadding(false);
@@ -482,7 +482,7 @@ public final class NativeHoroscopeActivity extends Activity {
         File[] files = directory.listFiles(file ->
                 file.isFile() && file.getName().endsWith(".json"));
         if (files == null || files.length == 0) {
-            TextView empty = text("இன்னும் ஜாதகம் சேமிக்கப்படவில்லை. கணக்கீட்டிற்குப் பிறகு பெயரில் சேமிக்கலாம்.",
+            TextView empty = text("இன்னும் ஜாதகம் சேமிக்கப்படவில்லை. கணக்கீட்டிற்குப் பிறகு சேமிக்கக்கலாம்.",
                     13, false);
             NativeUi.styleStatus(empty);
             savedReportsHost.addView(empty, params());
