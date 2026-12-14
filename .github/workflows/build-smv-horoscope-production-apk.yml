@@ -106,6 +106,10 @@ jobs:
           set -euo pipefail
           apk="smvhoroscopeproduction/build/outputs/apk/debug/smvhoroscopeproduction-debug.apk"
           test -s "$apk"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          badging="$("$aapt" dump badging "$apk")"
+          grep -Fq "package: name='in.smvastroservices.horoscope.debug'" <<< "$badging"
+          grep -Fq "application-label:'SMV HOROSCOPE DEBUG'" <<< "$badging"
           python3 - "$apk" <<'PY'
           import json, sys, zipfile
           apk = sys.argv[1]
