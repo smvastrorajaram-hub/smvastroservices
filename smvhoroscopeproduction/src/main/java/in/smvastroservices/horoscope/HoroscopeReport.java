@@ -816,11 +816,40 @@ final class HoroscopeReport {
         return table;
     }
 
+    private List<String[]> projectPdfColumns(List<String[]> rows, int[] columns) {
+        List<String[]> projected = new ArrayList<>();
+        for (String[] row : rows) {
+            String[] values = new String[columns.length];
+            for (int i = 0; i < columns.length; i++) {
+                int column = columns[i];
+                values[i] = column < row.length ? row[column] : "—";
+            }
+            projected.add(values);
+        }
+        return projected;
+    }
+
     private void table(LinearLayout card, List<String[]> rows) {
         if (pdfLayout) {
             int columns = rows.isEmpty() ? 0 : rows.get(0).length;
-            float textSize = columns >= 9 ? 6.4f : columns >= 6 ? 7.0f : columns >= 4 ? 7.6f : 8.0f;
-            card.addView(compactPdfTable(rows, textSize), matchWrap());
+            // Very wide numeric tables become two readable stacked tables, repeating
+            // the planet/house key column instead of shrinking every header to tiny text.
+            if (columns >= 7) {
+                int firstCount = Math.min(6, Math.max(4, (columns + 2) / 2));
+                int[] firstColumns = new int[firstCount];
+                for (int i = 0; i < firstCount; i++) firstColumns[i] = i;
+                int[] secondColumns = new int[columns - firstCount + 1];
+                secondColumns[0] = 0;
+                for (int i = firstCount; i < columns; i++) secondColumns[i - firstCount + 1] = i;
+
+                subTitle(card, t("அட்டவணை - பகுதி 1", "Table - Part 1"));
+                card.addView(compactPdfTable(projectPdfColumns(rows, firstColumns), 8.0f), matchWrap());
+                subTitle(card, t("அட்டவணை - பகுதி 2", "Table - Part 2"));
+                card.addView(compactPdfTable(projectPdfColumns(rows, secondColumns), 8.0f), matchWrap());
+            } else {
+                float textSize = columns >= 6 ? 8.0f : 8.4f;
+                card.addView(compactPdfTable(rows, textSize), matchWrap());
+            }
             return;
         }
         HorizontalScrollView scroll = new HorizontalScrollView(context);
