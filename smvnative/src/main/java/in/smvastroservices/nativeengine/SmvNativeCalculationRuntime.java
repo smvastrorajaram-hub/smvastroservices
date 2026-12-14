@@ -169,6 +169,41 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }, worker);
     }
 
+    /** Calculate both charts through the same local Swiss Ephemeris engine and return only the marriage report. */
+    public CompletableFuture<JSONObject> matching(JSONObject input) {
+        return runHoroscopeOperation("matching", input, "Marriage Matching");
+    }
+
+    /** Calculate the 43 Advanced Analysis prediction areas only when the user opens that section. */
+    public CompletableFuture<JSONObject> predictions(JSONObject input) {
+        return runHoroscopeOperation("predictions", input, "Advanced Predictions");
+    }
+
+    private CompletableFuture<JSONObject> runHoroscopeOperation(String method, JSONObject input, String label) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException(label + " is available only for the Horoscope engine.");
+        }
+        if (input == null) throw new IllegalArgumentException(label + " input must not be null.");
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "(async()=>JSON.stringify(await globalThis.SMVNativeHoroscope." + method +
+                        "(JSON.parse(" + JSONObject.quote(input.toString()) + "))))()";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException(label + " returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV HOROSCOPE " + label + " calculation failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
     /** Resolve the selected birth wall-clock time to its exact IANA UTC offset and UTC instant. */
     public CompletableFuture<JSONObject> resolveBirthTime(JSONObject input) {
         if (engine != Engine.HOROSCOPE) {
