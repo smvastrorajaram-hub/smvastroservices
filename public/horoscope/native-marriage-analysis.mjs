@@ -1,5 +1,3 @@
-import './horoscope-life-engine.js';
-import './d1-time-reading.js';
 import './smv-deep-core.js';
 import './smv-deep-common.js';
 import './smv-deep-career-bank.js';
@@ -13,7 +11,7 @@ import './smv-deep-hooks.js';
 import './smv-deep-timing.js';
 import './smv-deep-predict.js';
 import './smv-deep-english.js';
-import {prepare as prepareMarriageTimeline, period as matchingDashaNarrative, transitText as matchingTransitNarrative} from './matching-timeline.mjs';
+import {prepare as prepareMarriageTimeline} from './matching-timeline.mjs';
 
 const P={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};
 const SIGNS_EN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
@@ -194,6 +192,89 @@ function relationshipPeriods(data){
  }
  return out.slice(0,100);
 }
+function displayPlanetName(value,english) {
+ const key=Object.keys(P).find(k=>k===value||P[k]===value)||value;
+ return english?(MODERN_EN[key]||key):(P[key]||value);
+}
+const HOUSE_TA=[
+ 'சுய முடிவுகள் மற்றும் தனிப்பட்ட முயற்சி','குடும்பம் மற்றும் சேமிப்பு','முயற்சி மற்றும் தொடர்பு',
+ 'வீடு மற்றும் பெற்றோர் பொறுப்பு','கல்வி, அன்பு மற்றும் குழந்தைகள்','அன்றாட வேலை மற்றும் ஒழுங்கு',
+ 'துணைவர் மற்றும் ஒப்பந்தம்','மாற்றம் மற்றும் பகிர்ந்த வளங்கள்','வழிகாட்டுதல் மற்றும் மதிப்புகள்',
+ 'தொழில் மற்றும் பொறுப்புகள்','ஆதாயம் மற்றும் நட்பு வட்டம்','செலவு, ஓய்வு மற்றும் தனிநேரம்'
+];
+const HOUSE_EN=[
+ 'personal decisions and initiative','family and savings','effort and communication',
+ 'home and parental responsibilities','learning, affection and children','daily work and routine',
+ 'partnership and agreements','change and shared resources','guidance and values',
+ 'career and responsibilities','gains and social networks','expenses, rest and private time'
+];
+function natalHouseOf(chart,planetName) {
+ const p=planet(chart,planetName),lag=chart?.lagna?.longitude;
+ return p&&valid(p.longitude)&&valid(lag)?house(p.longitude,lag):null;
+}
+function dashaStory(chart,period,english,role) {
+ const md=displayPlanetName(period.mahadasha,english),ad=displayPlanetName(period.bhukti,english);
+ const mh=natalHouseOf(chart,period.mahadasha),ah=natalHouseOf(chart,period.bhukti);
+ const topics=english?HOUSE_EN:HOUSE_TA;
+ const dateRange=period.from+(period.to?' → '+period.to:'');
+ const young=Number.isFinite(Number(period.age))&&Number(period.age)<18;
+ const roleName=english?(role==='bride'?'Bride':'Groom'):(role==='bride'?'மணமகள்':'மணமகன்');
+ if(english) {
+  let text=dateRange+': '+roleName+' — '+md+' Mahadasha';
+  text+=mh?(' connects the period with '+topics[mh-1]):' is the broader period background';
+  text+='; '+ad+' Bhukti';
+  text+=ah?(' brings '+topics[ah-1]+' into focus.'): ' adds a secondary influence to the period.';
+  if(young)text+=' At this age, interpret the indications through education, family support and age-appropriate responsibilities, not as marriage timing.';
+  else if(mh===7||ah===7)text+=' Partnership decisions and expectations may need clearer discussion; this is an indication to plan together, not a promise of an event.';
+  else text+=' Workload, family plans and personal priorities should be discussed before making shared commitments.';
+  return text;
+ }
+ let text=dateRange+': '+roleName+' — '+md+' மகாதசை';
+ text+=mh?(' '+topics[mh-1]+' சார்ந்த பின்னணியை அமைக்கிறது'):' பொது காலப் பின்னணியாக அமைகிறது';
+ text+='; '+ad+' புக்தி';
+ text+=ah?(' '+topics[ah-1]+' தொடர்பான முடிவுகளை முன்னிலைப்படுத்தலாம்.'):' கூடுதல் காலத் தாக்கத்தை வழங்குகிறது.';
+ if(young)text+=' இந்த வயதில் இதை கல்வி, குடும்ப ஆதரவு மற்றும் வயதிற்கேற்ற பொறுப்புகளாக மட்டுமே வாசிக்க வேண்டும்; திருமண நேரமாகக் கருத வேண்டாம்.';
+ else if(mh===7||ah===7)text+=' துணைவர் தொடர்பான எதிர்பார்ப்புகளைப் பேசித் தெளிவுபடுத்த ஏற்ற சுட்டி இது; நிகழ்வு உறுதி என்று பொருளல்ல.';
+ else text+=' கூட்டு முடிவுகளுக்கு முன் வேலைப்பளு, குடும்பத் திட்டம் மற்றும் தனிப்பட்ட முன்னுரிமைகளைப் பகிர்ந்து பேசுவது உதவும்.';
+ return text;
+}
+function transitStories(chart,y,english) {
+ const moon=planet(chart,P.Moon),lag=chart?.lagna?.longitude;
+ if(!moon||!valid(moon.longitude)||!valid(lag))return [english?'Moon or Ascendant data is unavailable for the transit comparison.':'கோச்சார ஒப்பீட்டிற்கு சந்திரன் அல்லது லக்னத் தரவு கிடைக்கவில்லை.'];
+ const out=[],labels=['Jupiter','Saturn','Rahu','Ketu'];
+ for(const key of labels) {
+  const pos=y?.pos?.[key];
+  if(!pos||!Number.isInteger(Number(pos.sign)))continue;
+  const transitSign=Number(pos.sign),fromMoon=house(transitSign*30,moon.longitude),fromLagna=house(transitSign*30,lag);
+  const planetLabel=english?key:P[key],signLabel=sign(transitSign,english);
+  const favourable=key==='Jupiter'?[2,5,7,9,11].includes(fromMoon):
+    key==='Saturn'?[3,6,11].includes(fromMoon):false;
+  if(english) {
+   let reading;
+   if(key==='Jupiter')reading=favourable
+    ?'can help with guidance, agreement and constructive family planning'
+    :'asks the couple to compare expectations with practical support and available resources';
+   else if(key==='Saturn')reading=favourable
+    ?'can reward steady effort and clear sharing of responsibilities'
+    :'may make duties, delays and time limits more noticeable; avoid treating workload as lack of care';
+   else if(key==='Rahu')reading='may introduce an unfamiliar option or change; verify information together before committing';
+   else reading='may reduce interest in an old priority; explain the change so silence is not mistaken for indifference';
+   out.push(planetLabel+' in '+signLabel+' is in house '+fromLagna+' from the Ascendant and '+fromMoon+' from the Moon; this '+reading+'.');
+  } else {
+   let reading;
+   if(key==='Jupiter')reading=favourable
+    ?'வழிகாட்டுதல், ஒப்புதல் மற்றும் குடும்பத் திட்டங்களைச் சீராகப் பேச உதவலாம்'
+    :'எதிர்பார்ப்பையும் நடைமுறையில் கிடைக்கும் ஆதரவையும் ஒப்பிட்டுப் பார்க்க வைக்கலாம்';
+   else if(key==='Saturn')reading=favourable
+    ?'தொடர்ச்சியான முயற்சி மற்றும் பொறுப்புப் பகிர்வுக்கு ஆதரவாக இருக்கலாம்'
+    :'கடமை, தாமதம், நேரக் கட்டுப்பாடு ஆகியவற்றை அதிகம் உணர வைக்கலாம்; வேலைப்பளுவை அக்கறையின்மையாகக் கருத வேண்டாம்';
+   else if(key==='Rahu')reading='புதிய வாய்ப்பு அல்லது வழக்கத்திற்கு மாறான மாற்றத்தை அறிமுகப்படுத்தலாம்; முடிவுக்கு முன் இருவரும் தகவலை உறுதிப்படுத்த வேண்டும்';
+   else reading='பழைய முன்னுரிமையின் மீதான ஆர்வத்தை மாற்றலாம்; அமைதியை அக்கறையின்மையாக மற்றவர் புரிந்துகொள்ளாதபடி பேசுவது நல்லது';
+   out.push(planetLabel+' '+signLabel+' ராசியில் உள்ளார்; லக்னத்திற்கு '+fromLagna+'-ஆம் பாவம், சந்திரனுக்கு '+fromMoon+'-ஆம் பாவம். இந்த நிலை '+reading+'.');
+  }
+ }
+ return out;
+}
 function buildYears(data,english,brideChart,groomChart){
  const years=data.transit?.years||[],B=data.B,G=data.G,ta=!english;
  return years.slice(0,15).map((y,index)=>{
@@ -216,13 +297,13 @@ function buildYears(data,english,brideChart,groomChart){
   const dashaNarratives={bride:[],groom:[]};
   for(const [person,chart,periods] of [['bride',brideChart,bride],['groom',groomChart,groom]]) {
    for(const p of periods) {
-    const text=matchingDashaNarrative(chart,{...p,md:p.mahadasha,ad:p.bhukti},ta);
-    dashaNarratives[person].push({from:p.from,to:p.to,mahadasha:p.mahadasha,bhukti:p.bhukti,text});
+    dashaNarratives[person].push({from:p.from,to:p.to,mahadasha:p.mahadasha,bhukti:p.bhukti,
+     text:dashaStory(chart,p,english,person)});
    }
   }
   const transitNarratives={
-   bride:matchingTransitNarrative(brideChart,y,ta),
-   groom:matchingTransitNarrative(groomChart,y,ta)
+   bride:transitStories(brideChart,y,english),
+   groom:transitStories(groomChart,y,english)
   };
   const sharedNarrative=overlap.map(p=>({
    from:p.from,to:p.to,
