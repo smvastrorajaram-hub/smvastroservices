@@ -196,7 +196,7 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addGap(rootPage, this, 4);
 
         Button mainTitleButton = new Button(this);
-        mainTitleButton.setText("ஜாதக கணிப்பு\\nHoroscope Calculation");
+        mainTitleButton.setText("ஜாதக கணிப்பு\nHoroscope Calculation");
         NativeUi.styleCreamButton(mainTitleButton);
         mainTitleButton.setTextSize(17);
         mainTitleButton.setMaxLines(2);
@@ -208,11 +208,11 @@ public final class NativeHoroscopeActivity extends Activity {
         homeMenu = new LinearLayout(this);
         homeMenu.setOrientation(LinearLayout.VERTICAL);
         homeHoroscopeButton = new Button(this);
-        homeHoroscopeButton.setText("ஜாதகம்\\nHoroscope");
+        homeHoroscopeButton.setText("ஜாதகம்\nHoroscope");
         homeMarriageButton = new Button(this);
-        homeMarriageButton.setText("திருமணப் பொருத்தம்\\nMarriage Matching");
+        homeMarriageButton.setText("திருமணப் பொருத்தம்\nMarriage Matching");
         homeAdvancedButton = new Button(this);
-        homeAdvancedButton.setText("மேம்பட்ட பகுப்பாய்வு\\nAdvanced Analysis");
+        homeAdvancedButton.setText("மேம்பட்ட பகுப்பாய்வு\nAdvanced Analysis");
         for (Button button : new Button[]{homeHoroscopeButton, homeMarriageButton, homeAdvancedButton}) {
             NativeUi.styleButton(button);
             button.setTextSize(16);
@@ -231,7 +231,7 @@ public final class NativeHoroscopeActivity extends Activity {
         page.setVisibility(View.GONE);
         rootPage.addView(page, params());
         Button backToHome = new Button(this);
-        backToHome.setText("← முகப்பு\\n← Home");
+        backToHome.setText("← முகப்பு\n← Home");
         NativeUi.styleButton(backToHome);
         backToHome.setTextSize(13);
         backToHome.setMaxLines(2);
@@ -253,8 +253,8 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(genderCaption);
         LinearLayout genderRow = choiceRow();
         genderRow.setWeightSum(2f);
-        genderMale = choice(genderRow, "ஆண்\\nMale", () -> setGender("M"));
-        genderFemale = choice(genderRow, "பெண்\\nFemale", () -> setGender("F"));
+        genderMale = choice(genderRow, "ஆண்\nMale", () -> setGender("M"));
+        genderFemale = choice(genderRow, "பெண்\nFemale", () -> setGender("F"));
 
         TextView languageCaption = text("பலன் மொழி / Result Language", 13, true);
         NativeUi.styleLabel(languageCaption);
@@ -268,9 +268,9 @@ public final class NativeHoroscopeActivity extends Activity {
         page.addView(styleCaption);
         LinearLayout styleRow = choiceRow();
         styleRow.setWeightSum(3f);
-        styleNorth = choice(styleRow, "வட\\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
-        styleSouth = choice(styleRow, "தென்\\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
-        styleEast = choice(styleRow, "கிழக்கு\\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
+        styleNorth = choice(styleRow, "வட\nNorth", () -> setChartStyle(HoroscopeChartView.Style.NORTH));
+        styleSouth = choice(styleRow, "தென்\nSouth", () -> setChartStyle(HoroscopeChartView.Style.SOUTH));
+        styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setChartStyle(HoroscopeChartView.Style.EAST));
         refreshChoices();
 
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "");
