@@ -77,7 +77,10 @@ android {
 
     buildTypes {
         debug {
+            // Install beside the signed production app; never replace or erase its data.
+            applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
+            resValue "string", "app_name", "SMV HOROSCOPE DEBUG"
         }
         release {
             minifyEnabled false
