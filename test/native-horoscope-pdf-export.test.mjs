@@ -17,7 +17,7 @@ test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a
   assert.ok(activity.slice(saved).includes('renderSavedHoroscopes();'));
 
   assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
-  const tamilSave = activity.indexOf('TextView saveTitle = text("பெயரில் சேமி", 12, true)');
+  const tamilSave = activity.indexOf('TextView saveTitle = text("சேமிக்க", 12, true)');
   const englishSave = activity.indexOf('TextView saveLabel = text("Save", 14, true)');
   const addTamil = activity.indexOf('saveReportButton.addView(saveTitle');
   const addEnglish = activity.indexOf('saveReportButton.addView(saveLabel');
