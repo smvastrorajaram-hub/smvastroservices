@@ -382,6 +382,8 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.ok(activity.includes('TextView saveTitle = text("சேமிக்க", 12, true)'));
   assert.ok(activity.includes('TextView saveLabel = text("Save", 14, true)'));
   assert.ok(activity.indexOf('saveReportButton.addView(saveTitle') < activity.indexOf('saveReportButton.addView(saveLabel'));
+  assert.ok(activity.includes('saveTitle.setPadding(0, 0, 0, 0)'));
+  assert.ok(activity.includes('saveLabel.setPadding(0, 0, 0, 0)'));
   assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2,
@@ -628,10 +630,11 @@ test('SMV HOROSCOPE Native report provides a separate A4 PDF download through An
   assert.match(activity, /new PdfDocument\(\)/);
   assert.match(activity, /PdfDocument\.PageInfo\.Builder/);
   assert.match(activity, /Print|PDF_PAGE_WIDTH/);
-  assert.match(activity, /exportHost\.draw\(raster\)/);
-  assert.match(activity, /Bitmap\.createBitmap/);
-  assert.match(activity, /pdfCanvas\.drawBitmap\(pageBitmap/);
-  assert.match(activity, /hasVisiblePdfContent\(pageBitmap\)/);
+  assert.match(activity, /Canvas pdfCanvas = pdfPage\.getCanvas\(\)/);
+  assert.match(activity, /exportHost\.draw\(pdfCanvas\)/);
+  assert.doesNotMatch(activity, /Bitmap/);
+  assert.doesNotMatch(activity, /drawBitmap/);
+  assert.doesNotMatch(activity, /createBitmap/);
   assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
   assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
   assert.match(activity, /PDF downloaded successfully/);
