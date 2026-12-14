@@ -379,7 +379,7 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.ok(savedHeading > actionsPosition, 'Saved Horoscopes appears after the complete calculation and action boxes.');
   assert.ok(activity.slice(savedHeading).includes('renderSavedHoroscopes();'));
   assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
-  assert.ok(activity.includes('TextView saveTitle = text("பெயரில் சேமி", 12, true)'));
+  assert.ok(activity.includes('TextView saveTitle = text("சேமிக்க", 12, true)'));
   assert.ok(activity.includes('TextView saveLabel = text("Save", 14, true)'));
   assert.ok(activity.indexOf('saveReportButton.addView(saveTitle') < activity.indexOf('saveReportButton.addView(saveLabel'));
   assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
