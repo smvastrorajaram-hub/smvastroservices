@@ -560,7 +560,7 @@ final class HoroscopeReport {
         for (int r = 0; r < rows.size(); r++) {
             TableRow tableRow = new TableRow(context);
             for (String value : rows.get(r)) {
-                TextView cell = NativeUi.compactTableCell(context, value, r == 0, 5.8f);
+                TextView cell = NativeUi.compactTableCell(context, value, r == 0, 5.4f);
                 tableRow.addView(cell, new TableRow.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
@@ -577,7 +577,7 @@ final class HoroscopeReport {
 
     private String shortDate(String iso) {
         int[] d = ymd(iso);
-        return d == null ? iso : String.format(Locale.US, "%02d/%02d/%02d", d[2], d[1], d[0] % 100);
+        return d == null ? iso : String.format(Locale.US, "%02d/%02d/%04d", d[2], d[1], d[0]);
     }
 
     private void fillBhuktis(LinearLayout container, JSONObject md, String today, boolean expandAllLevels) {
