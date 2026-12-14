@@ -82,10 +82,10 @@ public final class GoogleSignIn {
                                 if (!activity.isFinishing() && !activity.isDestroyed()) {
                                     callback.onSuccess(token);
                                 }
-                            } catch (Throwable error) {
+                            } catch (Exception error) {
                                 Log.w(TAG, "Unable to parse Google sign-in credential.", error);
                                 if (!activity.isFinishing() && !activity.isDestroyed()) {
-                                    callback.onError("Google sign-in could not be completed: " + error);
+                                    callback.onError("Google sign-in could not be completed. Please try again.");
                                 }
                             } finally {
                                 IN_PROGRESS.set(false);
@@ -106,12 +106,12 @@ public final class GoogleSignIn {
                             }
                         }
                     });
-        } catch (Throwable error) {
+        } catch (Exception error) {
             IN_PROGRESS.set(false);
             Log.w(TAG, "Unable to start Google sign-in.", error);
             if (!activity.isFinishing() && !activity.isDestroyed()) {
                 callback.onError("Unable to open Google sign-in ("
-                        + error.getClass().getSimpleName() + ": " + error.getMessage()
+                        + error.getClass().getSimpleName()
                         + "). Please update Google Play services and try again.");
             }
         }
