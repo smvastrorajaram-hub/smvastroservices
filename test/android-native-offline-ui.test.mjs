@@ -692,7 +692,7 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
   assert.match(activity, /openMarriageMatching\(NativeMarriageMatchingView\.ENTRY_ADVANCED\)/);
   assert.match(view, /static final int ENTRY_TEN_PORUTHAM = 1/);
   assert.match(view, /static final int ENTRY_ADVANCED = 2/);
-  assert.match(view, /else if \(entryPoint == ENTRY_ADVANCED\) \{\\s*matchMode = MODE_ADVANCED;\\s*history\.add\(new Page\(INPUT, ""\)\);/,
+  assert.match(view, /else if \(entryPoint == ENTRY_ADVANCED\) \{\s*matchMode = MODE_ADVANCED;\s*history\.add\(new Page\(INPUT, ""\)\);/,
     'Advanced Marriage Matching must open directly on the Bride/Groom birth-details form.');
   assert.match(view, /runtime[.]matching\(request\)/);
   assert.match(view, /runtime[.]matchingBasic\(request\)/);
