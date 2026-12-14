@@ -719,6 +719,9 @@ public final class NativeHoroscopeActivity extends Activity {
         person.placeStatus = text("பிறந்த இடத்தைத் தேர்வு செய்யவில்லை. / No birthplace selected.", 12, false);
         NativeUi.styleStatus(person.placeStatus);
         parent.addView(person.placeStatus, params());
+        person.placeResults = new LinearLayout(this);
+        person.placeResults.setOrientation(LinearLayout.VERTICAL);
+        parent.addView(person.placeResults, params());
         search.setOnClickListener(view -> searchMarriageBirthPlace(person));
         person.birthPlace.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
@@ -726,6 +729,7 @@ public final class NativeHoroscopeActivity extends Activity {
             @Override public void afterTextChanged(Editable value) {
                 person.selectedPlace = null;
                 person.placeStatus.setText("இடத்தை மீண்டும் தேர்வு செய்யவும். / Search and select the place again.");
+                person.placeResults.removeAllViews();
             }
         });
         NativeUi.addGap(parent, this, 10);
@@ -738,34 +742,39 @@ public final class NativeHoroscopeActivity extends Activity {
             person.placeStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும். / Enter at least two characters.");
             return;
         }
+        person.placeResults.removeAllViews();
         person.placeStatus.setText("இடங்கள் தேடப்படுகின்றன… / Searching places…");
         locationWorker.execute(() -> {
             try {
                 List<JSONObject> matches = NativeOfflinePlaceSearch.search(
                         getApplicationContext(), query, 12);
                 runOnUiThread(() -> {
+                    person.placeResults.removeAllViews();
                     if (matches.isEmpty()) {
                         person.placeStatus.setText("இடம் கிடைக்கவில்லை. பெயரை மாற்றி முயற்சிக்கவும். / No place found; try another spelling.");
                         return;
                     }
-                    String[] labels = new String[matches.size()];
-                    for (int i = 0; i < matches.size(); i++) {
-                        JSONObject item = matches.get(i);
+                    person.placeStatus.setText("கீழே உள்ள சரியான இடத்தைத் தேர்வு செய்யவும். / Select the correct place below.");
+                    for (JSONObject item : matches) {
                         String country = item.optString("countryCode");
-                        labels[i] = item.optString("place") + (country.isEmpty() ? "" : " · " + country)
+                        String label = item.optString("place")
+                                + (country.isEmpty() ? "" : " · " + country)
                                 + " · " + item.optString("timezone");
+                        Button option = new Button(NativeHoroscopeActivity.this);
+                        option.setText(label);
+                        NativeUi.styleCompactButton(option);
+                        LinearLayout.LayoutParams optionParams = params();
+                        optionParams.bottomMargin = dp(5);
+                        person.placeResults.addView(option, optionParams);
+                        option.setOnClickListener(selectedView -> {
+                            // Set text first: the watcher invalidates an old selection.
+                            person.birthPlace.setText(item.optString("place"));
+                            person.selectedPlace = item;
+                            person.placeStatus.setText("✓ " + item.optString("place")
+                                    + " · " + item.optString("timezone"));
+                            person.placeResults.removeAllViews();
+                        });
                     }
-                    new AlertDialog.Builder(NativeHoroscopeActivity.this)
-                            .setTitle("பிறந்த இடத்தைத் தேர்வு செய்யவும் / Select Birth Place")
-                            .setItems(labels, (dialog, which) -> {
-                                JSONObject selected = matches.get(which);
-                                person.birthPlace.setText(selected.optString("place"));
-                                person.selectedPlace = selected;
-                                person.placeStatus.setText("✓ " + selected.optString("place")
-                                        + " · " + selected.optString("timezone"));
-                            })
-                            .setNegativeButton("Cancel", null)
-                            .show();
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> person.placeStatus.setText(
