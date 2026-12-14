@@ -364,11 +364,11 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   assert.match(activity, /NativeUi\.addHeader\(home, this, "SMV HOROSCOPE", "ஜாதகம் \/ Horoscope"\)/);
   assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope"\)/);
   assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility"\)/);
-  const basic = activity.indexOf('"அடிப்படை ஜாதகம்\nBasic Horoscope"');
-  const advanced = activity.indexOf('"மேம்பட்ட ஜாதகம்\nAdvanced Horoscope"');
-  const results = activity.indexOf('"ஜாதக பலன்கள்\nHoroscope Results"');
-  const marriage = activity.indexOf('"அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility"');
-  const marriageAdvanced = activity.indexOf('"மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility"');
+  const basic = activity.indexOf('"அடிப்படை ஜாதகம்\\nBasic Horoscope"');
+  const advanced = activity.indexOf('"மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope"');
+  const results = activity.indexOf('"ஜாதக பலன்கள்\\nHoroscope Results"');
+  const marriage = activity.indexOf('"அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility"');
+  const marriageAdvanced = activity.indexOf('"மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility"');
   assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results && marriageAdvanced > marriage);
   assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
   assert.match(activity, /NativeUi\.styleCompactButton\(button\)/);
