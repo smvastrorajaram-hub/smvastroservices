@@ -378,12 +378,18 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.ok(resultHostPosition >= 0 && actionsPosition > resultHostPosition);
   assert.ok(savedHeading > actionsPosition, 'Saved Horoscopes appears after the complete calculation and action boxes.');
   assert.ok(activity.slice(savedHeading).includes('renderSavedHoroscopes();'));
-  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\nSave"\)/);
+  assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
+  assert.ok(activity.includes('TextView saveTitle = text("பெயரில் சேமி", 12, true)'));
+  assert.ok(activity.includes('TextView saveLabel = text("Save", 14, true)'));
+  assert.ok(activity.indexOf('saveReportButton.addView(saveTitle') < activity.indexOf('saveReportButton.addView(saveLabel'));
+  assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2,
-    'Both report action boxes use the same height and equal width weight.');
-  assert.ok(activity.includes('saveReportButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
+    'Save and Download each occupy one equally sized compact box.');
   assert.ok(activity.includes('downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
+  assert.ok(activity.includes('deleteButton.setText("நீக்கு\\nDelete")'));
+  assert.ok(activity.includes('confirmDeleteSavedHoroscope(savedFile, savedName)'));
+  assert.ok(activity.includes('.setPositiveButton("நீக்கு / Delete"'));
   assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
   assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
