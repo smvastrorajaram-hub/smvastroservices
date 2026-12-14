@@ -372,7 +372,9 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   const marriagePredictions = activity.indexOf('"திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions"');
   assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results
     && marriageAdvanced > marriage && marriagePredictions > marriageAdvanced);
-  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\)/);
+  assert.match(activity, /TextView marriagePredictionsSubheading = text\(/);
+  assert.match(activity, /marriagePredictionsSubheading\.setGravity\(android[.]view[.]Gravity[.]CENTER\)/);
+  assert.doesNotMatch(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\)/);
   assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
   assert.match(activity, /openMarriageAdvancedBirthInput\(true\)/);
   assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
