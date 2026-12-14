@@ -60,6 +60,7 @@ final class NativeAdvancedAnalysisView {
     private final Context context;
     private final FrameLayout root;
     private final JSONObject result;
+    private final JSONObject gochara;
     private final HoroscopeChartView.Style chartStyle;
     private final PredictionLoader loader;
     private final Runnable onClose;
@@ -72,11 +73,12 @@ final class NativeAdvancedAnalysisView {
     private ScrollView bodyScroll;
     private boolean closed;
 
-    NativeAdvancedAnalysisView(Context context, FrameLayout root, JSONObject result, boolean english,
-                               HoroscopeChartView.Style chartStyle, PredictionLoader loader, Runnable onClose) {
+    NativeAdvancedAnalysisView(Context context, FrameLayout root, JSONObject result, JSONObject gochara,
+                               boolean english, HoroscopeChartView.Style chartStyle, PredictionLoader loader, Runnable onClose) {
         this.context=context;
         this.root=root;
         this.result=result;
+        this.gochara=gochara;
         this.english=english;
         this.chartStyle=chartStyle==null?HoroscopeChartView.Style.SOUTH:chartStyle;
         this.loader=loader;
@@ -316,6 +318,7 @@ final class NativeAdvancedAnalysisView {
             add(out,"kota","கோட்டா சக்கரம்","Kota Chakra");
             add(out,"sudarshana","சுதர்சன சக்கரம்","Sudarshana Chakra");
             add(out,"sarvatobhadra","சர்வதோபத்ர சக்கரம்","Sarvatobhadra Chakra");
+            add(out,"special-gochara","சனி / குரு கோச்சாரக் காலங்கள்","Saturn / Jupiter Transit Periods");
             add(out,"transit","கிரக கோச்சார நிலைகள்","Planetary Transit Positions");
         } else {
             add(out,"profession","தொழில் & வேலை","Profession & Employment");
@@ -489,6 +492,7 @@ final class NativeAdvancedAnalysisView {
             if("kota".equals(heading))return adv.opt("kota");
             if("sudarshana".equals(heading))return adv.opt("sudarshana");
             if("sarvatobhadra".equals(heading))return adv.opt("sarvatobhadra");
+            if("special-gochara".equals(heading))return gochara;
             return result.opt("transit");
         }
         return null;
