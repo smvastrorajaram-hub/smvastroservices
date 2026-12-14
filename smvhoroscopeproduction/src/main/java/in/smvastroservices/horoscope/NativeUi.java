@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 /**
@@ -176,6 +177,14 @@ public final class NativeUi {
         d.setCornerRadius(dp(context, FIELD_RADIUS_DP));
         d.setStroke(dp(context, 1), FIELD_STROKE);
         return d;
+    }
+
+    /** Parchment-style selector used by the Rasi/Nakshatra marriage inputs. */
+    public static void styleSpinner(Spinner spinner) {
+        spinner.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        spinner.setPadding(dp(spinner, 12), dp(spinner, 10), dp(spinner, 12), dp(spinner, 10));
+        spinner.setBackground(inputBackground(spinner.getContext()));
+        spinner.setMinimumHeight(dp(spinner, 48));
     }
 
     public static void styleButton(Button button) {
