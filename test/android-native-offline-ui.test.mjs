@@ -415,6 +415,7 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
 test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
   const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
+  const debugStrings = await read('smvhoroscopeproduction/src/debug/res/values/strings.xml');
 
   const header = source.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
   const create = source.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
@@ -427,8 +428,10 @@ test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Fire
   assert.match(source, /NativeInputParser[.]createInput/);
   assert.match(source, /runtime[.]calculate\(input\)/);
   assert.doesNotMatch(gradle, /SMV_FIREBASE_API_KEY|SMV_FIREBASE_PROJECT_ID|buildConfig true/);
-  assert.match(gradle, /debug \{[\s\S]{0,220}applicationIdSuffix "\.debug"[\s\S]{0,120}versionNameSuffix "-debug"[\s\S]{0,120}resValue "string", "app_name", "SMV HOROSCOPE DEBUG"/,
-    'The review APK must install side-by-side with production and be clearly labelled.');
+  assert.match(gradle, /debug \{[\s\S]{0,180}applicationIdSuffix "\.debug"[\s\S]{0,100}versionNameSuffix "-debug"/,
+    'The review APK must install side-by-side with production.');
+  assert.match(debugStrings, /<string name="app_name">SMV HOROSCOPE DEBUG<\/string>/,
+    'The review APK must have a distinct launcher label.');
   assert.match(await read('smvhoroscopeproduction/src/main/AndroidManifest.xml'), /android[.]permission[.]INTERNET/,
     'Internet remains enabled for worldwide location search and timezone lookup.');
 });
