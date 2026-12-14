@@ -269,9 +269,13 @@ final class NativeMarriageMatchingView {
         dividerParams.bottomMargin = NativeUi.dpValue(context, 8);
         shell.addView(divider, dividerParams);
 
+        status = label("", 12, false);
+        shell.addView(status, matchWrap());
+
         bodyScroll = new ScrollView(context);
         bodyScroll.setFillViewport(true);
         bodyScroll.setVisibility(View.VISIBLE);
+        bodyScroll.setVerticalScrollBarEnabled(true);
         bodyScroll.setMinimumHeight(NativeUi.dpValue(context, 360));
         body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -279,10 +283,10 @@ final class NativeMarriageMatchingView {
         body.setMinimumHeight(NativeUi.dpValue(context, 360));
         bodyScroll.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Use the remaining measured height directly; a zero-height weighted ScrollView
+        // was leaving this native form area blank on some Android layouts.
         shell.addView(bodyScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        status = label("", 12, false);
-        shell.addView(status, matchWrap());
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         try {
             if (page.kind == HOME) renderHome();
