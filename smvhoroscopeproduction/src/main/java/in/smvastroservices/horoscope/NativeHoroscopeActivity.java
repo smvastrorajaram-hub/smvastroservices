@@ -98,6 +98,9 @@ public final class NativeHoroscopeActivity extends Activity {
     private static final int PDF_PAGE_WIDTH = 595;
     private static final int PDF_PAGE_HEIGHT = 842;
     private static final int PDF_MARGIN = 30;
+    // One bitmap page is rendered at a time, so larger reports remain exportable
+    // without holding every raster page in memory simultaneously.
+    private static final int MAX_NATIVE_PDF_PAGES = 500;
     private String selectedPlace = "";
 
     /**
@@ -685,8 +688,9 @@ public final class NativeHoroscopeActivity extends Activity {
         float scale = contentWidth / sourceWidth;
         float sourcePageHeight = contentHeight / scale;
         int pageCount = (int) Math.ceil(sourceHeight / sourcePageHeight);
-        if (pageCount < 1 || pageCount > 80) {
-            throw new IOException("Horoscope PDF page count is outside the supported range (1–80).");
+        if (pageCount < 1 || pageCount > MAX_NATIVE_PDF_PAGES) {
+            throw new IOException("Horoscope PDF contains " + pageCount
+                    + " pages. The safety limit is " + MAX_NATIVE_PDF_PAGES + " pages.");
         }
 
         PdfDocument document = new PdfDocument();

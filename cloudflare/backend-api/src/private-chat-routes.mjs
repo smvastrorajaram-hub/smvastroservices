@@ -56,11 +56,14 @@ function selectFields(record,fields){
 }
 function sendError(res,error,fallback){
   const status=Number(error?.httpStatus)||500;
-  return res.status(status).set('Cache-Control','no-store').json({
+  const payload={
     success:false,
     error:status>=500?fallback:String(error?.message||fallback),
     code:String(error?.code||'PRIVATE_CHAT_FAILED')
-  });
+  };
+  // Validation diagnostics contain field labels only, never customer-entered values.
+  if(error?.details&&typeof error.details==='object')payload.details=error.details;
+  return res.status(status).set('Cache-Control','no-store').json(payload);
 }
 function randomPublicId(prefix,cryptoImpl){
   if(!cryptoImpl||typeof cryptoImpl.getRandomValues!=='function')throw apiError('SECURE_RANDOM_UNAVAILABLE','Secure ID generation is unavailable.',503);
@@ -268,7 +271,7 @@ export function registerPrivateChatRoutes({
       const settings=await readSettings();
       if(!settings.enabled)throw apiError('PRIVATE_CHAT_DISABLED','Private Chat is not currently available. Please try again later.',409);
       const firstValue=(...values)=>values.find(value=>value!==undefined&&value!==null&&String(value).trim()!=='')??'';
-      const astrologerId=safeId(firstValue(req.body?.astrologerId,req.body?.selectedAstrologerId,req.body?.astrologerUid),160);
+      const astrologerId=[req.body?.astrologerId,req.body?.selectedAstrologerId,req.body?.astrologerUid,req.body?.publicId,req.body?.uid,req.body?.id].map(value=>safeId(value,160)).find(Boolean)||'';
       const customerName=String(firstValue(req.body?.customerName,req.body?.name)).trim();
       const birth=req.body?.birthDetails&&typeof req.body.birthDetails==='object'&&!Array.isArray(req.body.birthDetails)
         ?req.body.birthDetails
@@ -289,7 +292,9 @@ export function registerPrivateChatRoutes({
       if(!questionText||questionText.length>10000)missingFields.push('Question details');
       if(!requestId)missingFields.push('request reference');
       if(missingFields.length){
-        throw apiError('PRIVATE_CHAT_FORM_INVALID','Please check these Private Chat fields: '+missingFields.join(', ')+'.',400);
+        const error=apiError('PRIVATE_CHAT_FORM_INVALID','Please check these Private Chat fields: '+missingFields.join(', ')+'.',400);
+        error.details={missingFields};
+        throw error;
       }
       const astrologerSnapshot=await firestore.getDocument('smv_astrologers/'+astrologerId);
       if(!astrologerSnapshot.exists||String(astrologerSnapshot.data?.status||'').toLowerCase()!=='approved'){

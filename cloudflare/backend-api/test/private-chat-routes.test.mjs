@@ -219,6 +219,21 @@ test('create-order trusts the Admin price, creates a six-digit smvqt ID and reus
   assert.equal(state.calls.filter(call=>call[0]==='createOrder').length,1);
 });
 
+test('Private Chat accepts the selected Astrologer publicId alias with the Website canonical body',async()=>{
+  const state=setup();
+  const created=response();
+  await state.app.handlers.get('POST /private-chat/create-order')(
+    request({body:{
+      publicId:'astro-1',customerName:'Customer One',
+      birthDetails:{birthDate:'1990-01-02',birthTime:'08:30',birthPlace:'Perambalur',birthGender:'Female'},
+      question:'Please explain my career prospects.',requestId:'request-public-id-alias'
+    }}),created
+  );
+  assert.equal(created.statusCode,200);
+  const saved=state.firestore.documents.get('smv_questions/'+created.body.questionId);
+  assert.equal(saved.requestedAstrologerId,'astro-1');
+});
+
 test('Private Chat accepts legacy Native DD/MM/YYYY and HH:MM:SS birth details and stores canonical values',async()=>{
   const state=setup();
   const created=response();
@@ -652,5 +667,6 @@ test('Private Chat validation identifies missing fields without echoing submitte
   assert.equal(result.statusCode,400);
   assert.equal(result.body.code,'PRIVATE_CHAT_FORM_INVALID');
   assert.match(result.body.error,/Gender/);
+  assert.deepEqual(result.body.details,{missingFields:['Gender']});
   assert.doesNotMatch(result.body.error,/Perambalur|Customer One|career prospects/i);
 });

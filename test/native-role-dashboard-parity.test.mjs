@@ -10,6 +10,9 @@ const astroAstrologer = read("smvastroproduction/src/main/java/in/smvastroservic
 const astrologer = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java");
 const astroAdmin = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAdminDashboard.java");
 const admin = read("smvadminproduction/src/main/java/in/smvastroservices/admin/AstroAdminDashboard.java");
+const nativeApi = read("smvlive/src/main/java/in/smvastroservices/live/SmvApi.java");
+const nativeMessages = read("smvlive/src/main/java/in/smvastroservices/live/UserMessages.java");
+const websiteContent = read("public/public-content.mjs");
 
 test("SMV CUSTOMER Native uses the same complete Astrologer directory and consultation cards as SMV ASTRO", () => {
   for (const token of [
@@ -56,6 +59,18 @@ test("SMV ASTRO and CUSTOMER Native Private Chat send all required fields with c
     assert.ok(source.includes('.put("questionText", questionText)'));
     assert.ok(source.includes('.put("clientRequestId", requestId)'));
   }
+});
+
+test("Native Private Chat uses the same production Worker and API route as the Website", () => {
+  assert.ok(nativeApi.includes('public static final String CLOUDFLARE = "https://smvastroservices.astroservices.workers.dev";'));
+  assert.ok(nativeApi.includes("|private-chat(?:/|$)"));
+  assert.ok(websiteContent.includes('"https://smvastroservices.astroservices.workers.dev"'));
+  assert.ok(websiteContent.includes("privateChatApi('/private-chat/create-order'"));
+  for (const source of [astroCustomer, customer]) {
+    assert.ok(source.includes('a.optString("publicId", "")'));
+    assert.ok(source.includes('a.optString("documentId", "")'));
+  }
+  assert.ok(nativeMessages.includes('"PRIVATE_CHAT_FORM_INVALID".equalsIgnoreCase(errorCode)'));
 });
 
 test("SMV ASTROLOGER Native includes Astrologer Details & Availability, Bio, prices, ratings and automatic availability", () => {
