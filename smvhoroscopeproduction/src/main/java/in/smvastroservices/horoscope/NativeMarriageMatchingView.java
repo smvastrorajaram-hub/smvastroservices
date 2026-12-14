@@ -141,8 +141,6 @@ final class NativeMarriageMatchingView {
     private final SmvNativeCalculationRuntime runtime;
     private final Runnable onClose;
     private final int entryPoint;
-    private final JSONObject currentInput;
-    private final JSONObject currentResult;
     private final FrameLayout overlay;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService placeWorker = Executors.newSingleThreadExecutor();
@@ -152,8 +150,6 @@ final class NativeMarriageMatchingView {
     private boolean english;
     private boolean closed;
     private boolean suppressRasiCallbacks;
-    private boolean useCurrentChart;
-    private boolean currentChartIsBride;
     private int matchMode = MODE_BASIC;
     private JSONObject matchingResult;
     private TextView pageTitle, status;
@@ -161,18 +157,15 @@ final class NativeMarriageMatchingView {
     private ScrollView bodyScroll;
     private ProgressBar progress;
     private Button calculateButton;
-    private PersonFields brideFields, groomFields, partnerFields;
+    private PersonFields brideFields, groomFields;
     private RasiStarFields brideRasi, groomRasi;
 
     NativeMarriageMatchingView(Context context, FrameLayout root,
                                SmvNativeCalculationRuntime runtime,
-                               JSONObject currentInput, JSONObject currentResult,
                                boolean english, int entryPoint, Runnable onClose) {
         this.context = context;
         this.root = root;
         this.runtime = runtime;
-        this.currentInput = currentInput;
-        this.currentResult = currentResult;
         this.english = english;
         this.entryPoint = entryPoint;
         this.onClose = onClose;
@@ -185,13 +178,11 @@ final class NativeMarriageMatchingView {
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         history.clear();
-        if (entryPoint == ENTRY_TEN_PORUTHAM) matchMode = MODE_BASIC;
-        else if (entryPoint == ENTRY_ADVANCED) matchMode = MODE_ADVANCED;
-        if (currentInput != null && currentResult != null) {
-            history.add(new Page(HOME, ""));
-        } else if (entryPoint == ENTRY_TEN_PORUTHAM) {
+        if (entryPoint == ENTRY_TEN_PORUTHAM) {
+            matchMode = MODE_BASIC;
             history.add(new Page(METHOD_MENU, ""));
         } else if (entryPoint == ENTRY_ADVANCED) {
+            matchMode = MODE_ADVANCED;
             history.add(new Page(INPUT, ""));
         } else {
             history.add(new Page(HOME, ""));
@@ -230,7 +221,6 @@ final class NativeMarriageMatchingView {
     private void invalidatePlaceSearches() {
         if (brideFields != null) brideFields.generation++;
         if (groomFields != null) groomFields.generation++;
-        if (partnerFields != null) partnerFields.generation++;
     }
 
     private String t(String ta, String en) { return english ? en : ta; }
@@ -306,30 +296,21 @@ final class NativeMarriageMatchingView {
 
     private void renderHome() {
         setTitle("திருமணப் பொருத்தம்", "Marriage Matching");
-        JSONObject chart = currentResult == null ? null : currentResult.optJSONObject("chart");
-        String moon = chart == null ? "—" : chart.optString("moonNakshatra", "—")
-                + " • " + chart.optString("moonRasi", "—");
-        String currentName = currentInput == null ? "—"
-                : currentInput.optString("name", currentInput.optString("nativeName", "—"));
-        addMessage(t("ஏற்கெனவே கணக்கிட்ட ஜாதகத்தை மணமகள் அல்லது மணமகன் எனத் தேர்ந்தெடுக்கவும். மற்றவரின் பிறப்பு விவரங்களை மட்டும் உள்ளிடவும்.",
-                "Use the already calculated Horoscope as Bride or Groom, then enter only the other partner’s birth details."));
-        addKeyValue(currentName, t("தற்போதைய ஜாதகம்", "Current Horoscope"));
-        addKeyValue(moon, t("தற்போதைய ஜாதகத்தின் சந்திர நிலை", "Current chart Moon details"));
-        addSelector(t("இந்த ஜாதகம் மணமகள்", "Current chart is Bride"),
-                t("அடுத்து மணமகன் பிறப்பு விவரங்களை உள்ளிடவும்", "Next enter the Groom’s birth details"),
-                () -> { useCurrentChart = true; currentChartIsBride = true; push(INPUT, ""); });
-        addSelector(t("இந்த ஜாதகம் மணமகன்", "Current chart is Groom"),
-                t("அடுத்து மணமகள் பிறப்பு விவரங்களை உள்ளிடவும்", "Next enter the Bride’s birth details"),
-                () -> { useCurrentChart = true; currentChartIsBride = false; push(INPUT, ""); });
-        if (matchMode == MODE_BASIC) {
-            addSelector(t("ராசி / நட்சத்திரம் மட்டும்", "Rasi / Nakshatra only"),
-                    t("இருவருக்கும் ராசி மற்றும் நட்சத்திரப் பாதத்தைத் தேர்ந்தெடுக்கவும்.",
-                            "Choose Rasi and Nakshatra Pada for both partners."),
-                    () -> push(RASI_INPUT, ""));
-        }
+        addMessage(t("முதலில் எந்த வகையான பொருத்தத்தைப் பார்க்க வேண்டும் என்பதைத் தேர்ந்தெடுக்கவும்.",
+                "Choose the type of marriage matching to begin."));
+        addSelector("பத்து பொருத்தம்\nTen Porutham",
+                t("பிறப்பு விவரம் அல்லது ராசி / நட்சத்திரம் மூலம் பத்து பொருத்தங்களைக் கணக்கிடலாம்.",
+                        "Calculate the ten poruthams from full birth details or Rasi / Nakshatra."),
+                () -> push(METHOD_MENU, ""));
+        addSelector("மேம்பட்ட திருமணப் பொருத்த ஆய்வு\nAdvanced Marriage Matching Analysis",
+                t("மணமகன் மற்றும் மணமகள் இருவரின் பிறப்பு விவரங்களிலிருந்து Basic + Deep Analysis.",
+                        "Basic + Deep Analysis from both Bride and Groom birth details."),
+                () -> {
+                    matchMode = MODE_ADVANCED;
+                    push(INPUT, "");
+                });
     }
 
-    
     private void renderMethodMenu() {
         setTitle("பத்து பொருத்தம்", "Ten Porutham");
         addSelector("பிறந்த விவரங்கள் மூலம்\nBy Birth Details",
@@ -348,27 +329,12 @@ final class NativeMarriageMatchingView {
     private void renderBirthInput() {
         setTitle(matchMode == MODE_ADVANCED ? "மேம்பட்ட திருமணப் பொருத்த ஆய்வு" : "பத்து பொருத்தம்",
                 matchMode == MODE_ADVANCED ? "Advanced Marriage Matching Analysis" : "Ten Porutham");
-        addMessage(useCurrentChart
-                ? t("ஏற்கெனவே கணக்கிட்ட ஜாதகத்துடன், மற்றவரின் பிறந்த தேதி, நேரம் மற்றும் இடத்தை மட்டும் உள்ளிடவும்.",
-                        "Enter only the other partner’s birth date, time and place; the calculated Horoscope is reused.")
-                : t("மணமகள் மற்றும் மணமகன் இருவரின் பிறப்பு விவரங்களையும் ஒரே திரையில் உள்ளிடவும்.",
-                        "Enter Bride and Groom birth details on one screen."));
-        brideFields = null;
-        groomFields = null;
-        partnerFields = null;
-        if (useCurrentChart && currentInput != null && currentResult != null) {
-            String role = currentChartIsBride ? "groom" : "bride";
-            partnerFields = new PersonFields(role);
-            renderPersonBirthForm(partnerFields, currentChartIsBride
-                    ? t("மணமகன் பிறப்பு விவரம்", "Groom Birth Details")
-                    : t("மணமகள் பிறப்பு விவரம்", "Bride Birth Details"));
-        } else {
-            useCurrentChart = false;
-            brideFields = new PersonFields("bride");
-            groomFields = new PersonFields("groom");
-            renderPersonBirthForm(brideFields, t("மணமகள் பிறப்பு விவரம்", "Bride Birth Details"));
-            renderPersonBirthForm(groomFields, t("மணமகன் பிறப்பு விவரம்", "Groom Birth Details"));
-        }
+        addMessage(t("மணமகன் மற்றும் மணமகள் விவரங்களை ஒரே திரையில் உள்ளிடவும். பலன் மொழி மற்றும் பிற பொதுவான அமைப்புகள் ஒருமுறை மட்டுமே பயன்படுத்தப்படும்.",
+                "Enter Bride and Groom details on one screen. Shared report settings are applied once, not repeated for each partner."));
+        brideFields = new PersonFields("bride");
+        groomFields = new PersonFields("groom");
+        renderPersonBirthForm(brideFields, t("மணமகள் பிறப்பு விவரம்", "Bride Birth Details"));
+        renderPersonBirthForm(groomFields, t("மணமகன் பிறப்பு விவரம்", "Groom Birth Details"));
 
         calculateButton = new Button(context);
         calculateButton.setText(t("இருவரின் ஜாதகத்தையும் கணக்கிடு\nCalculate Both Charts",
@@ -586,25 +552,12 @@ final class NativeMarriageMatchingView {
     }
 
     private void calculateBirthMatching() {
-        if (runtime == null) return;
+        if (runtime == null || brideFields == null || groomFields == null) return;
         try {
-            JSONObject bride;
-            JSONObject groom;
-            if (useCurrentChart && currentInput != null && currentResult != null) {
-                if (partnerFields == null) return;
-                JSONObject other = buildPersonInput(partnerFields, currentChartIsBride ? "M" : "F");
-                if (other == null) return;
-                JSONObject current = new JSONObject(currentInput.toString());
-                current.put("gender", currentChartIsBride ? "F" : "M");
-                bride = currentChartIsBride ? current : other;
-                groom = currentChartIsBride ? other : current;
-            } else {
-                if (brideFields == null || groomFields == null) return;
-                bride = buildPersonInput(brideFields, "F");
-                if (bride == null) return;
-                groom = buildPersonInput(groomFields, "M");
-                if (groom == null) return;
-            }
+            JSONObject bride = buildPersonInput(brideFields, "F");
+            if (bride == null) return;
+            JSONObject groom = buildPersonInput(groomFields, "M");
+            if (groom == null) return;
             JSONObject request = new JSONObject();
             request.put("bride", bride);
             request.put("groom", groom);
