@@ -457,7 +457,7 @@ test('SMV HOROSCOPE Advanced Analysis follows PR #865 report styling with main-h
   // PR #865 visual contract: unframed section headings, maroon text and gold bar.
   assert.match(advanced, /NativeUi\.addSectionCard\(parent, context, headingText\)/);
   assert.match(advanced, /NativeUi\.styleLabel\(view\)/);
-  assert.match(nativeUi, /card\.setTextColor\(Color\.parseColor\("#8E1B2E"\)\)/);
+  assert.match(nativeUi, /heading\.setTextColor\(Color\.parseColor\("#8E1B2E"\)\)/);
   assert.match(nativeUi, /bar\.setBackgroundColor\(HEADER_BAR\)/);
   assert.match(nativeUi, /card\.setPadding\(0, dp\(context, 8\), 0, dp\(context, 6\)\)/);
   assert.doesNotMatch(advanced, /NativeUi\.styleActionBox\(item\)/);
