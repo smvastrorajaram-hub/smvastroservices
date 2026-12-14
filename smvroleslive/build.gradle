@@ -22,6 +22,8 @@ dependencies {
     // so it does not ship the payment or WebRTC libraries.
     compileOnly "com.razorpay:checkout:1.6.40"
     compileOnly "io.getstream:stream-webrtc-android:1.3.8"
+    // Play services (used by Google Sign-In below Android 14) needs this at runtime.
+    api "androidx.activity:activity:1.10.1"
     api "androidx.credentials:credentials:1.3.0"
     api "androidx.credentials:credentials-play-services-auth:1.3.0"
     api "com.google.android.libraries.identity.googleid:googleid:1.1.1"
