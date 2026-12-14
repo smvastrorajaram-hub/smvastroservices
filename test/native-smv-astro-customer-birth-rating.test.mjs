@@ -45,13 +45,29 @@ test("Render public Astrologer directory supplies approved-review average and co
   assert.match(route, /review\.approved === true \|\| String\(review\.status \|\| ""\)\.toLowerCase\(\) === "approved"/);
   assert.match(route, /averageRating:typeof rating==="number"\?rating:0,reviewCount,ratingCount:reviewCount/);
   assert.match(route, /const rating = summary && summary\.reviewCount > 0/);
-  assert.match(publicRoute, /const storedCount = Math\.max\(0, Number\(value\.reviewCount/);
+  assert.match(publicRoute, /const storedCount = \[value\.reviewCount, value\.ratingCount, value\.reviewsCount\]/);
+  assert.match(publicRoute, /Number\.isSafeInteger\(count\) && count > 0/);
+  assert.match(publicRoute, /const storedRating = \[value\.rating, value\.averageRating\]/);
 });
 test("Consult an Astrologer list shows the rating beside the availability status", () => {
   assert.ok(customer.includes('addStatusAndRatingRow(astrologerCard, a)'));
   assert.ok(customer.includes('ratingStars(average)'));
   assert.ok(customer.includes('source.optDouble("rating", Double.NaN)'));
-  assert.ok(customer.includes('source.optInt("reviewCount", source.optInt("ratingCount", 0))'));
+  assert.ok(customer.includes('source.optInt("reviewCount", 0)'));
+  assert.ok(customer.includes('if (reviewCount == 0) reviewCount = Math.max(0, source.optInt("ratingCount", 0))'));
+});
+test("Native review messages render without the vertical quote accent bar", () => {
+  const astroCustomer = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroCustomerDashboard.java");
+  const customerApp = read("smvcustomerproduction/src/main/java/in/smvastroservices/customer/AstroCustomerDashboard.java");
+  const astroRole = read("smvastroproduction/src/main/java/in/smvastroservices/smvastro/AstroAstrologerDashboard.java");
+  const customerRole = read("smvastrologerproduction/src/main/java/in/smvastroservices/astrologer/AstroAstrologerDashboard.java");
+  const kit = read("smvlive/src/main/java/in/smvastroservices/live/Kit.java");
+  const rolesKit = read("smvroleslive/src/main/java/in/smvastroservices/live/Kit.java");
+  for (const source of [astroCustomer, customerApp]) assert.ok(source.includes("kit.addPlainParagraph(reviewBox,"));
+  for (const source of [astroRole, customerRole]) assert.ok(source.includes("kit.addPlainParagraph(box,"));
+  for (const source of [kit, rolesKit]) {
+    assert.match(source, /public void addPlainParagraph\(LinearLayout box, String text\)/);
+  }
 });
 test("Native ASTRO user interface is English-only and Login/Register copy is provider-neutral", () => {
   assert.doesNotMatch(activity, /[\u0B80-\u0BFF]/);
