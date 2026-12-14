@@ -369,7 +369,12 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   const results = activity.indexOf('"ஜாதக பலன்கள்\\nHoroscope Results"');
   const marriage = activity.indexOf('"அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility"');
   const marriageAdvanced = activity.indexOf('"மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility"');
-  assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results && marriageAdvanced > marriage);
+  const marriagePredictions = activity.indexOf('"திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions"');
+  assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results
+    && marriageAdvanced > marriage && marriagePredictions > marriageAdvanced);
+  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(true\)/);
   assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
   assert.match(activity, /NativeUi\.styleCompactButton\(button\)/);
   assert.match(activity, /private void navigateTo\(int target\)/);
@@ -382,11 +387,39 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   assert.doesNotMatch(activity, /setText\(["'](?:Back|பின் செல்|திரும்ப)\b/);
 });
 
-test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and separate birth-detail inputs', async () => {
+test('SMV HOROSCOPE selects Basic, Advanced and Prediction report tiers independently', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const home = activity.slice(activity.indexOf('private ScrollView buildHomeScreen()'),
+    activity.indexOf('private void addHomeAction'));
+  assert.match(home, /openHoroscopeTier\(0\)/);
+  assert.match(home, /openHoroscopeTier\(1\)/);
+  assert.match(home, /openHoroscopeTier\(2\)/);
+  assert.match(activity, /private void openHoroscopeTier\(int tier\)/);
+  assert.match(activity, /record\.put\("horoscopeTier", selectedHoroscopeTier\)/);
+  assert.match(activity, /record\.optInt\("horoscopeTier", 0\)/);
+  assert.match(activity, /report\.setReportTier\(selectedHoroscopeTier\)/);
+  assert.match(activity, /exportReport\.setReportTier\(selectedHoroscopeTier\)/);
+  assert.match(report, /void setReportTier\(int tier\)/);
+  assert.match(report, /if \(reportTier >= 1\)/);
+  assert.match(report, /if \(reportTier >= 2\)/);
+  assert.match(report, /43-domain life Prediction Engine is not yet connected/);
+});
+
+test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/Prediction directly to birth details', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-  assert.match(activity, /openMarriageMethods\(false\)/);
-  assert.match(activity, /openMarriageMethods\(true\)/);
+  const home = activity.slice(activity.indexOf('private ScrollView buildHomeScreen()'),
+    activity.indexOf('private void addHomeAction'));
+  assert.match(home, /openMarriageMethods\(false\)/);
+  assert.match(home, /openMarriageAdvancedBirthInput\(false\)/);
+  assert.match(home, /openMarriageAdvancedBirthInput\(true\)/);
+  assert.doesNotMatch(home, /openMarriageMethods\(true\)/);
+  assert.match(activity, /private void openMarriageAdvancedBirthInput\(boolean prediction\)/);
+  assert.match(activity, /advancedMarriageMode = !prediction/);
+  assert.match(activity, /predictionMarriageMode = prediction/);
+  assert.match(activity, /openMarriageBirthInput\(\)/);
+  assert.match(activity, /predictionMarriageMode \? "திருமணப் பொருத்த பலன்கள்"/);
   assert.match(activity, /ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra/);
   assert.match(activity, /பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place/);
   assert.match(activity, /private void addRasiNakshatraPerson\(/);
@@ -407,6 +440,24 @@ test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and s
   assert.match(activity, /private void displayScreen\(int screen\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
   assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
+});
+
+test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calculated Chakra views', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const advanced = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java');
+  const astro = await read('public/horoscope/offline/astro_advanced.browser.mjs');
+
+  assert.match(report, /new HoroscopeAdvancedReport\(context, host\)\.render\(result, style, english, pdfLayout\)/);
+  assert.match(advanced, /new Spinner\(context\)/);
+  assert.match(advanced, /new HoroscopeChartView\(context\)/);
+  assert.match(advanced, /renderVarga\(selectedHost/);
+  assert.match(advanced, /new KotaChakraView\(context\)/);
+  assert.match(advanced, /new SudarshanaChakraView\(context\)/);
+  assert.match(astro, /lagna:Number\.isFinite\(vargaLagnaLongitude\)/);
+  assert.match(astro, /pushkaraNavamsa:safe\(\(\)=>pushkaraNavamsa\(chart,lang\)\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(true\)/);
 });
 
 test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
