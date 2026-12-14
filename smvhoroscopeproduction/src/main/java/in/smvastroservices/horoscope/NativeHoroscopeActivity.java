@@ -738,12 +738,12 @@ public final class NativeHoroscopeActivity extends Activity {
             if (child instanceof ViewGroup) {
                 collectPdfSafeBoundaries(child, childTop, boundaries,
                         insideHorizontalRow || horizontal);
-            }
-            // Under a vertical parent every child ends at a complete content block.
-            // Under a horizontal parent the whole row is kept indivisible.
-            if (!insideHorizontalRow && !horizontal) {
-                int childBottom = childTop + child.getHeight();
-                if (childBottom > 0) boundaries.add(childBottom);
+                // Do not page-break after a standalone heading TextView or decorative line.
+                // Only complete child containers (tables, grid rows and sections) are safe.
+                if (!insideHorizontalRow && !horizontal) {
+                    int childBottom = childTop + child.getHeight();
+                    if (childBottom > 0) boundaries.add(childBottom);
+                }
             }
         }
         // A horizontal row is one indivisible block: break only after all of its cells finish.
