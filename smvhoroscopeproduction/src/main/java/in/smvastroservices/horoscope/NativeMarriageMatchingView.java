@@ -214,7 +214,6 @@ final class NativeMarriageMatchingView {
                 ()->{currentIsBride=true;push(INPUT,"");});
         addSelector(t("இந்த ஜாதகம் மணமகன்","Current chart is Groom"),t("அடுத்து மணமகள் விவரங்களை உள்ளிடவும்","Next enter the Bride's details"),
                 ()->{currentIsBride=false;push(INPUT,"");});
-        addKeyValue(moon,t("தற்போதைய ஜாதகத்தின் சந்திர நிலை","Current chart Moon details"),"");
     }
 
     private void renderCandidateInput() {
