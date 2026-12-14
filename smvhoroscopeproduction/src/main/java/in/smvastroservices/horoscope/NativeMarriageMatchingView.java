@@ -520,7 +520,7 @@ final class NativeMarriageMatchingView {
         });
     }
 
-    private JSONObject buildPersonInput(PersonFields person, String gender) throws JSONException {
+    private JSONObject buildPersonInput(PersonFields person, String gender) throws Exception {
         String date = person.date.getText().toString().trim();
         String time = person.time.getText().toString().trim();
         String latitude = person.latitude.getText().toString().trim();
