@@ -146,7 +146,7 @@ final class HoroscopeAdvancedReport {
             captureSections = false;
             renderTarget = navigationHost;
         }
-        heading(categoryTamil(key) + " / " + categoryEnglish(key));
+        heading(title(categoryTamil(key), categoryEnglish(key)));
         addBackButton(navigationHost, title("‹ முதன்மைப் பட்டியல்", "‹ Main headings"),
                 this::showMainMenu);
         for (ReportSection section : capturedSections) {
