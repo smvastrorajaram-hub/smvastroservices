@@ -386,7 +386,10 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.ok(activity.includes('saveLabel.setPadding(0, 0, 0, 0)'));
   assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
-  assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2,
+  const reportActionsStart = activity.indexOf('reportActions = new LinearLayout(this)');
+  const analysisActionsStart = activity.indexOf('// Full-screen Advanced Analysis and Marriage Matching entry points.');
+  const reportActionsSource = activity.slice(reportActionsStart, analysisActionsStart);
+  assert.equal((reportActionsSource.match(/new LinearLayout\\.LayoutParams\\(0, dp\\(60\\), 1f\\)/g) || []).length, 2,
     'Save and Download each occupy one equally sized compact box.');
   assert.ok(activity.includes('downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
   assert.ok(activity.includes('deleteButton.setText("நீக்கு\\nDelete")'));
