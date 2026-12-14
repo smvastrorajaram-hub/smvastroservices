@@ -207,7 +207,6 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   }
   assert.doesNotMatch(calendar, /assembleDebug|outputs\/apk\/debug/i);
   assert.ok(!calendar.includes('outputs/apk/debug'), 'CALENDAR must not emit a HOROSCOPE debug APK.');
-  }
   assert.doesNotMatch(horoscope, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /:smvhoroscopeproduction:assembleRelease/);
   assert.ok(!fs.existsSync(path.join(root, '.github/workflows/build-smv-horoscope-calendar-production-apks.yml')),
