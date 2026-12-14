@@ -116,6 +116,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView marriageBirthScreen;
     private final Deque<Integer> navigationStack = new ArrayDeque<>();
     private int currentScreen = SCREEN_HOME;
+    private int selectedHoroscopeTier;
     private boolean advancedMarriageMode;
     private boolean predictionMarriageMode;
     private static final int SCREEN_HOME = 0;
@@ -433,9 +434,9 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
 
         NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
-        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
-        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
-        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> navigateTo(SCREEN_HOROSCOPE));
+        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
+        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));
+        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> openHoroscopeTier(2));
 
         NativeUi.addGap(home, this, 14);
         NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
@@ -449,6 +450,11 @@ public final class NativeHoroscopeActivity extends Activity {
         addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
                 () -> openMarriageAdvancedBirthInput(true));
         return scroll;
+    }
+
+    private void openHoroscopeTier(int tier) {
+        selectedHoroscopeTier = Math.max(0, Math.min(2, tier));
+        navigateTo(SCREEN_HOROSCOPE);
     }
 
     private void addHomeAction(LinearLayout parent, String label, Runnable action) {
@@ -725,6 +731,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void renderReport() {
         if (lastResult == null || report == null) return;
         output.setVisibility(android.view.View.GONE);
+        report.setReportTier(selectedHoroscopeTier);
         report.render(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name.getText().toString());
     }
 
@@ -877,6 +884,7 @@ public final class NativeHoroscopeActivity extends Activity {
             record.put("timezone", timezone.getText().toString().trim());
             record.put("gender", selectedGender);
             record.put("chartStyle", chartStyle.name());
+            record.put("horoscopeTier", selectedHoroscopeTier);
             record.put("englishResult", englishResult);
             record.put("savedAt", System.currentTimeMillis());
             record.put("input", new JSONObject(lastInput.toString()));
@@ -927,6 +935,7 @@ public final class NativeHoroscopeActivity extends Activity {
             longitude.setText(record.optString("longitude", ""));
             timezone.setText(record.optString("timezone", ""));
             selectedGender = record.optString("gender", "");
+            selectedHoroscopeTier = Math.max(0, Math.min(2, record.optInt("horoscopeTier", 0)));
             try {
                 chartStyle = HoroscopeChartView.Style.valueOf(
                         record.optString("chartStyle", HoroscopeChartView.Style.SOUTH.name()));
@@ -983,6 +992,7 @@ public final class NativeHoroscopeActivity extends Activity {
         exportHost.setOrientation(LinearLayout.VERTICAL);
         exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
         HoroscopeReport exportReport = new HoroscopeReport(this, exportHost);
+        exportReport.setReportTier(selectedHoroscopeTier);
         // Export mode opens every Mahadasha, Bhukti and Antaram level.
         exportReport.render(lastResult, lastGochara, englishResult, chartStyle,
                 selectedPlace, name.getText().toString(), true, true);
