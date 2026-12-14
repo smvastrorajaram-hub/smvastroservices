@@ -155,6 +155,17 @@ public final class NativeUi {
         button.setElevation(dp(button, BUTTON_ELEVATION_DP));
     }
 
+    /** Cream title button for the HOROSCOPE main heading. */
+    public static void styleCreamButton(Button button) {
+        button.setAllCaps(false);
+        button.setTextColor(INK);
+        button.setTypeface(bold());
+        button.setBackground(surface(button, Color.parseColor("#FFF0CC"),
+                Color.parseColor("#B8860B"), 12, 2));
+        button.setElevation(dp(button, 2));
+        button.setPadding(dp(button, 12), dp(button, 10), dp(button, 12), dp(button, 10));
+    }
+
     /** One accessible button surface that can hold a Tamil title and an English action label. */
     public static void styleActionBox(LinearLayout box) {
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
