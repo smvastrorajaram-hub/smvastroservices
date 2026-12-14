@@ -116,6 +116,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView marriageBirthScreen;
     private final Deque<Integer> navigationStack = new ArrayDeque<>();
     private int currentScreen = SCREEN_HOME;
+    // Persisted across saved reports: 0 Basic, 1 Advanced, 2 Predictions.
     private int selectedHoroscopeTier;
     private boolean advancedMarriageMode;
     private boolean predictionMarriageMode;
