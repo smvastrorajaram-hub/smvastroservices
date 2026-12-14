@@ -184,6 +184,158 @@ final class NativeAdvancedAnalysisView {
         else renderDetailPage(page);
     }
 
+    /**
+     * Append the existing I–IV calculation output, in order, to the selected
+     * Horoscope result page. This uses the same calculated result object and
+     * the same resolvers/renderers as the full-screen Advanced Analysis view.
+     */
+    void renderInlineBaseSections(LinearLayout target) {
+        if (target == null || result == null) return;
+        body = target;
+        addInlineHeading(mainTitle("I"), true);
+        renderInlineMain("I");
+        addInlineHeading(mainTitle("II"), true);
+        renderInlineMain("II");
+        addInlineHeading(mainTitle("III"), true);
+        renderInlineMain("III");
+        addInlineHeading(mainTitle("IV"), true);
+        renderInlineMain("IV");
+    }
+
+    private void renderInlineMain(String main) {
+        for (Item heading : headings(main)) {
+            addInlineHeading(heading.label(english), false);
+            List<Item> details = subHeadings(main, heading.key);
+            for (Item detail : details) {
+                String detailKey = "II".equals(main) ? heading.key : detail.key;
+                Object value = resolve(main, heading.key, detailKey);
+                if (value == null || value == JSONObject.NULL) continue;
+                if (details.size() > 1 || !"all".equals(detail.key)) {
+                    addInlineHeading(detail.label(english), false);
+                }
+                renderInlineValue(main, heading.key, detailKey,
+                        detail.label(english), value);
+            }
+        }
+    }
+
+    private void renderInlineValue(String main, String heading, String detail,
+                                   String title, Object value) {
+        if ("I".equals(main) && "vargas".equals(heading)) {
+            renderVarga(value);
+        } else if ("IV".equals(main) && "kota".equals(heading)) {
+            renderKota(asObject(value));
+        } else if ("IV".equals(main) && "sudarshana".equals(heading)) {
+            renderSudarshana(asObject(value), detail);
+        } else if ("IV".equals(main) && "sarvatobhadra".equals(heading)) {
+            renderSarvatobhadra(asObject(value));
+        } else {
+            renderValue(body, title, value, 0);
+        }
+        addMethodNote(main, heading, value);
+    }
+
+    /**
+     * Append only the V) Predictions section. I–IV are deliberately omitted.
+     * Categories expand to the existing 43 prediction areas, calculated lazily
+     * with the same native prediction engine.
+     */
+    void renderInlinePredictions(LinearLayout target) {
+        if (target == null || result == null) return;
+        body = target;
+        addInlineHeading(t("V) ஜாதக பலன்கள்", "V) Horoscope Predictions"), true);
+        addIntro(t("தேவையான பலன் பகுதியைத் தேர்ந்தெடுக்கவும். அடிப்படை ஜாதக அறிக்கை இதற்கு மேலே தொடர்கிறது.",
+                "Choose a prediction area. The Basic Horoscope report remains above this section."));
+        LinearLayout selected = new LinearLayout(context);
+        selected.setOrientation(LinearLayout.VERTICAL);
+        for (Item group : headings("V")) {
+            addSelector(group, () -> renderInlinePredictionGroup(selected, group));
+        }
+        target.addView(selected, matchWrap());
+    }
+
+    private void renderInlinePredictionGroup(LinearLayout selected, Item group) {
+        selected.removeAllViews();
+        body = selected;
+        addInlineHeading(group.label(english), false);
+        addIntro(t("இந்தப் பிரிவில் தேவையான ஒரு பலனைத் தேர்ந்தெடுக்கவும்.",
+                "Choose an individual prediction from this category."));
+        LinearLayout detailsHost = new LinearLayout(context);
+        detailsHost.setOrientation(LinearLayout.VERTICAL);
+        for (Item area : subHeadings("V", group.key)) {
+            addSelector(area, () -> loadInlinePrediction(detailsHost, area));
+        }
+        selected.addView(detailsHost, matchWrap());
+    }
+
+    private void loadInlinePrediction(LinearLayout detailsHost, Item area) {
+        body = detailsHost;
+        detailsHost.removeAllViews();
+        addInlineHeading(area.label(english), false);
+        JSONObject cached = predictionCache.get(area.key);
+        if (cached != null) {
+            renderInlinePredictionResult(detailsHost, area.key, cached);
+            return;
+        }
+        if (loader == null) {
+            addMessage(t("பலன் கணக்கீட்டு இணைப்பு கிடைக்கவில்லை.",
+                    "Prediction calculation is unavailable."));
+            return;
+        }
+        addMessage(t("தேர்ந்தெடுத்த பலன் கணக்கிடப்படுகிறது…",
+                "Calculating the selected prediction…"));
+        loader.load(area.key, (value, error) -> {
+            if (closed || value == null || error != null) {
+                detailsHost.removeAllViews();
+                body = detailsHost;
+                addInlineHeading(area.label(english), false);
+                addMessage(t("பலன் கணக்கிட முடியவில்லை: ",
+                        "Could not calculate this prediction: ")
+                        + (error == null ? "" : String.valueOf(error.getMessage())));
+                return;
+            }
+            predictionCache.put(area.key, value);
+            renderInlinePredictionResult(detailsHost, area.key, value);
+        });
+    }
+
+    private void renderInlinePredictionResult(LinearLayout target, String areaId,
+                                              JSONObject resultData) {
+        body = target;
+        target.removeAllViews();
+        JSONObject report = resultData.optJSONObject(areaId);
+        if (report == null) {
+            renderValue(target, areaId, resultData, 0);
+            return;
+        }
+        addKeyValue(target, report.optString("band"), t("பலன் வலிமை", "Support level"));
+        JSONArray sections = report.optJSONArray("sections");
+        for (int i = 0; sections != null && i < sections.length(); i++) {
+            JSONObject section = sections.optJSONObject(i);
+            if (section == null) continue;
+            TextView title = label(section.optString("title"), 16, true);
+            title.setTextColor(Color.parseColor("#8E1B2E"));
+            LinearLayout.LayoutParams lp = matchWrap();
+            lp.topMargin = NativeUi.dpValue(context, 10);
+            target.addView(title, lp);
+            JSONArray paragraphs = section.optJSONArray("paragraphs");
+            for (int j = 0; paragraphs != null && j < paragraphs.length(); j++) {
+                TextView paragraph = label(paragraphs.optString(j), 14, false);
+                paragraph.setLineSpacing(NativeUi.dpValue(context, 3), 1.08f);
+                target.addView(paragraph, matchWrap());
+            }
+        }
+    }
+
+    private void addInlineHeading(String value, boolean main) {
+        TextView title = label(value, main ? 18 : 15, true);
+        title.setTextColor(main ? NativeUi.BRIGHT_BOLD_GOLD : Color.parseColor("#8E1B2E"));
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = NativeUi.dpValue(context, main ? 14 : 8);
+        lp.bottomMargin = NativeUi.dpValue(context, 3);
+        body.addView(title, lp);
+    }
+
     private void setTitle(String ta,String en) { pageTitle.setText(t(ta,en)); }
 
     private void renderMainMenu() {
