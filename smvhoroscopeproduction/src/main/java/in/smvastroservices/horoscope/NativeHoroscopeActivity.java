@@ -502,7 +502,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView buildMarriageRasiScreen() {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
-        NativeUi.addCreamTitleBox(body,
+        NativeUi.addCreamTitleBox(body, this,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
         TextView note = text("ராசியைத் தேர்வு செய்தால் அதற்குரிய நட்சத்திரங்கள் மட்டும் காட்டப்படும்.\n"
