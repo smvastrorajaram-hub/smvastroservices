@@ -991,10 +991,12 @@ const NAT_REL={
  'புதன்':{'சூரியன்':'friend','சுக்கிரன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சனி':'neutral','சந்திரன்':'enemy','ராகு':'friend','கேது':'neutral'},
  'குரு':{'சூரியன்':'friend','சந்திரன்':'friend','செவ்வாய்':'friend','சனி':'neutral','புதன்':'enemy','சுக்கிரன்':'enemy','ராகு':'enemy','கேது':'neutral'},
  'சுக்கிரன்':{'புதன்':'friend','சனி':'friend','செவ்வாய்':'neutral','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','ராகு':'friend','கேது':'friend'},
- 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy','ராகு':'friend','கேது':'friend'},
- 'ராகு':{'சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy','புதன்':'neutral','குரு':'friend','சுக்கிரன்':'friend','சனி':'friend','கேது':'enemy'},
- 'கேது':{'சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'friend','புதன்':'neutral','குரு':'neutral','சுக்கிரன்':'friend','சனி':'friend','ராகு':'enemy'}
+ 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy','ராகு':'friend','கேது':'friend'}
 };
+// Node -> classical-graha rows reuse the shared website BPHS-Santhanam model.
+// Phaladeepika II.35 is used for the Rahu/Ketu pair.
+NAT_REL['ராகு']={...nodeNaturalRelationships('ராகு'),'கேது':'enemy'};
+NAT_REL['கேது']={...nodeNaturalRelationships('கேது'),'ராகு':'enemy'};
 const REL_EN={friend:'Friend',neutral:'Neutral',enemy:'Enemy',adhimitra:'Adhimitra',mitra:'Mitra',sama:'Sama',satru:'Satru',adhisatru:'Adhisatru'};
 const REL_TA={friend:'நட்பு',neutral:'சமம்',enemy:'பகை',adhimitra:'அதிமித்திரம்',mitra:'மித்திரம்',sama:'சமம்',satru:'சத்ரு',adhisatru:'அதிசத்ரு'};
 function planetRelations(chart,lang='ta'){
