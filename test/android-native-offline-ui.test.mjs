@@ -382,8 +382,8 @@ test('SMV HOROSCOPE header is clean and Create Horoscope heading uses the gold a
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2,
     'Both report action boxes use the same height and equal width weight.');
-  assert.match(activity, /saveReportButton\\.setPadding\\(dp\\(6\\), dp\\(4\\), dp\\(6\\), dp\\(4\\)\\)/);
-  assert.match(activity, /downloadPdfButton\\.setPadding\\(dp\\(6\\), dp\\(4\\), dp\\(6\\), dp\\(4\\)\\)/);
+  assert.ok(activity.includes('saveReportButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
+  assert.ok(activity.includes('downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
   assert.match(activity, /heading\("ஜாதகக் கணிப்பு \/ Create Horoscope", NativeUi\.BRIGHT_BOLD_GOLD, 20\)[\s\S]{0,200}NativeUi\.addGap\(page, this, 8\)/);
   assert.doesNotMatch(nativeUi, /BRAND_TEXT|brand\.setText\(BRAND_TEXT\)/);
   assert.match(nativeUi, /HEADER_CENTERED = true/);
