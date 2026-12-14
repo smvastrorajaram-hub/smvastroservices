@@ -1,6 +1,7 @@
 // Browser port of the exact V10.7 source logic.
 
 import {phase4Dasa} from './dasa_engine.browser.mjs';
+import {nodeNaturalRelationships} from './node-rasi-dignity.mjs';
 import {
  BV_RAMAN_AYURDAYA_PLANETS,
  bvRamanAshtakavargaShodhana,
@@ -977,27 +978,40 @@ function phase2StrengthAndJaimini(chart,lang,calculatedVargas=null){const y=p2Yo
 // compound/Panchadha relationship. The supplied book defines temporary friends as the
 // 2nd, 3rd, 4th, 10th, 11th and 12th signs from a planet; all others are temporary
 // enemies, then combines this with the natural relationship using Table 8.
+// Source-based, directional Naisargika Maitri matrix.
+// 7 classical graha rows: BPHS Ch.3 v.55 / Phaladeepika II.21-22.
+// Rahu and Ketu rows: R. Santhanam's BPHS Ch.3 commentary note.
+// Classical -> node columns: Om Swami Astrology Camp handout, p.24.
+// Rahu <-> Ketu: Phaladeepika II.35 ("the rest are enemies").
+// These relationships are directional; do not force the reverse cell to match.
 const NAT_REL={
- 'சூரியன்':{'சந்திரன்':'friend','செவ்வாய்':'friend','குரு':'friend','புதன்':'neutral','சுக்கிரன்':'enemy','சனி':'enemy'},
- 'சந்திரன்':{'சூரியன்':'friend','புதன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சுக்கிரன்':'neutral','சனி':'neutral'},
- 'செவ்வாய்':{'சூரியன்':'friend','சந்திரன்':'friend','குரு':'friend','சுக்கிரன்':'neutral','சனி':'neutral','புதன்':'enemy'},
- 'புதன்':{'சூரியன்':'friend','சுக்கிரன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சனி':'neutral','சந்திரன்':'enemy'},
- 'குரு':{'சூரியன்':'friend','சந்திரன்':'friend','செவ்வாய்':'friend','சனி':'neutral','புதன்':'enemy','சுக்கிரன்':'enemy'},
- 'சுக்கிரன்':{'புதன்':'friend','சனி':'friend','செவ்வாய்':'neutral','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy'},
- 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy'}
+ 'சூரியன்':{'சந்திரன்':'friend','செவ்வாய்':'friend','குரு':'friend','புதன்':'neutral','சுக்கிரன்':'enemy','சனி':'enemy','ராகு':'enemy','கேது':'enemy'},
+ 'சந்திரன்':{'சூரியன்':'friend','புதன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சுக்கிரன்':'neutral','சனி':'neutral','ராகு':'neutral','கேது':'neutral'},
+ 'செவ்வாய்':{'சூரியன்':'friend','சந்திரன்':'friend','குரு':'friend','சுக்கிரன்':'neutral','சனி':'neutral','புதன்':'enemy','ராகு':'enemy','கேது':'neutral'},
+ 'புதன்':{'சூரியன்':'friend','சுக்கிரன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சனி':'neutral','சந்திரன்':'enemy','ராகு':'friend','கேது':'neutral'},
+ 'குரு':{'சூரியன்':'friend','சந்திரன்':'friend','செவ்வாய்':'friend','சனி':'neutral','புதன்':'enemy','சுக்கிரன்':'enemy','ராகு':'enemy','கேது':'neutral'},
+ 'சுக்கிரன்':{'புதன்':'friend','சனி':'friend','செவ்வாய்':'neutral','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','ராகு':'friend','கேது':'friend'},
+ 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy','ராகு':'friend','கேது':'friend'}
 };
+// Node -> classical-graha rows reuse the shared website BPHS-Santhanam model.
+// Phaladeepika II.35 is used for the Rahu/Ketu pair.
+NAT_REL['ராகு']={...nodeNaturalRelationships('ராகு'),'கேது':'enemy'};
+NAT_REL['கேது']={...nodeNaturalRelationships('கேது'),'ராகு':'enemy'};
 const REL_EN={friend:'Friend',neutral:'Neutral',enemy:'Enemy',adhimitra:'Adhimitra',mitra:'Mitra',sama:'Sama',satru:'Satru',adhisatru:'Adhisatru'};
 const REL_TA={friend:'நட்பு',neutral:'சமம்',enemy:'பகை',adhimitra:'அதிமித்திரம்',mitra:'மித்திரம்',sama:'சமம்',satru:'சத்ரு',adhisatru:'அதிசத்ரு'};
 function planetRelations(chart,lang='ta'){
- const ta=lang!=='en', pm=planetMap(chart), rows=[];
- const names=P7.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
+ const pm=planetMap(chart), rows=[];
+ // Canonical nine-graha sequence. Include every directional pair in the matrix.
+ const names=ALL.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
  const tempFriends=[2,3,4,10,11,12];
  for(const a of names){
    const sa=rasi(pm[a].longitude);
-   for(const b of names){ if(a===b) continue;
-     const sb=rasi(pm[b].longitude); const house=norm(sb-sa+1);
+   for(const b of names){
+     if(a===b) continue;
+     const sb=rasi(pm[b].longitude);
+     const house=norm(sb-sa+1);
      const temp=tempFriends.includes(house)?'friend':'enemy';
-     const natural=NAT_REL[a]?.[b]||'neutral';
+     const natural=NAT_REL[a]?.[b] || 'neutral';
      let compound;
      if(natural==='friend'&&temp==='friend')compound='adhimitra';
      else if(natural==='friend'&&temp==='enemy')compound='sama';
@@ -1008,7 +1022,18 @@ function planetRelations(chart,lang='ta'){
      rows.push({from:a,to:b,temporary:temp,natural,compound,houseFrom:house});
    }
  }
- return {planets:names,rows,method:''};
+ return {
+   planets:names,
+   rows,
+   matrixSize:9,
+   method:'Directional source-composite: BPHS Ch.3 vv.55–58 / Phaladeepika II.21–23 for the seven classical grahas; R. Santhanam BPHS Ch.3 commentary for Rahu/Ketu rows; Om Swami Astrology Camp handout p.24 for classical-graha-to-node columns; Phaladeepika II.35 for the Rahu-Ketu pair. The sources differ; directional relations are preserved, not mirrored.',
+   alternatives:{
+     phaladeepikaNodes:'Rahu and Ketu: Mercury, Saturn and Venus are friends; Mars is neutral; Sun, Moon, Jupiter and the other node are enemies (Phaladeepika II.35).',
+     santhanamRahu:'Rahu: Jupiter, Venus and Saturn are friends; Mercury is neutral; Sun, Moon and Mars are enemies (BPHS-Santhanam Ch.3 commentary).',
+     santhanamKetu:'Ketu: Mars, Venus and Saturn are friends; Mercury and Jupiter are neutral; Sun and Moon are enemies (BPHS-Santhanam Ch.3 commentary).',
+     behaviourAnalogy:'Some lineages assign Saturn-like relationships to Rahu and Mars-like relationships to Ketu; this is a separate convention, not mixed into the selected matrix.'
+   }
+ };
 }
 function bookRemedies(chart,lang='ta'){
  const ta=lang!=='en';
@@ -1028,4 +1053,4 @@ function bookRemedies(chart,lang='ta'){
 }
 
 function advanced(chart,lang='ta'){const c=chart?.tajakaAnnual?{...chart.tajakaAnnual,tajakaNatal:chart}:chart; const av=ashtakavarga(chart,lang),vargas=buildVargas(chart,lang),phase2=phase2StrengthAndJaimini(chart,lang,vargas); return {ashtakavarga:av,vargas,avastha:avastha(chart,lang),avastha154:avastha154(chart,lang),avakhada:avakhada(chart,lang),kota:kota(chart,lang),sudarshana:sudarshana(chart,lang),sarvatobhadra:sarvatobhadra(chart,lang),v5:v5Extras(chart,lang,av),planetRelations:planetRelations(chart,lang),remedies:bookRemedies(chart,lang),phase2,tajaka:tajaka(c,lang)};}
-export {advanced,vargaSign,vargaLongitude,shashtiamsaDesignation};
+export {advanced,vargaSign,vargaLongitude,shashtiamsaDesignation,planetRelations};

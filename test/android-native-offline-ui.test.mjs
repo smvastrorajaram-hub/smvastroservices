@@ -372,7 +372,9 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   const marriagePredictions = activity.indexOf('"திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions"');
   assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results
     && marriageAdvanced > marriage && marriagePredictions > marriageAdvanced);
-  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\)/);
+  assert.match(activity, /TextView marriagePredictionsSubheading = text\(/);
+  assert.match(activity, /marriagePredictionsSubheading\.setGravity\(android[.]view[.]Gravity[.]CENTER\)/);
+  assert.doesNotMatch(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\)/);
   assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
   assert.match(activity, /openMarriageAdvancedBirthInput\(true\)/);
   assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
@@ -430,16 +432,68 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(activity, /NAKSHATRA_BY_RASI = \{/);
   assert.match(activity, /"மேஷம்", "ரிஷபம்", "மிதுனம்"/);
   assert.match(activity, /"Aries", "Taurus", "Gemini"/);
-  assert.match(activity, /private void addMarriageBirthPerson\(/);
+  assert.match(activity, /private MarriageBirthPerson addMarriageBirthPerson\(/);
   assert.match(activity, /"பிறந்த தேதி \/ Birth Date \(DD\/MM\/YYYY\)"/);
   assert.match(activity, /"பிறந்த நேரம் \/ Birth Time"/);
   assert.match(activity, /"பிறந்த இடம் \/ Birth Place"/);
-  assert.match(activity, /NativeInputParser\.attachDateMask\(birthDate\)/);
-  assert.match(activity, /NativeInputParser\.attachTimeMask\(birthTime\)/);
+  assert.match(activity, /NativeInputParser\.attachDateMask\(person\.birthDate\)/);
+  assert.match(activity, /NativeInputParser\.attachTimeMask\(person\.birthTime\)/);
   assert.match(nativeUi, /public static void styleSpinner\(Spinner spinner\)/);
   assert.match(activity, /private void displayScreen\(int screen\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
+  assert.match(activity, /திருமணப் பொருத்தம் கணக்கிடு  •  Calculate/);
+  assert.match(activity, /private void calculateManualMarriage\(\)/);
+  assert.match(activity, /private void calculateMarriageBirthDetails\(\)/);
+  assert.match(activity, /NativeMarriageCompatibility\.fromRasiNakshatra/);
+  assert.match(activity, /NativeMarriageCompatibility\.fromHoroscopeResults/);
+  assert.match(activity, /NativeOfflinePlaceSearch\.search\(/);
+  assert.match(activity, /CompletableFuture<JSONObject> brideTask = runtime\.calculate\(brideInput\)/);
+  assert.match(activity, /CompletableFuture<JSONObject> groomTask = runtime\.calculate\(groomInput\)/);
+  assert.match(activity, /private JSONObject marriageBirthInput\(MarriageBirthPerson person, String gender\)/);
+  assert.match(activity, /person\.selectedPlace = item/);
+  const marriage = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeMarriageCompatibility.java');
+  assert.match(marriage, /static Report fromHoroscopeResults/);
+  assert.match(marriage, /static Report fromRasiNakshatra/);
+  assert.match(marriage, /"Sthree Deergha"/);
+  assert.match(marriage, /"Rajju"/);
+  assert.match(marriage, /"Vedha"/);
+  assert.match(marriage, /boolean nadiOk = !NADI\[brideStar\]\.equals\(NADI\[groomStar\]\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
+});
+
+test('BPHS research matrix supplies all 72 directional natural, temporary and Panchadha relations for nine grahas', async () => {
+  const { planetRelations } = await import('../public/horoscope/offline/astro_advanced.browser.mjs');
+  const names = ['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
+  const chart = { planets: names.map((name, index) => ({ name, longitude: index * 37.25 })) };
+  const result = planetRelations(chart, 'ta');
+  assert.equal(result.matrixSize, 9);
+  assert.deepEqual(result.planets, names);
+  assert.equal(result.rows.length, 9 * 8);
+  const byPair = new Map(result.rows.map(row => [row.from + '|' + row.to, row]));
+  for (const from of names) {
+    for (const to of names) {
+      if (from === to) continue;
+      const row = byPair.get(from + '|' + to);
+      assert.ok(row, from + ' -> ' + to + ' exists');
+      assert.ok(['friend','neutral','enemy'].includes(row.natural), 'natural: ' + from + ' -> ' + to);
+      assert.ok(['friend','enemy'].includes(row.temporary), 'temporary: ' + from + ' -> ' + to);
+      assert.ok(['adhimitra','mitra','sama','satru','adhisatru'].includes(row.compound),
+        'Panchadha: ' + from + ' -> ' + to);
+    }
+  }
+  // Direction is preserved from the researched sources; do not mirror the reverse cell.
+  assert.equal(byPair.get('ராகு|குரு').natural, 'friend');
+  assert.equal(byPair.get('குரு|ராகு').natural, 'enemy');
+  assert.equal(byPair.get('கேது|செவ்வாய்').natural, 'friend');
+  assert.equal(byPair.get('செவ்வாய்|கேது').natural, 'neutral');
+  assert.equal(byPair.get('ராகு|சந்திரன்').natural, 'enemy');
+  assert.equal(byPair.get('சந்திரன்|ராகு').natural, 'neutral');
+  assert.match(result.method, /BPHS Ch.3/);
+  assert.match(result.method, /Santhanam/);
+  assert.match(result.method, /Om Swami/);
+  assert.match(result.method, /Phaladeepika II.35/);
+  assert.match(result.alternatives.phaladeepikaNodes, /Mercury, Saturn and Venus/);
+  assert.match(result.alternatives.behaviourAnalogy, /separate convention/);
 });
 
 test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calculated Chakra views', async () => {
@@ -454,6 +508,36 @@ test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calcul
   assert.match(advanced, /renderVarga\(selectedHost/);
   assert.match(advanced, /new KotaChakraView\(context\)/);
   assert.match(advanced, /new SudarshanaChakraView\(context\)/);
+  // Advanced Analysis uses main headings → section headings → clickable subheadings.
+  assert.match(advanced, /private void showMainMenu\(\)/);
+  assert.match(advanced, /private void showCategory\(String key\)/);
+  assert.match(advanced, /private void showSubSectionMenu\(ReportSection section\)/);
+  assert.match(advanced, /private void showSubSectionDetail\(ReportSection section, ReportSubSection sub\)/);
+  assert.match(advanced, /extractSubSections\(section\.card\)/);
+  assert.match(advanced, /setOnClickListener\(v -> action\.run\(\)\)/);
+  // Chakra screens use the real structured values and fixed 9x9 cell dimensions.
+  assert.match(advanced, /addSarvatobhadraGrid\(card, sbc\)/);
+  assert.match(advanced, /addSarvaTable\(card, av == null \? null : av\.optJSONArray\("sarva"\), chart\)/);
+  assert.match(advanced, /savChart\.setChart\(chartStyle, lagnaSign/);
+  assert.match(advanced, /private void addRelationshipMatrix\(LinearLayout card, JSONObject relations, JSONObject chart\)/);
+  assert.match(advanced, /for \(String from : planets\)[\s\S]*?for \(String to : planets\)/);
+  assert.match(advanced, /"சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு",[\s\S]*?"சுக்கிரன்", "சனி", "ராகு", "கேது"/);
+  assert.match(advanced, /relationCell\(natural, temporary, compound\)/);
+  assert.match(advanced, /BPHS Ch\.3, v\.55/);
+  assert.match(advanced, /Om Swami — Astrology Camp/);
+  assert.match(advanced, /Phaladeepika II\.35/);
+
+  assert.match(advanced, /planetMarks/);
+  assert.match(advanced, /TableRow\.LayoutParams\(\s*NativeUi\.dpValue\(context, pdfLayout \? 30 : 36\)/);
+  assert.match(advanced, /addActivityStateTable\(card, avasthaExtra\.optJSONArray\("activity"\)\)/);
+  assert.doesNotMatch(advanced, /String\.valueOf\(avasthaExtra\.opt\("activity"\)\)/);
+  const kota = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/KotaChakraView.java');
+  const sudarshana = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/SudarshanaChakraView.java');
+  assert.match(kota, /janmaPada = kota\.optInt\("janmaNakshatraPada", 0\)/);
+  assert.match(kota, /splitLabel\(stars\[i\]\)/);
+  assert.match(kota, /shortPlanet\(planet\.optString/);
+  assert.match(sudarshana, /void setData\(JSONArray rings, boolean english\)/);
+  assert.match(sudarshana, /occupants\[r\]\[h\] = shortPlanets/);
   assert.match(astro, /lagna:Number\.isFinite\(vargaLagnaLongitude\)/);
   assert.match(astro, /pushkaraNavamsa:safe\(\(\)=>pushkaraNavamsa\(chart,lang\)\)/);
   assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
