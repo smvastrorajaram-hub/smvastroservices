@@ -844,8 +844,15 @@ public final class NativeHoroscopeActivity extends Activity {
                 document.writeTo(outputStream);
                 outputStream.getFD().sync();
             }
-            if (!outputFile.isFile() || outputFile.length() < 4096) {
+            if (!outputFile.isFile() || outputFile.length() < 1024) {
                 throw new IOException("The generated Horoscope PDF is unexpectedly small.");
+            }
+            byte[] pdfSignature = new byte[5];
+            try (InputStream verificationStream = new FileInputStream(outputFile)) {
+                if (verificationStream.read(pdfSignature) != pdfSignature.length
+                        || !"%PDF-".equals(new String(pdfSignature, StandardCharsets.US_ASCII))) {
+                    throw new IOException("The generated file does not have a valid PDF signature.");
+                }
             }
         } finally {
             document.close();
