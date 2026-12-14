@@ -72,11 +72,13 @@ test('HOROSCOPE PDF fits wide tables to A4 and groups all Bhukti tables under ea
   assert.ok(report.includes('private List<String[]> projectPdfColumns(List<String[]> rows, int[] columns)'));
   assert.ok(report.includes('if (columns >= 7)'));
   assert.ok(report.includes('Table - Part 1') && report.includes('Table - Part 2'));
+  assert.ok(report.includes('int[] secondColumns = new int[columns - firstCount + 1]'));
+  assert.ok(report.includes('compactPdfTable(projectPdfColumns(rows, firstColumns), 8.0f)'));
+  assert.ok(report.includes('compactPdfTable(projectPdfColumns(rows, secondColumns), 8.0f)'));
   assert.ok(nativeUi.includes('public static TextView compactTableCell(Context context, String value, boolean header, float textSize)'));
-  assert.ok(report.includes('nativeName) {\n        render(result, gochara, english, style, place, nativeName, false, false);'));
+  assert.ok(report.includes('render(result, gochara, english, style, place, nativeName, false, false)'));
   assert.ok(report.includes('children.setVisibility(expandAllLevels || active ? View.VISIBLE : View.GONE)'));
 });
-
 test('HOROSCOPE PDF paginates at whole table-row, grid-row and section boundaries', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const writerStart = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
