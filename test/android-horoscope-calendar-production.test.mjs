@@ -175,13 +175,24 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
   assert.match(horoscope, /Build and sign SMV HOROSCOPE Release APK only/);
   assert.match(calendar, /Build and sign SMV CALENDAR Release APK only/);
   assert.match(horoscope, /:smvhoroscopeproduction:assembleRelease/);
-  assert.doesNotMatch(horoscope, /smvcalendarproduction|assembleDebug/i);
+  assert.doesNotMatch(horoscope, /smvcalendarproduction/i);
   const horoscopePrValidation = horoscope.slice(
     horoscope.indexOf("- name: Compile HOROSCOPE Java sources on pull requests without generating location data"),
     horoscope.indexOf("- name: Validate existing permanent signing secrets")
   );
   assert.match(horoscopePrValidation, /compileReleaseJavaWithJavac -x :smvhoroscopeproduction:verifyOfflinePlaceDatabase -x :smvhoroscopeproduction:prepareOfflinePlaceDatabase/);
+  assert.match(horoscopePrValidation, /Build SMV HOROSCOPE Native Debug APK for PR review/);
+  assert.match(horoscopePrValidation, /github\.event_name == 'pull_request'/);
+  assert.match(horoscopePrValidation, /:smvhoroscopeproduction:assembleDebug/);
+  assert.match(horoscopePrValidation, /SMV-HOROSCOPE-NATIVE-DEBUG-APK/);
+  assert.match(horoscopePrValidation, /outputs\/apk\/debug\/smvhoroscopeproduction-debug[.]apk/);
   assert.doesNotMatch(horoscopePrValidation, /assembleRelease/);
+  const horoscopeProductionRelease = horoscope.slice(
+    horoscope.indexOf("- name: Build and sign SMV HOROSCOPE Release APK only"),
+    horoscope.indexOf("- name: Verify the single packaged India and Worldwide .smvdb asset")
+  );
+  assert.match(horoscopeProductionRelease, /github\.event_name == 'workflow_dispatch'|SMV_SIGNED_RELEASE == 'true'/);
+  assert.doesNotMatch(horoscopeProductionRelease, /assembleDebug|outputs\/apk\/debug/);
   assert.ok(horoscope.includes("if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}\n        env:"), "Signed APK creation must remain gated to manual or main-branch release builds.");
   assert.match(calendar, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /smvhoroscopeproduction|assembleDebug|unsigned/i);
@@ -192,8 +203,10 @@ test('HOROSCOPE and CALENDAR have two independent signed-only production workflo
     assert.match(workflow, /7a3be159218a38083986dec117c0bd281b3ef42bda65f2bb7b8c9946b5293401/);
     assert.match(workflow, /PERMANENT-RELEASE-APK/);
     assert.match(workflow, /if-no-files-found: error/);
-    assert.doesNotMatch(workflow, /assembleDebug|DEBUG-TEST-APKS/);
-    assert.ok(!workflow.includes('outputs/apk/debug'), 'Debug APK output paths must not appear in signed-only workflows.');
+    assert.doesNotMatch(workflow, /DEBUG-TEST-APKS/);
+  }
+  assert.doesNotMatch(calendar, /assembleDebug|outputs\/apk\/debug/i);
+  assert.ok(!calendar.includes('outputs/apk/debug'), 'CALENDAR must not emit a HOROSCOPE debug APK.');
   }
   assert.doesNotMatch(horoscope, /:smvcalendarproduction:assembleRelease/);
   assert.doesNotMatch(calendar, /:smvhoroscopeproduction:assembleRelease/);
