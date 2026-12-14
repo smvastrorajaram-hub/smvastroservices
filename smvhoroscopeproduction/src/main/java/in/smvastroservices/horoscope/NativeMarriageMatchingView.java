@@ -39,6 +39,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Iterator;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -459,16 +460,16 @@ final class NativeMarriageMatchingView {
         addMessage(basic.optInt("score")+"/"+basic.optInt("maxScore")+" "+t("பொருத்தங்கள்","Poruthams"));
         JSONObject stars=basic.optJSONObject("stars");
         if(stars!=null) {
-            addKeyValue(body,stars.optString("bride")+" • "+t("பாதம்","Pada")+" "+stars.optString("bridePada"),t("மணமகள் ஜன்ம நட்சத்திரம்","Bride Birth Star"));
-            addKeyValue(body,stars.optString("groom")+" • "+t("பாதம்","Pada")+" "+stars.optString("groomPada"),t("மணமகன் ஜன்ம நட்சத்திரம்","Groom Birth Star"));
+            addKeyValue(stars.optString("bride")+" • "+t("பாதம்","Pada")+" "+stars.optString("bridePada"),t("மணமகள் ஜன்ம நட்சத்திரம்","Bride Birth Star"));
+            addKeyValue(stars.optString("groom")+" • "+t("பாதம்","Pada")+" "+stars.optString("groomPada"),t("மணமகன் ஜன்ம நட்சத்திரம்","Groom Birth Star"));
         }
         JSONArray rows=basic.optJSONArray("rows");
         renderTable(rows);
         JSONObject nadi=basic.optJSONObject("nadi");
-        if(nadi!=null)addKeyValue(body,nadi.optString("detail")+" • "+(nadi.optBoolean("ok")?t("பொருந்துகிறது","Compatible"):t("மீளாய்வு தேவை","Needs review")),
+        if(nadi!=null)addKeyValue(nadi.optString("detail")+" • "+(nadi.optBoolean("ok")?t("பொருந்துகிறது","Compatible"):t("மீளாய்வு தேவை","Needs review")),
                 t("நாடி பொருத்தம்","Nadi Porutham"));
         JSONObject signs=basic.optJSONObject("moonSigns");
-        if(signs!=null)addKeyValue(body,signs.optString("bride")+" / "+signs.optString("groom")+" • "+signs.optInt("distance"),
+        if(signs!=null)addKeyValue(signs.optString("bride")+" / "+signs.optString("groom")+" • "+signs.optInt("distance"),
                 t("சந்திர ராசி ஒப்பீடு","Moon Sign Comparison"));
         JSONArray critical=basic.optJSONArray("critical");
         for(int i=0;critical!=null&&i<critical.length();i++)addMessage(critical.optString(i));
@@ -730,7 +731,7 @@ final class NativeMarriageMatchingView {
         body.addView(v,lp);
     }
 
-    private void addKeyValue(String value,String title,String unused) { addKeyValue(body,value,title); }
+    private void addKeyValue(String value,String title,String unused) { addKeyValue(value,title); }
     private void addKeyValue(String value,String title) {
         LinearLayout row=new LinearLayout(context);row.setOrientation(LinearLayout.VERTICAL);
         row.setBackground(NativeUi.inputBackground(context));
