@@ -37,23 +37,24 @@ test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a
   assert.ok(nativeUi.includes('public static void styleActionBox(LinearLayout box)'));
 });
 
-test('HOROSCOPE PDF builds a separate compact export layout and rasterizes visible content', async () => {
+test('HOROSCOPE PDF draws native text, tables and horoscope charts directly as vector content', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(activity, /private LinearLayout createCompletePdfReportView\(int sourceWidth\)/);
-  assert.match(activity, /exportReport\.render\(lastResult, lastGochara, englishResult, chartStyle,[\s\S]{0,100}true, true\)/);
-  assert.match(activity, /exportHost\.measure\(/);
-  assert.match(activity, /exportHost\.layout\(/);
-  assert.match(activity, /Bitmap\.createBitmap\([\s\S]{0,120}Bitmap\.Config\.ARGB_8888/);
-  assert.match(activity, /exportHost\.draw\(raster\)/);
-  assert.match(activity, /pdfCanvas\.drawBitmap\(pageBitmap, 0f, 0f, bitmapPaint\)/);
-  assert.match(activity, /hasVisiblePdfContent\(pageBitmap\)/);
-  assert.match(activity, /rendered blank; export stopped instead of saving a white page/);
+  assert.match(activity, /private LinearLayout createCompletePdfReportView\\(int sourceWidth\\)/);
+  assert.match(activity, /exportReport\\.render\\(lastResult, lastGochara, englishResult, chartStyle,[\\s\\S]{0,100}true, true\\)/);
+  assert.match(activity, /exportHost\\.measure\\(/);
+  assert.match(activity, /exportHost\\.layout\\(/);
+  assert.match(activity, /Canvas pdfCanvas = pdfPage\\.getCanvas\\(\\)/);
+  assert.match(activity, /exportHost\\.draw\\(pdfCanvas\\)/);
+  assert.match(activity, /pdfCanvas\\.clipRect\\(0f, 0f, sourceWidth, sliceHeight\\)/);
+  assert.match(activity, /pdfCanvas\\.restoreToCount\\(canvasSave\\)/);
   assert.match(activity, /MAX_NATIVE_PDF_PAGES = 500/);
   assert.match(activity, /pageCount > MAX_NATIVE_PDF_PAGES/);
+  assert.doesNotMatch(activity, /Bitmap/);
+  assert.doesNotMatch(activity, /drawBitmap/);
+  assert.doesNotMatch(activity, /createBitmap/);
   assert.doesNotMatch(activity, /pageCount > 80/);
-  assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
+  assert.doesNotMatch(activity, /resultHost\\.draw\\(canvas\\)/);
 });
-
 test('HOROSCOPE PDF fits wide tables to A4 and groups all Bhukti tables under each Mahadasha', async () => {
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
@@ -108,4 +109,15 @@ test('HOROSCOPE PDF page-slice packing prefers the largest safe boundary inside 
     top = bottom;
   }
   assert.deepEqual(slices, [[0, 465], [465, 950], [950, 1290]]);
+});
+
+test('HOROSCOPE PDF splits very wide Shadbala and Bhava Bala tables into readable stacked sections', async () => {
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  assert.match(report, /private List<String\\[]> projectPdfColumns\\(List<String\\[]> rows, int\\[\\] columns\\)/);
+  assert.match(report, /if \(columns >= 7\)/);
+  assert.match(report, /Table - Part 1/);
+  assert.match(report, /Table - Part 2/);
+  assert.match(report, /int\\[\\] secondColumns = new int\\[columns - firstCount \+ 1\\]/);
+  assert.match(report, /compactPdfTable\(projectPdfColumns\(rows, firstColumns\), 8\.0f\)/);
+  assert.match(report, /compactPdfTable\(projectPdfColumns\(rows, secondColumns\), 8\.0f\)/);
 });
