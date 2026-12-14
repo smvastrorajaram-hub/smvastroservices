@@ -9,10 +9,10 @@ on:
         type: string
         default: "v8.1"
   pull_request:
-    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "scripts/next-android-release-version.mjs", "test/android-release-version-resolution.test.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/android-permanent-release.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", "test/android-launcher-icon.test.mjs", ".github/workflows/build-smv-calendar-production-apk.yml"]
   push:
     branches: [main]
-    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", ".github/workflows/build-smv-calendar-production-apk.yml"]
+    paths: ["smvcalendarproduction/**", "smvnative/**", "public/horoscope/offline/places/**", "scripts/build-native-engine-bundles.mjs", "scripts/build-native-worldwide-places.mjs", "scripts/verify-native-engine-runtime.mjs", "scripts/next-horoscope-calendar-android-release-version.mjs", "test/horoscope-calendar-release-version-retry.test.mjs", "test/android-horoscope-calendar-production.test.mjs", "test/android-native-offline-ui.test.mjs", "test/android-calendar-p1-ui.test.mjs", "test/native-engine-bundle-contract.test.mjs", "test/native-worldwide-place-dataset.test.mjs", "icon/calendar_512.png", "test/android-launcher-icon.test.mjs", ".github/workflows/build-smv-calendar-production-apk.yml"]
 permissions:
   contents: read
 concurrency:
@@ -42,6 +42,8 @@ jobs:
         run: node scripts/verify-native-engine-runtime.mjs smvnative/build/generated/nativeAssets/native
       - name: Run shared release-signing and version regression tests
         run: node --test test/android-permanent-release.test.mjs test/android-release-version-resolution.test.mjs test/horoscope-calendar-release-version-retry.test.mjs
+      - name: Run shared Native launcher icon regression tests
+        run: node --test test/android-launcher-icon.test.mjs
       # HOROSCOPE-specific UI and Firebase assertions stay in the independent HOROSCOPE workflow.
       - name: Run focused CALENDAR P1 UI and compact place database regression tests
         run: node --test test/android-calendar-p1-ui.test.mjs test/native-worldwide-place-dataset.test.mjs
