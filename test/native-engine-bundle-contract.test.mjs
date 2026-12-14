@@ -154,8 +154,10 @@ test('native HOROSCOPE exposes offline Marriage Matching and 43-area Advanced An
   assert.match(engine, /export async function predictions\(input\)/);
   assert.match(engine, /buildMarriageMatching/);
   assert.match(analysis, /matching-timeline[.]mjs/);
-  assert.match(analysis, /function dashaStory\(/);
-  assert.match(analysis, /function transitStories\(/);
+  assert.match(analysis, /period as matchingDashaNarrative/);
+  assert.match(analysis, /transitText as matchingTransitNarrative/);
+  assert.match(analysis, /matchingDashaNarrative\(/);
+  assert.match(analysis, /matchingTransitNarrative\(/);
   assert.doesNotMatch(analysis, /import ['"].*(?:horoscope-life-engine|d1-time-reading)[.]js/);
   assert.match(analysis, /SMVDeep[.]engine[.]predictAll/);
   assert.match(analysis, /forecastHorizonYears|years:Number\(options[.]years\)\|\|15/);
