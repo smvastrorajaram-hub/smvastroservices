@@ -712,7 +712,8 @@ test('Native HOROSCOPE Marriage Matching offers both Ten Porutham methods and fu
   assert.match(view, /int padaIndex = rasiIndex \* 9 \+ offset/);
   assert.match(view, /The Nakshatra padas that actually fall in that Rasi|ராசியில் வரும் நட்சத்திரப் பாதங்கள்/);
   assert.match(view, /push\(matchMode == MODE_ADVANCED \? RESULTS : BASIC/);
-  assert.match(view, /பத்து பொருத்தம்\\nTen Porutham/);
+  assert.match(view, /By Birth Details\\n/);
+  assert.match(view, /By Rasi \/ Nakshatra/);
   assert.match(view, /மேம்பட்ட திருமணப் பொருத்த ஆய்வு/);
 
   const advancedResults = view.slice(view.indexOf('private void renderResultsMenu'),
