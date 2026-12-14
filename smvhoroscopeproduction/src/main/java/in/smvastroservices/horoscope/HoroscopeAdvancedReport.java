@@ -105,30 +105,30 @@ final class HoroscopeAdvancedReport {
         transitAnalysis(currentAdvanced);
     }
 
-    /** First navigation layer: the four main Advanced Analysis headings. */
+    /** First navigation layer, using the original PR #865 report heading style. */
     private void showMainMenu() {
         navigationHost.removeAllViews();
-        NativeUi.addCreamTitleBox(navigationHost, context,
-                "மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis");
-        addMenuItem(navigationHost,
+        renderTarget = navigationHost;
+        heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
+        addNavigationSection(navigationHost,
                 title("I. ஜாதகப் பகுப்பாய்வு", "I. Chart Analysis"),
                 title("14 பிரிவுகள்", "14 sections"),
                 () -> showCategory("chart"));
-        addMenuItem(navigationHost,
+        addNavigationSection(navigationHost,
                 title("II. தசா பகுப்பாய்வு", "II. Dasa Analysis"),
                 title("கிடைக்கும் தசா முறைகள்", "Available Dasa systems"),
                 () -> showCategory("dasa"));
-        addMenuItem(navigationHost,
+        addNavigationSection(navigationHost,
                 title("III. தாஜகப் பகுப்பாய்வு", "III. Tajaka Analysis"),
                 title("வருடாந்திர ஜாதகம், யோகங்கள், சஹம்கள்", "Solar return, Yogas and Sahams"),
                 () -> showCategory("tajaka"));
-        addMenuItem(navigationHost,
+        addNavigationSection(navigationHost,
                 title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"),
                 title("கோட்டா, சுதர்சன, சர்வதோபத்ர சக்கரங்கள்", "Kota, Sudarshana and Sarvatobhadra Chakras"),
                 () -> showCategory("transit"));
     }
 
-    /** Second layer: render one main heading and expose only its section headings. */
+    /** Second layer: only the section headings belonging to the selected main heading. */
     private void showCategory(String key) {
         activeCategoryKey = key;
         navigationHost.removeAllViews();
@@ -146,17 +146,16 @@ final class HoroscopeAdvancedReport {
             captureSections = false;
             renderTarget = navigationHost;
         }
-
-        NativeUi.addCreamTitleBox(navigationHost, context,
-                categoryTamil(key), categoryEnglish(key));
+        heading(categoryTamil(key) + " / " + categoryEnglish(key));
         addBackButton(navigationHost, title("‹ முதன்மைப் பட்டியல்", "‹ Main headings"),
                 this::showMainMenu);
         for (ReportSection section : capturedSections) {
             section.subSections = extractSubSections(section.card);
-            addMenuItem(navigationHost, section.title,
-                    section.subSections.isEmpty()
-                            ? title("விவரங்களைத் திறக்கவும்", "Tap to view details")
-                            : title(section.subSections.size() + " துணைப் பிரிவுகள்", section.subSections.size() + " subheadings"),
+            String description = section.subSections.isEmpty()
+                    ? title("விவரங்களைத் திறக்கவும்", "Tap to view details")
+                    : title(section.subSections.size() + " துணைப் பிரிவுகள்",
+                            section.subSections.size() + " subheadings");
+            addNavigationSection(navigationHost, section.title, description,
                     () -> showSection(section));
         }
         if (capturedSections.isEmpty()) {
@@ -165,33 +164,30 @@ final class HoroscopeAdvancedReport {
         }
     }
 
-    /** Third layer: list the subheadings inside a selected report heading. */
-    private void showSection(ReportSection section) {
-        if (section.subSections == null || section.subSections.isEmpty()) {
-            showSectionDetail(section);
-            return;
-        }
-        showSubSectionMenu(section);
-    }
-
+    /** Third layer: original PR #865 subheading typography, each item is tappable. */
     private void showSubSectionMenu(ReportSection section) {
         navigationHost.removeAllViews();
-        NativeUi.addCreamTitleBox(navigationHost, context, section.title,
-                title("துணைப் பிரிவுகள்", "Subheadings"));
+        heading(section.title);
         addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
                 () -> showCategory(activeCategoryKey));
         for (ReportSubSection sub : section.subSections) {
-            addMenuItem(navigationHost, sub.title,
-                    title("விவரங்களைத் திறக்கவும்", "Tap to view details"),
+            addClickableSubHeading(navigationHost, sub.title,
                     () -> showSubSectionDetail(section, sub));
         }
     }
 
-    /** Detail page reached after tapping a subheading. */
+    private void showSection(ReportSection section) {
+        if (section.subSections == null || section.subSections.isEmpty()) {
+            showSectionDetail(section);
+        } else {
+            showSubSectionMenu(section);
+        }
+    }
+
+    /** Detail layer after tapping a subheading. */
     private void showSubSectionDetail(ReportSection section, ReportSubSection sub) {
         navigationHost.removeAllViews();
-        NativeUi.addCreamTitleBox(navigationHost, context, sub.title,
-                title("விரிவான கணக்கீடு", "Calculation details"));
+        heading(sub.title);
         addBackButton(navigationHost, title("‹ துணைப் பிரிவுகள்", "‹ Subheadings"),
                 () -> showSubSectionMenu(section));
         if (sub.content.getParent() instanceof ViewGroup) {
@@ -202,8 +198,6 @@ final class HoroscopeAdvancedReport {
 
     private void showSectionDetail(ReportSection section) {
         navigationHost.removeAllViews();
-        NativeUi.addCreamTitleBox(navigationHost, context, section.title,
-                title("விரிவான கணக்கீடு", "Calculation details"));
         addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
                 () -> showCategory(activeCategoryKey));
         if (section.card.getParent() instanceof ViewGroup) {
@@ -214,13 +208,6 @@ final class HoroscopeAdvancedReport {
 
     private List<ReportSubSection> extractSubSections(LinearLayout card) {
         List<ReportSubSection> result = new ArrayList<>();
-        int firstMarker = -1;
-        for (int i = 2; i < card.getChildCount(); i++) {
-            Object tag = card.getChildAt(i).getTag();
-            if ("SMV_ADV_SUBTITLE".equals(tag)) { firstMarker = i; break; }
-        }
-        if (firstMarker < 0) return result;
-
         List<View> bodyViews = new ArrayList<>();
         for (int i = 2; i < card.getChildCount(); i++) bodyViews.add(card.getChildAt(i));
         for (int i = card.getChildCount() - 1; i >= 2; i--) card.removeViewAt(i);
@@ -253,27 +240,36 @@ final class HoroscopeAdvancedReport {
         return result;
     }
 
-    private void addMenuItem(LinearLayout parent, String heading, String detail, Runnable action) {
-        LinearLayout item = new LinearLayout(context);
-        item.setOrientation(LinearLayout.VERTICAL);
-        NativeUi.styleActionBox(item);
-        TextView titleView = new TextView(context);
-        titleView.setText(heading);
-        titleView.setTextColor(Color.parseColor("#FFF1C9"));
-        titleView.setTextSize(15);
-        titleView.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
-        titleView.setGravity(Gravity.CENTER);
-        item.addView(titleView, matchWrap());
+    /**
+     * PR #865 report section visual: unframed maroon title with a short gold underline.
+     * The whole heading is tappable; it is not converted into a gradient button tile.
+     */
+    private void addNavigationSection(LinearLayout parent, String headingText,
+                                      String detail, Runnable action) {
+        LinearLayout item = NativeUi.addSectionCard(parent, context, headingText);
         TextView detailView = new TextView(context);
         detailView.setText(detail);
-        detailView.setTextColor(Color.parseColor("#FBE9C0"));
+        detailView.setTextColor(NativeUi.MUTED);
         detailView.setTextSize(12);
-        detailView.setGravity(Gravity.CENTER);
+        detailView.setGravity(Gravity.CENTER_HORIZONTAL);
+        detailView.setPadding(0, 0, 0, NativeUi.dpValue(context, 5));
         item.addView(detailView, matchWrap());
-        LinearLayout.LayoutParams lp = matchWrap();
-        lp.bottomMargin = NativeUi.dpValue(context, 10);
-        parent.addView(item, lp);
+        item.setClickable(true);
+        item.setFocusable(true);
         item.setOnClickListener(v -> action.run());
+    }
+
+    /** PR #865 addSubTitle typography, with a tap action for the third navigation layer. */
+    private void addClickableSubHeading(LinearLayout parent, String value, Runnable action) {
+        TextView view = new TextView(context);
+        view.setText(value);
+        NativeUi.styleLabel(view);
+        view.setGravity(Gravity.CENTER_HORIZONTAL);
+        view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 8));
+        view.setClickable(true);
+        view.setFocusable(true);
+        view.setOnClickListener(v -> action.run());
+        parent.addView(view, matchWrap());
     }
 
     private void addBackButton(LinearLayout parent, String label, Runnable action) {
