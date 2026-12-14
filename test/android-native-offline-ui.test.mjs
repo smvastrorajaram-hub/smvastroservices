@@ -432,12 +432,12 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(activity, /NAKSHATRA_BY_RASI = \{/);
   assert.match(activity, /"மேஷம்", "ரிஷபம்", "மிதுனம்"/);
   assert.match(activity, /"Aries", "Taurus", "Gemini"/);
-  assert.match(activity, /private void addMarriageBirthPerson\(/);
+  assert.match(activity, /private MarriageBirthPerson addMarriageBirthPerson\(/);
   assert.match(activity, /"பிறந்த தேதி \/ Birth Date \(DD\/MM\/YYYY\)"/);
   assert.match(activity, /"பிறந்த நேரம் \/ Birth Time"/);
   assert.match(activity, /"பிறந்த இடம் \/ Birth Place"/);
-  assert.match(activity, /NativeInputParser\.attachDateMask\(birthDate\)/);
-  assert.match(activity, /NativeInputParser\.attachTimeMask\(birthTime\)/);
+  assert.match(activity, /NativeInputParser\.attachDateMask\(person\.birthDate\)/);
+  assert.match(activity, /NativeInputParser\.attachTimeMask\(person\.birthTime\)/);
   assert.match(nativeUi, /public static void styleSpinner\(Spinner spinner\)/);
   assert.match(activity, /private void displayScreen\(int screen\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
@@ -523,7 +523,9 @@ test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calcul
   assert.match(advanced, /for \(String from : planets\)[\s\S]*?for \(String to : planets\)/);
   assert.match(advanced, /"சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு",[\s\S]*?"சுக்கிரன்", "சனி", "ராகு", "கேது"/);
   assert.match(advanced, /relationCell\(natural, temporary, compound\)/);
-  assert.match(advanced, /Natural and Panchadha node relationships are not supplied/);
+  assert.match(advanced, /BPHS Ch\.3, v\.55/);
+  assert.match(advanced, /Om Swami — Astrology Camp/);
+  assert.match(advanced, /Phaladeepika II\.35/);
 
   assert.match(advanced, /planetMarks/);
   assert.match(advanced, /TableRow\.LayoutParams\(\s*NativeUi\.dpValue\(context, pdfLayout \? 30 : 36\)/);
