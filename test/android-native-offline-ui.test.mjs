@@ -441,6 +441,23 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(nativeUi, /public static void styleSpinner\(Spinner spinner\)/);
   assert.match(activity, /private void displayScreen\(int screen\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
+  assert.match(activity, /திருமணப் பொருத்தம் கணக்கிடு  •  Calculate/);
+  assert.match(activity, /private void calculateManualMarriage\(\)/);
+  assert.match(activity, /private void calculateMarriageBirthDetails\(\)/);
+  assert.match(activity, /NativeMarriageCompatibility\.fromRasiNakshatra/);
+  assert.match(activity, /NativeMarriageCompatibility\.fromHoroscopeResults/);
+  assert.match(activity, /NativeOfflinePlaceSearch\.search\(/);
+  assert.match(activity, /CompletableFuture<JSONObject> brideTask = runtime\.calculate\(brideInput\)/);
+  assert.match(activity, /CompletableFuture<JSONObject> groomTask = runtime\.calculate\(groomInput\)/);
+  assert.match(activity, /private JSONObject marriageBirthInput\(MarriageBirthPerson person, String gender\)/);
+  assert.match(activity, /person\.selectedPlace = selected/);
+  const marriage = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeMarriageCompatibility.java');
+  assert.match(marriage, /static Report fromHoroscopeResults/);
+  assert.match(marriage, /static Report fromRasiNakshatra/);
+  assert.match(marriage, /"Sthree Deergha"/);
+  assert.match(marriage, /"Rajju"/);
+  assert.match(marriage, /"Vedha"/);
+  assert.match(marriage, /boolean nadiOk = !NADI\[brideStar\]\.equals\(NADI\[groomStar\]\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
 });
 
@@ -465,6 +482,14 @@ test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calcul
   assert.match(advanced, /setOnClickListener\(v -> action\.run\(\)\)/);
   // Chakra screens use the real structured values and fixed 9x9 cell dimensions.
   assert.match(advanced, /addSarvatobhadraGrid\(card, sbc\)/);
+  assert.match(advanced, /addSarvaTable\(card, av == null \? null : av\.optJSONArray\("sarva"\), chart\)/);
+  assert.match(advanced, /savChart\.setChart\(chartStyle, lagnaSign/);
+  assert.match(advanced, /private void addRelationshipMatrix\(LinearLayout card, JSONObject relations, JSONObject chart\)/);
+  assert.match(advanced, /for \(String from : planets\)[\s\S]*?for \(String to : planets\)/);
+  assert.match(advanced, /"சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு",[\s\S]*?"சுக்கிரன்", "சனி", "ராகு", "கேது"/);
+  assert.match(advanced, /relationCell\(natural, temporary, compound\)/);
+  assert.match(advanced, /Natural and Panchadha node relationships are not supplied/);
+
   assert.match(advanced, /planetMarks/);
   assert.match(advanced, /TableRow\.LayoutParams\(\s*NativeUi\.dpValue\(context, pdfLayout \? 30 : 36\)/);
   assert.match(advanced, /addActivityStateTable\(card, avasthaExtra\.optJSONArray\("activity"\)\)/);
