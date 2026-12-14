@@ -53,12 +53,28 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
   const api = context[apiName];
   assert.ok(api && typeof api.initialize === 'function' && typeof api[methodName] === 'function',
     apiName + ' native API was not exposed');
+  if (apiName === 'SMVNativeHoroscope') {
+    assert.equal(typeof api.matchingBasic, 'function',
+      'HOROSCOPE must expose the Rasi/Nakshatra Ten Porutham operation.');
+  }
   const initialized = await api.initialize();
   assert.equal(initialized.mode, 'LOCAL-SWIEPH-WASM');
   assert.deepEqual(Array.from(initialized.supportedYears), [600, 2999]);
   const started = Date.now();
   const result = await api[methodName](input);
   validate(result);
+  if (apiName === 'SMVNativeHoroscope') {
+    const basic = await api.matchingBasic({
+      bride: {rasiIndex: 0, starIndex: 0, pada: 1},
+      groom: {rasiIndex: 1, starIndex: 2, pada: 2},
+      language: 'ta'
+    });
+    assert.equal(basic?.ok, true, 'Rasi/Nakshatra Ten Porutham must return ok=true.');
+    assert.equal(basic?.basic?.rows?.length, 10, 'Ten Porutham must return exactly ten result rows.');
+    assert.equal(basic?.basic?.maxScore, 10, 'Ten Porutham must report a ten-point maximum.');
+    assert.ok(basic?.basic?.stars?.bride && basic?.basic?.stars?.groom,
+      'Ten Porutham must return both selected birth stars.');
+  }
   console.log('PASS ' + bundleName + ': ' + (Date.now() - started) + ' ms; ' + JSON.stringify(initialized));
   return result;
 }
