@@ -155,6 +155,19 @@ public final class NativeUi {
         button.setElevation(dp(button, BUTTON_ELEVATION_DP));
     }
 
+    /** One accessible button surface that can hold a Tamil title and an English action label. */
+    public static void styleActionBox(LinearLayout box) {
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{BUTTON_START, BUTTON_END});
+        bg.setCornerRadius(dp(box, BUTTON_RADIUS_DP));
+        if (BUTTON_STROKE_DP > 0) bg.setStroke(dp(box, BUTTON_STROKE_DP), BUTTON_STROKE);
+        box.setBackground(bg);
+        box.setGravity(Gravity.CENTER);
+        box.setMinimumHeight(dp(box, 52));
+        box.setPadding(dp(box, 5), dp(box, 3), dp(box, 5), dp(box, 3));
+        box.setElevation(dp(box, BUTTON_ELEVATION_DP));
+    }
+
     public static void styleStatus(TextView view) {
         view.setTextColor(STATUS_TEXT);
         view.setTextSize(13);
@@ -246,6 +259,24 @@ public final class NativeUi {
         cell.setTypeface(header ? bold() : Typeface.create(FONT, Typeface.NORMAL));
         cell.setTextColor(header ? BUTTON_TEXT : INK);
         cell.setPadding(dp(context, 8), dp(context, 7), dp(context, 8), dp(context, 7));
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(header ? HEADER_START : FIELD_FILL);
+        d.setStroke(dp(context, 1), FIELD_STROKE);
+        cell.setBackground(d);
+        return cell;
+    }
+
+    /** Compact bordered table cell used only by PDF export to keep wide report tables inside A4. */
+    public static TextView compactTableCell(Context context, String value, boolean header, float textSize) {
+        TextView cell = new TextView(context);
+        cell.setText(value == null ? "—" : value);
+        cell.setTextSize(textSize);
+        cell.setTypeface(header ? bold() : Typeface.create(FONT, Typeface.NORMAL));
+        cell.setTextColor(header ? BUTTON_TEXT : INK);
+        cell.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+        cell.setIncludeFontPadding(false);
+        cell.setLineSpacing(0f, 0.92f);
+        cell.setPadding(dp(context, 1), dp(context, 1), dp(context, 1), dp(context, 1));
         GradientDrawable d = new GradientDrawable();
         d.setColor(header ? HEADER_START : FIELD_FILL);
         d.setStroke(dp(context, 1), FIELD_STROKE);
