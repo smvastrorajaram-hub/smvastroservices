@@ -1,9 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#000000" android:strokeWidth="3" android:pathData="M30,30 h48 v48 h-48 z"/>
-    <path android:strokeColor="#000000" android:strokeWidth="2.2" android:pathData="M54,30 L78,54 L54,78 L30,54 z"/>
-    <path android:strokeColor="#000000" android:strokeWidth="2.2" android:pathData="M30,30 L78,78 M78,30 L30,78"/>
-    <path android:fillColor="#000000" android:pathData="M48,54 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 z"/>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.95" android:scaleY="0.95">
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:pathData="M35.5,31 h37 a4.5,4.5 0 0 1 4.5,4.5 v37 a4.5,4.5 0 0 1 -4.5,4.5 h-37 a4.5,4.5 0 0 1 -4.5,-4.5 v-37 a4.5,4.5 0 0 1 4.5,-4.5 Z" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="butt"
+        android:pathData="M42.5,31 V42.5 M42.5,65.5 V77 M54,31 V42.5 M54,65.5 V77 M65.5,31 V42.5 M65.5,65.5 V77 M31,42.5 H42.5 M65.5,42.5 H77 M31,54 H42.5 M65.5,54 H77 M31,65.5 H42.5 M65.5,65.5 H77" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round"
+        android:pathData="M44,42.5 h20 a1.5,1.5 0 0 1 1.5,1.5 v20 a1.5,1.5 0 0 1 -1.5,1.5 h-20 a1.5,1.5 0 0 1 -1.5,-1.5 v-20 a1.5,1.5 0 0 1 1.5,-1.5 Z" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:pathData="M45.5,39.5 L51,34" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54.00,44.40 L55.49,50.40 L58.95,49.05 L57.60,52.51 L63.60,54.00 L57.60,55.49 L58.95,58.95 L55.49,57.60 L54.00,63.60 L52.51,57.60 L49.05,58.95 L50.40,55.49 L44.40,54.00 L50.40,52.51 L49.05,49.05 L52.51,50.40 Z" />
+    </group>
 </vector>
