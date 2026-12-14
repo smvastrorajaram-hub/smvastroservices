@@ -1,8 +1,7 @@
 package in.smvastroservices.horoscope;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
+remove alert dialog importimport android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -132,6 +131,7 @@ public final class NativeHoroscopeActivity extends Activity {
         EditText birthTime;
         EditText birthPlace;
         TextView placeStatus;
+        LinearLayout placeResults;
         JSONObject selectedPlace;
     }
 
@@ -882,7 +882,7 @@ public final class NativeHoroscopeActivity extends Activity {
         card.addView(nadi, params());
         if (result.criticalNotes.length > 0) {
             TextView notes = text("கவனிக்க வேண்டியவை / Points requiring review:\\n"
-                    + join(Arrays.asList(result.criticalNotes)), 13, false);
+                    + android.text.TextUtils.join(", ", Arrays.asList(result.criticalNotes)), 13, false);
             NativeUi.styleStatus(notes);
             card.addView(notes, params());
         }
