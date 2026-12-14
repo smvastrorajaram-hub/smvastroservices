@@ -5,7 +5,7 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
-import {buildMarriageMatching, buildAdvancedPredictions} from './native-marriage-analysis.mjs';
+import {buildMarriageMatching, buildBasicMarriagePorutham, buildAdvancedPredictions} from './native-marriage-analysis.mjs';
 
 // The Android JavaScriptSandbox isolate is a bare V8 context. The shared
 // Saturn timeline yields with setTimeout(0) between search steps; provide a
@@ -174,6 +174,17 @@ export async function matching(input) {
   });
 }
 
+export async function matchingBasic(input) {
+  await initialize();
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !input.bride || !input.groom) {
+    throw new TypeError('Ten Porutham requires Bride and Groom Rasi/Nakshatra selections.');
+  }
+  const basic = buildBasicMarriagePorutham(input.bride, input.groom, {
+    language: input.language === 'en' ? 'en' : 'ta'
+  });
+  return {ok: true, basic};
+}
+
 export async function predictions(input) {
   await initialize();
   if (!input || typeof input !== 'object' || Array.isArray(input) || !input.chart) {
@@ -188,4 +199,4 @@ export async function predictions(input) {
   });
 }
 
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara, matching, predictions});
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara, matching, matchingBasic, predictions});
