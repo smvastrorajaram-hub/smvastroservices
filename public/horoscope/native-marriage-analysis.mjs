@@ -69,7 +69,7 @@ function porutham(bride,groom,english){
   [T('Dina','தினம்',english),[0,2,4,6,8].includes(d%9),''],
   [T('Gana','கணம்',english),GANA[bi]===GANA[gi]||(GANA[bi]==='D'&&GANA[gi]==='M')||(GANA[gi]==='D'&&GANA[bi]==='M'),(english?EN_NAMES:TA_NAMES)[GANA[bi]]+' / '+(english?EN_NAMES:TA_NAMES)[GANA[gi]]],
   [T('Mahendra','மகேந்திரம்',english),[4,7,10,13,16,19,22,25].includes(d),''],
-  [T('Sthree Deergha','ஸ்திரீ தீர்க்கம்',english),d>=13,T('Bride to groom count','பெண்ணிலிருந்து ஆண் வரை எண்ணிக்கை',english)+': '+d+'; '+T('threshold','வரம்பு',english)+': 13],
+  [T('Sthree Deergha','ஸ்திரீ தீர்க்கம்',english),d>=13,T('Bride to groom count','பெண்ணிலிருந்து ஆண் வரை எண்ணிக்கை',english)+': '+d+'; '+T('threshold','வரம்பு',english)+': 13'],
   [T('Yoni','யோனி',english),!YONI_ENEMY.has(ykey),(english?YONI[bi]:YONI_TA[bi])+' / '+(english?YONI[gi]:YONI_TA[gi])],
   [T('Rasi','ராசி',english),![2,6,8,12].includes(rd),rd===1?T('Same Moon sign','ஒரே சந்திர ராசி',english):T('Moon-sign distance','சந்திர ராசி இடைவெளி',english)+': '+rd+' / 12'],
   [T('Rasi Lord','ராசி அதிபதி',english),lordOk,(english?MODERN_EN[LORD[br]]:LORD[br])+' / '+(english?MODERN_EN[LORD[gr]]:LORD[gr])],
