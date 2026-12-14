@@ -1368,6 +1368,27 @@ app.post("/appointment-booking", express.json({ limit: "20kb" }), async (req, re
 });
 
 let publicAstrologersCache={expiresAt:0,data:null};
+// The directory-wide review scan only covers the newest 1,000 review rows (and skips rows
+// without createdAt), so an Astrologer with older reviews would show "No ratings yet" in the
+// Native APK. For those Astrologers, aggregate their own approved reviews with one targeted query.
+async function loadAstrologerReviewSummary(astrologerId){
+  try{
+    const id=String(astrologerId||"").trim();
+    if(!id)return null;
+    const snap=await sharedPublicRead("public-astrologer-rating:"+id,()=>db.collection("smv_reviews").where("astrologerId","==",id).limit(500).get());
+    let total=0,reviewCount=0;
+    for(const doc of snap.docs){
+      const review=doc.data()||{};
+      if(String(review.astrologerId||"").trim()!==id)continue;
+      const approved=review.approved===true||String(review.status||"").toLowerCase()==="approved";
+      const ratingValue=Number(review.rating||0);
+      if(!approved||!Number.isFinite(ratingValue)||ratingValue<=0)continue;
+      total+=Math.max(0,Math.min(5,ratingValue));reviewCount+=1;
+    }
+    return reviewCount>0?{total,reviewCount}:null;
+  }catch(err){console.warn("Targeted Astrologer rating summary is temporarily unavailable:",astrologerId,err?.message||err);return null;}
+}
+
 app.get("/public/astrologers", async (req, res) => {
   try {
     const now=Date.now();
@@ -1419,7 +1440,8 @@ app.get("/public/astrologers", async (req, res) => {
       const configuredCallRate=callRateCandidates.find(v=>Number.isFinite(v)&&v>0);
       const chatRateCandidates=[x.chatPricePerMinute,x.liveChatPricePerMinute,x.chatRatePerMinute].map(Number);
       const configuredChatRate=chatRateCandidates.find(v=>Number.isFinite(v)&&v>0);
-      const summary = reviewSummaries.get(d.id);
+      let summary = reviewSummaries.get(d.id);
+      if (!summary) summary = await loadAstrologerReviewSummary(d.id);
       const reviewCount = summary ? summary.reviewCount : Math.max(0, Number(x.reviewCount || x.ratingCount || 0));
       let totalSessionCount = Math.max(0, Number(x.totalSessionCount || 0));
       try {
