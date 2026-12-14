@@ -439,7 +439,7 @@ public final class NativeHoroscopeActivity extends Activity {
 
         NativeUi.addGap(home, this, 14);
         NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
-        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility",
+        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
                 () -> openMarriageMethods(false));
         addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility",
                 () -> openMarriageAdvancedBirthInput(false));
