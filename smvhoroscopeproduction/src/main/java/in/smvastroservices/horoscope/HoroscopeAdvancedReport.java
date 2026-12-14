@@ -27,38 +27,13 @@ import java.util.List;
 final class HoroscopeAdvancedReport {
     private final Context context;
     private final LinearLayout host;
-    private LinearLayout renderTarget;
-    private LinearLayout navigationHost;
-    private boolean captureSections;
-    private final List<ReportSection> capturedSections = new ArrayList<>();
-    private String activeCategoryKey = "";
     private boolean en;
     private boolean pdfLayout;
     private HoroscopeChartView.Style chartStyle;
 
-    private static final class ReportSubSection {
-        final String title;
-        final LinearLayout content;
-        ReportSubSection(String title, LinearLayout content) {
-            this.title = title;
-            this.content = content;
-        }
-    }
-
-    private static final class ReportSection {
-        final String title;
-        final LinearLayout card;
-        List<ReportSubSection> subSections = new ArrayList<>();
-        ReportSection(String title, LinearLayout card) {
-            this.title = title;
-            this.card = card;
-        }
-    }
-
     HoroscopeAdvancedReport(Context context, LinearLayout host) {
         this.context = context;
         this.host = host;
-        this.renderTarget = host;
     }
 
     void render(JSONObject result, HoroscopeChartView.Style style, boolean english, boolean pdf) {
@@ -69,171 +44,15 @@ final class HoroscopeAdvancedReport {
         JSONObject advanced = result.optJSONObject("advanced");
         JSONObject chart = result.optJSONObject("chart");
         if (advanced == null || chart == null) {
-            renderTarget = host;
             unavailable(title("மேம்பட்ட பகுப்பாய்வு", "Advanced Analysis"));
             return;
         }
 
-        if (pdfLayout) {
-            renderTarget = host;
-            captureSections = false;
-            renderAllSections(advanced, chart, result.optJSONObject("phase4"));
-            return;
-        }
-
-        navigationHost = new LinearLayout(context);
-        navigationHost.setOrientation(LinearLayout.VERTICAL);
-        host.addView(navigationHost, matchWrap());
-        // The displayed Advanced Analysis uses PR #865's report typography
-        // with a tap-through hierarchy. PDF retains the full continuous report.
-        renderTarget = navigationHost;
-        showMainMenu(advanced, chart, result.optJSONObject("phase4"));
-    }
-
-    private void renderAllSections(JSONObject advanced, JSONObject chart, JSONObject phase4) {
         heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
-        chartAnalysis(advanced, chart, phase4);
-        dasaAnalysis(phase4);
+        chartAnalysis(advanced, chart, result.optJSONObject("phase4"));
+        dasaAnalysis(result.optJSONObject("phase4"));
         tajakaAnalysis(advanced);
         transitAnalysis(advanced);
-    }
-
-    /** First layer: the four PR #865 main headings. */
-    private void showMainMenu(JSONObject advanced, JSONObject chart, JSONObject phase4) {
-        navigationHost.removeAllViews();
-        renderTarget = navigationHost;
-        heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
-        addNavigationSection(navigationHost,
-                title("I. ஜாதகப் பகுப்பாய்வு", "I. Chart Analysis"),
-                title("14 பிரிவுகள்", "14 sections"),
-                () -> showCategory("chart", advanced, chart, phase4));
-        addNavigationSection(navigationHost,
-                title("II. தசா பகுப்பாய்வு", "II. Dasa Analysis"),
-                title("கிடைக்கும் தசா முறைகள்", "Available Dasa systems"),
-                () -> showCategory("dasa", advanced, chart, phase4));
-        addNavigationSection(navigationHost,
-                title("III. தாஜகப் பகுப்பாய்வு", "III. Tajaka Analysis"),
-                title("வருடாந்திர ஜாதகம், யோகங்கள், சஹம்கள்", "Solar return, Yogas and Sahams"),
-                () -> showCategory("tajaka", advanced, chart, phase4));
-        addNavigationSection(navigationHost,
-                title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"),
-                title("கோட்டா, சுதர்சன, சர்வதோபத்ர சக்கரங்கள்", "Kota, Sudarshana and Sarvatobhadra Chakras"),
-                () -> showCategory("transit", advanced, chart, phase4));
-    }
-
-    /** Second layer: the section headings under the chosen main heading. */
-    private void showCategory(String key, JSONObject advanced, JSONObject chart, JSONObject phase4) {
-        activeCategoryKey = key;
-        navigationHost.removeAllViews();
-        capturedSections.clear();
-        LinearLayout bucket = new LinearLayout(context);
-        bucket.setOrientation(LinearLayout.VERTICAL);
-        renderTarget = bucket;
-        captureSections = true;
-        try {
-            if ("chart".equals(key)) chartAnalysis(advanced, chart, phase4);
-            else if ("dasa".equals(key)) dasaAnalysis(phase4);
-            else if ("tajaka".equals(key)) tajakaAnalysis(advanced);
-            else if ("transit".equals(key)) transitAnalysis(advanced);
-        } finally {
-            captureSections = false;
-            renderTarget = navigationHost;
-        }
-        heading(title(categoryTamil(key), categoryEnglish(key)));
-        addBackButton(navigationHost, title("‹ முதன்மைப் பட்டியல்", "‹ Main headings"),
-                () -> showMainMenu(advanced, chart, phase4));
-        for (ReportSection section : capturedSections) {
-            section.subSections = extractSubSections(section.card);
-            String detail = section.subSections.isEmpty()
-                    ? title("விவரங்களைத் திறக்கவும்", "Tap to view details")
-                    : title(section.subSections.size() + " துணைப் பிரிவுகள்",
-                            section.subSections.size() + " subheadings");
-            addNavigationSection(navigationHost, section.title, detail,
-                    () -> showSection(section, advanced, chart, phase4));
-        }
-        if (capturedSections.isEmpty()) {
-            unavailable(title("இந்தப் பிரிவிற்கான கணக்கீட்டுத் தரவு கிடைக்கவில்லை.",
-                    "No calculation sections are available for this heading."));
-        }
-    }
-
-    /** Third layer: the subheadings from the selected PR #865 report section. */
-    private void showSubSectionMenu(ReportSection section, JSONObject advanced,
-                                    JSONObject chart, JSONObject phase4) {
-        navigationHost.removeAllViews();
-        heading(section.title);
-        addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
-                () -> showCategory(activeCategoryKey, advanced, chart, phase4));
-        for (ReportSubSection sub : section.subSections) {
-            addClickableSubHeading(navigationHost, sub.title,
-                    () -> showSubSectionDetail(section, sub, advanced, chart, phase4));
-        }
-    }
-
-    private void showSection(ReportSection section, JSONObject advanced,
-                             JSONObject chart, JSONObject phase4) {
-        if (section.subSections == null || section.subSections.isEmpty()) {
-            showSectionDetail(section, advanced, chart, phase4);
-        } else {
-            showSubSectionMenu(section, advanced, chart, phase4);
-        }
-    }
-
-    /** Detail page opened only after a subheading is touched. */
-    private void showSubSectionDetail(ReportSection section, ReportSubSection sub,
-                                      JSONObject advanced, JSONObject chart, JSONObject phase4) {
-        navigationHost.removeAllViews();
-        heading(sub.title);
-        addBackButton(navigationHost, title("‹ துணைப் பிரிவுகள்", "‹ Subheadings"),
-                () -> showSubSectionMenu(section, advanced, chart, phase4));
-        if (sub.content.getParent() instanceof ViewGroup) {
-            ((ViewGroup) sub.content.getParent()).removeView(sub.content);
-        }
-        navigationHost.addView(sub.content, matchWrap());
-    }
-
-    private void showSectionDetail(ReportSection section, JSONObject advanced,
-                                   JSONObject chart, JSONObject phase4) {
-        navigationHost.removeAllViews();
-        addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
-                () -> showCategory(activeCategoryKey, advanced, chart, phase4));
-        if (section.card.getParent() instanceof ViewGroup) {
-            ((ViewGroup) section.card.getParent()).removeView(section.card);
-        }
-        navigationHost.addView(section.card, matchWrap());
-    }
-
-    private List<ReportSubSection> extractSubSections(LinearLayout card) {
-        List<ReportSubSection> result = new ArrayList<>();
-        List<View> bodyViews = new ArrayList<>();
-        for (int i = 2; i < card.getChildCount(); i++) bodyViews.add(card.getChildAt(i));
-        for (int i = card.getChildCount() - 1; i >= 2; i--) card.removeViewAt(i);
-
-        String currentTitle = null;
-        LinearLayout currentContent = null;
-        LinearLayout intro = new LinearLayout(context);
-        intro.setOrientation(LinearLayout.VERTICAL);
-        for (View child : bodyViews) {
-            if ("SMV_ADV_SUBTITLE".equals(child.getTag())) {
-                if (currentContent != null && currentContent.getChildCount() > 0) {
-                    result.add(new ReportSubSection(currentTitle, currentContent));
-                }
-                currentTitle = ((TextView) child).getText().toString();
-                currentContent = new LinearLayout(context);
-                currentContent.setOrientation(LinearLayout.VERTICAL);
-            } else if (currentContent == null) {
-                intro.addView(child);
-            } else {
-                currentContent.addView(child);
-            }
-        }
-        if (intro.getChildCount() > 0) {
-            result.add(0, new ReportSubSection(title("முன்னுரை", "Overview"), intro));
-        }
-        if (currentContent != null && currentContent.getChildCount() > 0) {
-            result.add(new ReportSubSection(currentTitle, currentContent));
-        }
-        return result;
     }
 
     // ---------------------------------------------------------------------
@@ -998,9 +817,7 @@ final class HoroscopeAdvancedReport {
     // ---------------------------------------------------------------------
 
     private LinearLayout section(String name) {
-        LinearLayout card = NativeUi.addSectionCard(renderTarget, context, name);
-        if (captureSections) capturedSections.add(new ReportSection(name, card));
-        return card;
+        return NativeUi.addSectionCard(host, context, name);
     }
 
     private void heading(String value) {
@@ -1011,14 +828,13 @@ final class HoroscopeAdvancedReport {
         view.setTextColor(NativeUi.INK);
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setPadding(0, NativeUi.dpValue(context, 16), 0, NativeUi.dpValue(context, 7));
-        renderTarget.addView(view, matchWrap());
+        host.addView(view, matchWrap());
     }
 
     private void addSubTitle(LinearLayout parent, String value) {
         TextView view = new TextView(context);
         view.setText(value);
         NativeUi.styleLabel(view);
-        view.setTag("SMV_ADV_SUBTITLE");
         view.setGravity(Gravity.CENTER_HORIZONTAL);
         view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 5));
         parent.addView(view, matchWrap());
@@ -1037,7 +853,7 @@ final class HoroscopeAdvancedReport {
         TextView view = new TextView(context);
         view.setText(message);
         NativeUi.styleStatus(view);
-        renderTarget.addView(view, matchWrap());
+        host.addView(view, matchWrap());
     }
 
     private void unavailableInside(LinearLayout parent, String message) {
@@ -1066,59 +882,6 @@ final class HoroscopeAdvancedReport {
         scroll.setHorizontalScrollBarEnabled(true);
         scroll.addView(table);
         parent.addView(scroll, matchWrap());
-    }
-
-    /** PR #865 section look: maroon heading, gold underline, unframed report spacing. */
-    private void addNavigationSection(LinearLayout parent, String headingText,
-                                      String detail, Runnable action) {
-        LinearLayout item = NativeUi.addSectionCard(parent, context, headingText);
-        TextView detailView = new TextView(context);
-        detailView.setText(detail);
-        detailView.setTextColor(NativeUi.MUTED);
-        detailView.setTextSize(12);
-        detailView.setGravity(Gravity.CENTER_HORIZONTAL);
-        detailView.setPadding(0, 0, 0, NativeUi.dpValue(context, 5));
-        item.addView(detailView, matchWrap());
-        item.setClickable(true);
-        item.setFocusable(true);
-        item.setOnClickListener(v -> action.run());
-    }
-
-    /** PR #865 subheading typography, made tappable for the third layer. */
-    private void addClickableSubHeading(LinearLayout parent, String value, Runnable action) {
-        TextView view = new TextView(context);
-        view.setText(value);
-        NativeUi.styleLabel(view);
-        view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 8));
-        view.setClickable(true);
-        view.setFocusable(true);
-        view.setOnClickListener(v -> action.run());
-        parent.addView(view, matchWrap());
-    }
-
-    private void addBackButton(LinearLayout parent, String label, Runnable action) {
-        android.widget.Button back = new android.widget.Button(context);
-        back.setText(label);
-        NativeUi.styleCompactButton(back);
-        LinearLayout.LayoutParams lp = matchWrap();
-        lp.bottomMargin = NativeUi.dpValue(context, 8);
-        parent.addView(back, lp);
-        back.setOnClickListener(v -> action.run());
-    }
-
-    private String categoryTamil(String key) {
-        if ("chart".equals(key)) return "I. ஜாதகப் பகுப்பாய்வு";
-        if ("dasa".equals(key)) return "II. தசா பகுப்பாய்வு";
-        if ("tajaka".equals(key)) return "III. தாஜகப் பகுப்பாய்வு";
-        return "IV. கோச்சாரப் பகுப்பாய்வு";
-    }
-
-    private String categoryEnglish(String key) {
-        if ("chart".equals(key)) return "I. Chart Analysis";
-        if ("dasa".equals(key)) return "II. Dasa Analysis";
-        if ("tajaka".equals(key)) return "III. Tajaka Analysis";
-        return "IV. Transit Analysis";
     }
 
     private String value(JSONObject item, String field) {
