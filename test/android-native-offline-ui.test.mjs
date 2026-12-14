@@ -639,3 +639,43 @@ test('SMV HOROSCOPE Native report provides a separate A4 PDF download through An
   assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
   assert.match(activity, /PDF downloaded successfully/);
 });
+
+
+test('Native HOROSCOPE Advanced Analysis uses one full-screen selector layer at a time', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const view = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeAdvancedAnalysisView.java');
+  assert.match(activity, /rootFrame = new FrameLayout\(this\)/);
+  assert.match(activity, /openAdvancedAnalysis\(\)/);
+  assert.match(activity, /openMarriageMatching\(\)/);
+  assert.match(view, /class Page/);
+  assert.match(view, /List<Page> history/);
+  assert.match(view, /renderMainMenu\(\)/);
+  assert.match(view, /renderHeadingMenu\(Page page\)/);
+  assert.match(view, /renderSubheadingMenu\(Page page\)/);
+  assert.match(view, /renderDetailPage\(Page page\)/);
+  assert.match(view, /boolean handleBack\(\)/);
+  assert.doesNotMatch(view, /new Spinner|Spinner mainSpinner/);
+});
+
+test('Native HOROSCOPE Marriage Matching is separate from individual Horoscope Analysis and includes 15-year detail', async () => {
+  const view = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeMarriageMatchingView.java');
+  assert.match(view, /runtime[.]matching\(request\)/);
+  assert.match(view, /Basic Nakshatra Porutham/);
+  assert.match(view, /Deep Marriage Matching/);
+  assert.match(view, /15-Year Timeline/);
+  assert.match(view, /transitYears/);
+  assert.match(view, /overlap/);
+  assert.match(view, /NativeOfflinePlaceSearch[.]search/);
+  assert.match(view, /NativeInputParser[.]createInput/);
+  assert.doesNotMatch(view, /HoroscopeReport|NativeAdvancedAnalysisView|SMVDeep[.]engine/);
+});
+
+test('all 43 existing prediction domains are individually selectable in native Advanced Analysis', async () => {
+  const domains = await read('public/horoscope/smv-deep-domains.js');
+  const view = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeAdvancedAnalysisView.java');
+  const ids = [...domains.matchAll(/D\('([^']+)'/g)].map(match => match[1]);
+  assert.equal(ids.length, 43);
+  for (const id of ids) {
+    assert.ok(view.includes('"' + id + '"'), 'Native prediction selector is missing domain: ' + id);
+  }
+});
