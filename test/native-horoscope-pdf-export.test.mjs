@@ -17,12 +17,16 @@ test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a
   assert.ok(activity.slice(saved).includes('renderSavedHoroscopes();'));
 
   assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
-  const tamilSave = activity.indexOf('TextView saveTitle = text("சேமிக்க", 12, true)');
+  const tamilSave = activity.indexOf('TextView saveTitle = text("சேமிக்க", 14, true)');
   const englishSave = activity.indexOf('TextView saveLabel = text("Save", 14, true)');
   const addTamil = activity.indexOf('saveReportButton.addView(saveTitle');
   const addEnglish = activity.indexOf('saveReportButton.addView(saveLabel');
   assert.ok(tamilSave >= 0 && englishSave > tamilSave && addTamil > 0 && addEnglish > addTamil);
   assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
+  assert.ok(activity.includes('saveTitle.setTypeface(Typeface.create("serif", Typeface.BOLD))'));
+  assert.ok(activity.includes('saveLabel.setTypeface(Typeface.create("serif", Typeface.BOLD))'));
+  assert.ok(activity.includes('downloadPdfButton.setTypeface(Typeface.create("serif", Typeface.BOLD))'));
+  assert.ok(activity.includes('downloadPdfButton.setTextSize(14)'));
   assert.ok(activity.includes('saveReportButton.setOnClickListener(view -> saveCurrentHoroscope())'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2);
