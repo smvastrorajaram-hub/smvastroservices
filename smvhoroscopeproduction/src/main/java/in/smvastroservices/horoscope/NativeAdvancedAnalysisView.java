@@ -708,12 +708,12 @@ final class NativeAdvancedAnalysisView {
 
     private void renderKota(JSONObject kota) {
         if(kota==null)return;
-        addKeyValue(kota.optString("janmaNakshatra")+" • Pada "+kota.optString("janmaNakshatraPada"),
+        addKeyValue(body,kota.optString("janmaNakshatra")+" • Pada "+kota.optString("janmaNakshatraPada"),
                 t("ஜன்ம நட்சத்திரம்","Birth Nakshatra"));
-        addKeyValue(kota.optString("kotaSwami"),t("கோட்டா ஸ்வாமி","Kota Swami"));
-        addKeyValue(kota.optString("kotaPala"),t("கோட்டா பாலா","Kota Paala"));
-        addKeyValue(kota.optString("entryPath"),t("உள் நுழைவு திசை","Entry Path"));
-        addKeyValue(kota.optString("exitPath"),t("வெளியேறும் திசை","Exit Path"));
+        addKeyValue(body,kota.optString("kotaSwami"),t("கோட்டா ஸ்வாமி","Kota Swami"));
+        addKeyValue(body,kota.optString("kotaPala"),t("கோட்டா பாலா","Kota Paala"));
+        addKeyValue(body,kota.optString("entryPath"),t("உள் நுழைவு திசை","Entry Path"));
+        addKeyValue(body,kota.optString("exitPath"),t("வெளியேறும் திசை","Exit Path"));
 
         JSONArray stars=kota.optJSONArray("nakshatras");
         JSONArray planets=kota.optJSONArray("planets");
@@ -790,7 +790,7 @@ final class NativeAdvancedAnalysisView {
             if(r!=null&&wanted.equals(r.optString("name")))selected=r;
         }
         if(selected==null) { addMessage(t("தேர்ந்தெடுத்த சுதர்சனச் சக்கரத் தரவு கிடைக்கவில்லை.","Selected Sudarshana ring is unavailable.")); return; }
-        addKeyValue(selected.optString("center"),t("மைய ராசி","Reference Sign"));
+        addKeyValue(body,selected.optString("center"),t("மைய ராசி","Reference Sign"));
         JSONArray houses=selected.optJSONArray("houses");
         @SuppressWarnings("unchecked") List<String>[] signs=new List[12];
         for(int i=0;i<12;i++)signs[i]=new ArrayList<>();
