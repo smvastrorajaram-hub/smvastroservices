@@ -500,36 +500,45 @@ final class NativeAdvancedAnalysisView {
         if("ayu".equals(detail)) {
             JSONObject out=new JSONObject();
             if(pvr!=null) {
-                safePut(out,"calculation",pvr.opt("calculations"));
-                safePut(out,"methodComparison",pvr.opt("methodComparison"));
-                safePut(out,"assessmentEvidence",pvr.opt("evidence"));
+                safePut(out,"source",pvr.opt("source"));
+                safePut(out,"threePairedMethodEvidence",longevity==null?null:longevity.opt("pairs"));
+                safePut(out,"eighthLordMethod",longevity==null?null:longevity.opt("eighthLordMethod"));
+                safePut(out,"researchCaution",longevity==null?null:longevity.opt("caution"));
             }
             return out;
         }
         if("avayu".equals(detail)) {
+            // B.V. Raman's Ashtakavarga Ayurdaya appendix is explicitly marked
+            // research-only / customerDisplayAllowed=false in its source module.
+            // Do not expose an uncertified lifespan estimate in this customer APK.
             JSONObject out=new JSONObject();
-            if(pvr!=null)safePut(out,"ashtakavargaAyurdaya",pvr.opt("ashtakavarga"));
+            try {
+                out.put("status",english?"Not enabled for customer-facing output":"வாடிக்கையாளர் அறிக்கையில் காட்ட அனுமதிக்கப்படவில்லை");
+                out.put("reason",english
+                        ?"The existing B.V. Raman module labels this calculation research-only and customerDisplayAllowed=false."
+                        :"ஏற்கனவே உள்ள B.V. Raman கணக்கீட்டு மூலத்தில் இது ஆய்வு பயன்பாடு மட்டுமே; வாடிக்கையாளர் அறிக்கைக்கான அனுமதி இல்லை என்று குறிக்கப்பட்டுள்ளது.");
+            } catch(JSONException ignored) {}
             return out;
         }
         if("jodhi".equals(detail)) {
             JSONObject out=new JSONObject();
             if(longevity!=null) {
-                safePut(out,"threePairedMethods",longevity.opt("pairedMethods"));
-                safePut(out,"specialIndicators",longevity.opt("specialIndicators"));
+                safePut(out,"threePairedMethods",longevity.opt("pairs"));
+                safePut(out,"eighthLordMethod",longevity.opt("eighthLordMethod"));
+                safePut(out,"selectionRule",longevity.opt("selectionRule"));
             }
             return out;
         }
         if("rudra".equals(detail)) {
             JSONObject out=new JSONObject();
             if(longevity!=null)safePut(out,"rudraTrisulaMaheshwara",longevity.opt("specialIndicators"));
-            JSONObject timing=pvr==null?null:pvr.optJSONObject("longevity");
-            if(timing!=null)safePut(out,"dasaTiming",timing.opt("dasaTiming"));
+            if(longevity!=null)safePut(out,"dasaTiming",longevity.opt("dasaTiming"));
             if(phase!=null)safePut(out,"niryaanaShoolaDasa",phase.opt("niryaanaShoola"));
             return out;
         }
         JSONObject out=new JSONObject();
         if(v5!=null)safePut(out,"sodhyaPinda",v5.opt("sodhyaPinda"));
-        if(pvr!=null)safePut(out,"eventTiming",pvr.opt("eventTiming"));
+        if(pvr!=null)safePut(out,"eventTiming",pvr.opt("sodhyaPindaEventTiming"));
         return out;
     }
 
