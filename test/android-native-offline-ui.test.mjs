@@ -414,6 +414,25 @@ test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and s
   assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
 });
 
+test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calculated Chakra views', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const advanced = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java');
+  const astro = await read('public/horoscope/offline/astro_advanced.browser.mjs');
+
+  assert.match(report, /new HoroscopeAdvancedReport\\(context, host\\)\\.render\\(result, style, english, pdfLayout\\)/);
+  assert.match(advanced, /Select|varias|D-9/);
+  assert.match(advanced, /new Spinner\\(context\\)/);
+  assert.match(advanced, /new HoroscopeChartView\\(context\\)/);
+  assert.match(advanced, /renderVarga\\(selectedHost/);
+  assert.match(advanced, /new KotaChakraView\\(context\\)/);
+  assert.match(advanced, /new SudarshanaChakraView\\(context\\)/);
+  assert.match(astro, /lagna:Number\\.isFinite\\(vargaLagnaLongitude\\)/);
+  assert.match(astro, /pushkaraNavamsa:safe\\(\\(\\)=>pushkaraNavamsa\\(chart,lang\\)\\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\\(false\\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\\(true\\)/);
+});
+
 test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
   const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
