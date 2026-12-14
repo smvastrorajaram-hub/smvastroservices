@@ -151,7 +151,13 @@ test('native HOROSCOPE exposes offline Marriage Matching and 43-area Advanced An
   const analysis = await read('public/horoscope/native-marriage-analysis.mjs');
   const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(engine, /export async function matching\(input\)/);
+  assert.match(engine, /export async function matchingBasic\(input\)/);
+  assert.match(engine, /buildBasicMarriagePorutham/);
+  assert.match(engine, /globalThis\.SMVNativeHoroscope = Object\.freeze\(\{[^}]*matchingBasic/);
   assert.match(engine, /export async function predictions\(input\)/);
+  assert.match(analysis, /export function buildBasicMarriagePorutham/);
+  assert.match(analysis, /function selectedMoonChart/);
+  assert.match(analysis, /selected Nakshatra Pada does not fall within the selected Rasi/);
   assert.match(engine, /buildMarriageMatching/);
   assert.match(analysis, /matching-timeline[.]mjs/);
   assert.match(analysis, /period as matchingDashaNarrative/);
@@ -162,6 +168,7 @@ test('native HOROSCOPE exposes offline Marriage Matching and 43-area Advanced An
   assert.match(analysis, /SMVDeep[.]engine[.]predictAll/);
   assert.match(analysis, /forecastHorizonYears|years:Number\(options[.]years\)\|\|15/);
   assert.match(bridge, /CompletableFuture<JSONObject> matching\(JSONObject input\)/);
+  assert.match(bridge, /CompletableFuture<JSONObject> matchingBasic\(JSONObject input\)/);
   assert.match(bridge, /CompletableFuture<JSONObject> predictions\(JSONObject input\)/);
   assert.match(bridge, /SMVNativeHoroscope[.]" \+ method/);
 });
