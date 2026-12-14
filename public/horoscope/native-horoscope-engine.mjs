@@ -5,6 +5,7 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
+import {buildMarriageMatching, buildAdvancedPredictions} from './native-marriage-analysis.mjs';
 
 // The Android JavaScriptSandbox isolate is a bare V8 context. The shared
 // Saturn timeline yields with setTimeout(0) between search steps; provide a
@@ -146,4 +147,45 @@ export async function gochara(input) {
   };
 }
 
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara});
+export async function matching(input) {
+  await initialize();
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !input.bride || !input.groom) {
+    throw new TypeError('Marriage Matching requires bride and groom birth inputs.');
+  }
+  async function calculatePerson(person) {
+    const normalized = {...person};
+    const utcContext = resolveBirthTime(normalized);
+    normalized.utcOffsetMinutes = utcContext.utcOffsetMinutes;
+    normalized.language = input.language === 'en' ? 'en' : 'ta';
+    const result = await calculateFullHoroscope({...normalized, matchingOnly: true});
+    if (!result || result.ok !== true || !result.chart || !result.advanced || !result.phase4) {
+      throw new Error('Marriage Matching did not receive a complete offline chart and Dasa evidence.');
+    }
+    applyNativeNodeRelationships(result.chart);
+    result.utcContext = utcContext;
+    return result;
+  }
+  const bride = await calculatePerson(input.bride);
+  const groom = await calculatePerson(input.groom);
+  return buildMarriageMatching(bride, groom, {
+    language: input.language === 'en' ? 'en' : 'ta',
+    referenceDate: String(input.referenceDate || ''),
+    referenceTimestamp: Number(input.referenceTimestamp) || Date.now()
+  });
+}
+
+export async function predictions(input) {
+  await initialize();
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !input.chart) {
+    throw new TypeError('Advanced prediction request must include a complete birth chart.');
+  }
+  return buildAdvancedPredictions(input.chart, {
+    language: input.language === 'en' ? 'en' : 'ta',
+    gender: input.gender || undefined,
+    areas: Array.isArray(input.areas) ? input.areas : undefined,
+    years: Number(input.years) || 15,
+    referenceTimestamp: Number(input.referenceTimestamp) || Date.now()
+  });
+}
+
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara, matching, predictions});
