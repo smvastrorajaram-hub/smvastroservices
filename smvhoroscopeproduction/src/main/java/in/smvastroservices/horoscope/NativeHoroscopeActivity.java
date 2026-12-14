@@ -560,7 +560,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView buildMarriageBirthScreen() {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
-        NativeUi.addCreamTitleBox(body,
+        NativeUi.addCreamTitleBox(body, this,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
         TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
