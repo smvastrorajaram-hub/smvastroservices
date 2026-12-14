@@ -1,6 +1,8 @@
 package in.smvastroservices.horoscope;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,13 +29,41 @@ import java.util.List;
 final class HoroscopeAdvancedReport {
     private final Context context;
     private final LinearLayout host;
+    private LinearLayout navigationHost;
+    private LinearLayout renderTarget;
+    private boolean captureSections;
+    private final List<ReportSection> capturedSections = new ArrayList<>();
+    private String activeCategoryKey = "";
+    private JSONObject currentAdvanced;
+    private JSONObject currentChart;
+    private JSONObject currentPhase4;
     private boolean en;
     private boolean pdfLayout;
     private HoroscopeChartView.Style chartStyle;
 
+    private static final class ReportSubSection {
+        final String title;
+        final LinearLayout content;
+        ReportSubSection(String title, LinearLayout content) {
+            this.title = title;
+            this.content = content;
+        }
+    }
+
+    private static final class ReportSection {
+        final String title;
+        final LinearLayout card;
+        List<ReportSubSection> subSections = new ArrayList<>();
+        ReportSection(String title, LinearLayout card) {
+            this.title = title;
+            this.card = card;
+        }
+    }
+
     HoroscopeAdvancedReport(Context context, LinearLayout host) {
         this.context = context;
         this.host = host;
+        this.renderTarget = host;
     }
 
     void render(JSONObject result, HoroscopeChartView.Style style, boolean english, boolean pdf) {
@@ -41,18 +71,231 @@ final class HoroscopeAdvancedReport {
         pdfLayout = pdf;
         chartStyle = style == null ? HoroscopeChartView.Style.SOUTH : style;
         if (result == null) return;
-        JSONObject advanced = result.optJSONObject("advanced");
-        JSONObject chart = result.optJSONObject("chart");
-        if (advanced == null || chart == null) {
+        currentAdvanced = result.optJSONObject("advanced");
+        currentChart = result.optJSONObject("chart");
+        currentPhase4 = result.optJSONObject("phase4");
+        if (currentAdvanced == null || currentChart == null) {
+            renderTarget = host;
             unavailable(title("மேம்பட்ட பகுப்பாய்வு", "Advanced Analysis"));
             return;
         }
 
+        if (pdfLayout) {
+            renderTarget = host;
+            captureSections = false;
+            renderAllSections();
+            return;
+        }
+
+        // Keep the Basic report already rendered by HoroscopeReport. Only the
+        // Advanced Analysis area below it is replaced during menu navigation.
+        navigationHost = new LinearLayout(context);
+        navigationHost.setOrientation(LinearLayout.VERTICAL);
+        host.addView(navigationHost, matchWrap());
+        showMainMenu();
+    }
+
+    private void renderAllSections() {
         heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
-        chartAnalysis(advanced, chart, result.optJSONObject("phase4"));
-        dasaAnalysis(result.optJSONObject("phase4"));
-        tajakaAnalysis(advanced);
-        transitAnalysis(advanced);
+        chartAnalysis(currentAdvanced, currentChart, currentPhase4);
+        dasaAnalysis(currentPhase4);
+        tajakaAnalysis(currentAdvanced);
+        transitAnalysis(currentAdvanced);
+    }
+
+    /** First navigation layer: the four main Advanced Analysis headings. */
+    private void showMainMenu() {
+        navigationHost.removeAllViews();
+        NativeUi.addCreamTitleBox(navigationHost, context,
+                "மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis");
+        addMenuItem(navigationHost,
+                title("I. ஜாதகப் பகுப்பாய்வு", "I. Chart Analysis"),
+                title("14 பிரிவுகள்", "14 sections"),
+                () -> showCategory("chart"));
+        addMenuItem(navigationHost,
+                title("II. தசா பகுப்பாய்வு", "II. Dasa Analysis"),
+                title("கிடைக்கும் தசா முறைகள்", "Available Dasa systems"),
+                () -> showCategory("dasa"));
+        addMenuItem(navigationHost,
+                title("III. தாஜகப் பகுப்பாய்வு", "III. Tajaka Analysis"),
+                title("வருடாந்திர ஜாதகம், யோகங்கள், சஹம்கள்", "Solar return, Yogas and Sahams"),
+                () -> showCategory("tajaka"));
+        addMenuItem(navigationHost,
+                title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"),
+                title("கோட்டா, சுதர்சன, சர்வதோபத்ர சக்கரங்கள்", "Kota, Sudarshana and Sarvatobhadra Chakras"),
+                () -> showCategory("transit"));
+    }
+
+    /** Second layer: render one main heading and expose only its section headings. */
+    private void showCategory(String key) {
+        activeCategoryKey = key;
+        navigationHost.removeAllViews();
+        capturedSections.clear();
+        LinearLayout bucket = new LinearLayout(context);
+        bucket.setOrientation(LinearLayout.VERTICAL);
+        renderTarget = bucket;
+        captureSections = true;
+        try {
+            if ("chart".equals(key)) chartAnalysis(currentAdvanced, currentChart, currentPhase4);
+            else if ("dasa".equals(key)) dasaAnalysis(currentPhase4);
+            else if ("tajaka".equals(key)) tajakaAnalysis(currentAdvanced);
+            else if ("transit".equals(key)) transitAnalysis(currentAdvanced);
+        } finally {
+            captureSections = false;
+            renderTarget = navigationHost;
+        }
+
+        NativeUi.addCreamTitleBox(navigationHost, context,
+                categoryTamil(key), categoryEnglish(key));
+        addBackButton(navigationHost, title("‹ முதன்மைப் பட்டியல்", "‹ Main headings"),
+                this::showMainMenu);
+        for (ReportSection section : capturedSections) {
+            section.subSections = extractSubSections(section.card);
+            addMenuItem(navigationHost, section.title,
+                    section.subSections.isEmpty()
+                            ? title("விவரங்களைத் திறக்கவும்", "Tap to view details")
+                            : title(section.subSections.size() + " துணைப் பிரிவுகள்", section.subSections.size() + " subheadings"),
+                    () -> showSection(section));
+        }
+        if (capturedSections.isEmpty()) {
+            unavailable(title("இந்தப் பிரிவிற்கான கணக்கீட்டுத் தரவு கிடைக்கவில்லை.",
+                    "No calculation sections are available for this heading."));
+        }
+    }
+
+    /** Third layer: list the subheadings inside a selected report heading. */
+    private void showSection(ReportSection section) {
+        if (section.subSections == null || section.subSections.isEmpty()) {
+            showSectionDetail(section);
+            return;
+        }
+        showSubSectionMenu(section);
+    }
+
+    private void showSubSectionMenu(ReportSection section) {
+        navigationHost.removeAllViews();
+        NativeUi.addCreamTitleBox(navigationHost, context, section.title,
+                title("துணைப் பிரிவுகள்", "Subheadings"));
+        addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
+                () -> showCategory(activeCategoryKey));
+        for (ReportSubSection sub : section.subSections) {
+            addMenuItem(navigationHost, sub.title,
+                    title("விவரங்களைத் திறக்கவும்", "Tap to view details"),
+                    () -> showSubSectionDetail(section, sub));
+        }
+    }
+
+    /** Detail page reached after tapping a subheading. */
+    private void showSubSectionDetail(ReportSection section, ReportSubSection sub) {
+        navigationHost.removeAllViews();
+        NativeUi.addCreamTitleBox(navigationHost, context, sub.title,
+                title("விரிவான கணக்கீடு", "Calculation details"));
+        addBackButton(navigationHost, title("‹ துணைப் பிரிவுகள்", "‹ Subheadings"),
+                () -> showSubSectionMenu(section));
+        if (sub.content.getParent() instanceof ViewGroup) {
+            ((ViewGroup) sub.content.getParent()).removeView(sub.content);
+        }
+        navigationHost.addView(sub.content, matchWrap());
+    }
+
+    private void showSectionDetail(ReportSection section) {
+        navigationHost.removeAllViews();
+        NativeUi.addCreamTitleBox(navigationHost, context, section.title,
+                title("விரிவான கணக்கீடு", "Calculation details"));
+        addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
+                () -> showCategory(activeCategoryKey));
+        if (section.card.getParent() instanceof ViewGroup) {
+            ((ViewGroup) section.card.getParent()).removeView(section.card);
+        }
+        navigationHost.addView(section.card, matchWrap());
+    }
+
+    private List<ReportSubSection> extractSubSections(LinearLayout card) {
+        List<ReportSubSection> result = new ArrayList<>();
+        int firstMarker = -1;
+        for (int i = 2; i < card.getChildCount(); i++) {
+            Object tag = card.getChildAt(i).getTag();
+            if ("SMV_ADV_SUBTITLE".equals(tag)) { firstMarker = i; break; }
+        }
+        if (firstMarker < 0) return result;
+
+        List<View> bodyViews = new ArrayList<>();
+        for (int i = 2; i < card.getChildCount(); i++) bodyViews.add(card.getChildAt(i));
+        for (int i = card.getChildCount() - 1; i >= 2; i--) card.removeViewAt(i);
+
+        String currentTitle = null;
+        LinearLayout currentContent = null;
+        LinearLayout intro = new LinearLayout(context);
+        intro.setOrientation(LinearLayout.VERTICAL);
+        for (View child : bodyViews) {
+            if ("SMV_ADV_SUBTITLE".equals(child.getTag())) {
+                if (currentContent != null && currentContent.getChildCount() > 0) {
+                    result.add(new ReportSubSection(currentTitle, currentContent));
+                }
+                TextView label = (TextView) child;
+                currentTitle = label.getText().toString();
+                currentContent = new LinearLayout(context);
+                currentContent.setOrientation(LinearLayout.VERTICAL);
+            } else if (currentContent == null) {
+                intro.addView(child);
+            } else {
+                currentContent.addView(child);
+            }
+        }
+        if (intro.getChildCount() > 0) {
+            result.add(0, new ReportSubSection(title("முன்னுரை", "Overview"), intro));
+        }
+        if (currentContent != null && currentContent.getChildCount() > 0) {
+            result.add(new ReportSubSection(currentTitle, currentContent));
+        }
+        return result;
+    }
+
+    private void addMenuItem(LinearLayout parent, String heading, String detail, Runnable action) {
+        LinearLayout item = new LinearLayout(context);
+        item.setOrientation(LinearLayout.VERTICAL);
+        NativeUi.styleActionBox(item);
+        TextView titleView = new TextView(context);
+        titleView.setText(heading);
+        titleView.setTextColor(Color.parseColor("#FFF1C9"));
+        titleView.setTextSize(15);
+        titleView.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
+        titleView.setGravity(Gravity.CENTER);
+        item.addView(titleView, matchWrap());
+        TextView detailView = new TextView(context);
+        detailView.setText(detail);
+        detailView.setTextColor(Color.parseColor("#FBE9C0"));
+        detailView.setTextSize(12);
+        detailView.setGravity(Gravity.CENTER);
+        item.addView(detailView, matchWrap());
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.bottomMargin = NativeUi.dpValue(context, 10);
+        parent.addView(item, lp);
+        item.setOnClickListener(v -> action.run());
+    }
+
+    private void addBackButton(LinearLayout parent, String label, Runnable action) {
+        android.widget.Button back = new android.widget.Button(context);
+        back.setText(label);
+        NativeUi.styleCompactButton(back);
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.bottomMargin = NativeUi.dpValue(context, 8);
+        parent.addView(back, lp);
+        back.setOnClickListener(v -> action.run());
+    }
+
+    private String categoryTamil(String key) {
+        if ("chart".equals(key)) return "I. ஜாதகப் பகுப்பாய்வு";
+        if ("dasa".equals(key)) return "II. தசா பகுப்பாய்வு";
+        if ("tajaka".equals(key)) return "III. தாஜகப் பகுப்பாய்வு";
+        return "IV. கோச்சாரப் பகுப்பாய்வு";
+    }
+
+    private String categoryEnglish(String key) {
+        if ("chart".equals(key)) return "I. Chart Analysis";
+        if ("dasa".equals(key)) return "II. Dasa Analysis";
+        if ("tajaka".equals(key)) return "III. Tajaka Analysis";
+        return "IV. Transit Analysis";
     }
 
     // ---------------------------------------------------------------------
@@ -139,8 +382,8 @@ final class HoroscopeAdvancedReport {
                         title("மனநிலை", "Mood")},
                 new String[]{"planet", "alertState", "moodState"});
         if (avasthaExtra != null && avasthaExtra.has("activity")) {
-            addKeyValue(card, title("செயல் நிலை", "Activity State"),
-                    String.valueOf(avasthaExtra.opt("activity")));
+            addSubTitle(card, title("கிரக செயல் நிலை", "Planetary Activity State"));
+            addActivityStateTable(card, avasthaExtra.optJSONArray("activity"));
         }
 
         // 7. Arudhas and Jaimini.
@@ -343,13 +586,17 @@ final class HoroscopeAdvancedReport {
         card = section(title("சுதர்சன சக்கரம்", "Sudarshana Chakra"));
         if (sudarshana != null) {
             SudarshanaChakraView view = new SudarshanaChakraView(context);
-            view.setData(sudarshana.optJSONArray("rings"));
-            card.addView(view, matchWrap());
             JSONArray rings = sudarshana.optJSONArray("rings");
+            view.setData(rings, en);
+            card.addView(view, matchWrap());
             for (int r = 0; rings != null && r < rings.length(); r++) {
                 JSONObject ring = rings.optJSONObject(r);
                 if (ring == null) continue;
-                addSubTitle(card, ring.optString("name"));
+                String ringTitle = r == 0
+                        ? title("வெளி வட்டம் — லக்னம்", "Outer Ring — Lagna")
+                        : r == 1 ? title("நடு வட்டம் — சந்திரன்", "Middle Ring — Chandra")
+                        : title("உள் வட்டம் — சூரியன்", "Inner Ring — Surya");
+                addSubTitle(card, ringTitle + " · " + ring.optString("center", ""));
                 addItemsTable(card, ring.optJSONArray("houses"),
                         new String[]{title("பாவம்", "House"), title("ராசி", "Rasi"),
                                 title("கிரகங்கள்", "Planets")},
@@ -358,7 +605,7 @@ final class HoroscopeAdvancedReport {
         }
 
         card = section(title("சர்வதோபத்ர சக்கரம்", "Sarvatobhadra Chakra"));
-        if (sbc != null) addSarvatobhadraGrid(card, sbc.optJSONArray("grid"));
+        if (sbc != null) addSarvatobhadraGrid(card, sbc);
     }
 
     // ---------------------------------------------------------------------
@@ -739,26 +986,133 @@ final class HoroscopeAdvancedReport {
         if (rows.size() > 1) addTable(card, rows);
     }
 
-    private void addSarvatobhadraGrid(LinearLayout card, JSONArray grid) {
-        if (grid == null || grid.length() == 0) return;
+    private void addSarvatobhadraGrid(LinearLayout card, JSONObject sbc) {
+        JSONArray grid = sbc == null ? null : sbc.optJSONArray("grid");
+        if (grid == null || grid.length() != 9) {
+            unavailableInside(card, title("சர்வதோபத்ர 9×9 கட்டத் தரவு கிடைக்கவில்லை.",
+                    "Sarvatobhadra 9×9 grid data is unavailable."));
+            return;
+        }
+
+        addKeyValue(card, title("ஜன்ம நட்சத்திரம்", "Janma Nakshatra"),
+                sbc.optString("centerNakshatra", "—"));
         TableLayout table = new TableLayout(context);
-        for (int r = 0; r < grid.length(); r++) {
+        table.setStretchAllColumns(false);
+        for (int r = 0; r < 9; r++) {
             JSONArray cells = grid.optJSONArray(r);
-            if (cells == null) continue;
+            if (cells == null || cells.length() != 9) continue;
             TableRow row = new TableRow(context);
-            for (int c = 0; c < cells.length(); c++) {
+            for (int c = 0; c < 9; c++) {
                 JSONObject cell = cells.optJSONObject(c);
-                String value = cell == null ? "" : cell.optString("label");
+                String value = cell == null ? "" : cell.optString("label", "");
                 JSONArray marks = cell == null ? null : cell.optJSONArray("planets");
-                if (marks != null && marks.length() > 0) value += "\n" + jsonStrings(marks);
-                TextView v = NativeUi.compactTableCell(context, value, false, pdfLayout ? 6.5f : 8f);
-                row.addView(v, new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                JSONArray vedha = cell == null ? null : cell.optJSONArray("vedha");
+                String planetMarks = shortPlanetNames(marks);
+                if (!planetMarks.isEmpty()) value += "\\n" + planetMarks;
+                if (vedha != null && vedha.length() > 0) value += "\\n•";
+                TextView v = new TextView(context);
+                v.setText(value);
+                v.setTextColor(Color.parseColor("#4A1620"));
+                v.setTextSize(pdfLayout ? 6.5f : 8f);
+                v.setGravity(Gravity.CENTER);
+                v.setIncludeFontPadding(false);
+                v.setMaxLines(3);
+                v.setPadding(NativeUi.dpValue(context, 1), NativeUi.dpValue(context, 2),
+                        NativeUi.dpValue(context, 1), NativeUi.dpValue(context, 2));
+                GradientDrawable background = new GradientDrawable();
+                background.setColor(sarvatobhadraCellColor(cell == null ? "" : cell.optString("type"),
+                        marks != null && marks.length() > 0));
+                background.setStroke(NativeUi.dpValue(context, 1), Color.parseColor("#D9B26A"));
+                v.setBackground(background);
+                row.addView(v, new TableRow.LayoutParams(
+                        NativeUi.dpValue(context, pdfLayout ? 30 : 36),
+                        NativeUi.dpValue(context, pdfLayout ? 34 : 42)));
             }
             table.addView(row);
         }
         HorizontalScrollView scroll = new HorizontalScrollView(context);
-        scroll.addView(table);
+        scroll.setHorizontalScrollBarEnabled(true);
+        scroll.setFillViewport(false);
+        scroll.addView(table, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(scroll, matchWrap());
+
+        addSubTitle(card, title("நட்சத்திரம் மற்றும் கிரக இருப்பிடங்கள்", "Nakshatra & Planet Positions"));
+        addItemsTable(card, sbc.optJSONArray("planetMarks"),
+                new String[]{title("கிரகம்", "Planet"), title("நட்சத்திரம்", "Nakshatra"),
+                        title("பாதம்", "Pada"), title("ராசி", "Rasi"),
+                        title("பாகை", "Degree"), title("வக்கிரம்", "Retrograde")},
+                new String[]{"planet", "nakshatra", "pada", "rasi", "degree", "retrograde"});
+        addSubTitle(card, title("திதி — கிழமை வகைகள்", "Tithi & Weekday Groups"));
+        addItemsTable(card, sbc.optJSONArray("tithiGroups"),
+                new String[]{title("வகை", "Group"), title("திதிகள்", "Tithis"),
+                        title("கிழமைகள்", "Weekdays")},
+                new String[]{"name", "tithis", "weekdays"});
+    }
+
+    private int sarvatobhadraCellColor(String type, boolean occupied) {
+        if (occupied) return Color.parseColor("#F6DDA2");
+        if ("nakshatra".equals(type)) return Color.parseColor("#FFF0CC");
+        if ("rasi".equals(type)) return Color.parseColor("#E8E3F3");
+        if ("tithi".equals(type)) return Color.parseColor("#F3DEDA");
+        if ("vowel".equals(type)) return Color.parseColor("#E6EFD9");
+        return Color.parseColor("#FFFDF7");
+    }
+
+    private String shortPlanetNames(JSONArray planets) {
+        List<String> names = new ArrayList<>();
+        for (int i = 0; planets != null && i < planets.length(); i++) {
+            String raw = planets.optString(i, "");
+            String shortName;
+            if (en) {
+                if ("Sun".equals(raw)) shortName = "Su";
+                else if ("Moon".equals(raw)) shortName = "Mo";
+                else if ("Mars".equals(raw)) shortName = "Ma";
+                else if ("Mercury".equals(raw)) shortName = "Me";
+                else if ("Jupiter".equals(raw)) shortName = "Ju";
+                else if ("Venus".equals(raw)) shortName = "Ve";
+                else if ("Saturn".equals(raw)) shortName = "Sa";
+                else if ("Rahu".equals(raw)) shortName = "Ra";
+                else if ("Ketu".equals(raw)) shortName = "Ke";
+                else shortName = raw;
+            } else {
+                if ("சூரியன்".equals(raw)) shortName = "சூ";
+                else if ("சந்திரன்".equals(raw)) shortName = "சந்";
+                else if ("செவ்வாய்".equals(raw)) shortName = "செ";
+                else if ("புதன்".equals(raw)) shortName = "பு";
+                else if ("குரு".equals(raw)) shortName = "கு";
+                else if ("சுக்கிரன்".equals(raw)) shortName = "சுக்";
+                else if ("சனி".equals(raw)) shortName = "ச";
+                else if ("ராகு".equals(raw)) shortName = "ரா";
+                else if ("கேது".equals(raw)) shortName = "கே";
+                else shortName = raw;
+            }
+            names.add(shortName);
+        }
+        return join(names);
+    }
+
+    private void addActivityStateTable(LinearLayout card, JSONArray activity) {
+        if (activity == null || activity.length() == 0) {
+            unavailableInside(card, title("கிரக செயல் நிலைத் தரவு இல்லை.",
+                    "Planetary activity-state data is unavailable."));
+            return;
+        }
+        addItemsTable(card, activity,
+                new String[]{title("கிரகம்", "Planet"), title("பாவம்", "House"),
+                        title("குறியீடு", "Index"), title("நிலை", "State"),
+                        title("வலிமை", "Strength"), title("மட்டம்", "Level")},
+                new String[]{"planet", "house", "index", "state", "activityStrength", "resultLevel"});
+        addSubTitle(card, title("செயல்நிலை கணக்கீட்டு சூத்திரம்", "Activity Calculation Formula"));
+        addItemsTable(card, activity,
+                new String[]{title("கிரகம்", "Planet"), title("கணக்கீடு", "Formula"),
+                        title("ஒலி எண்", "Sound No."), title("தொடக்க எழுத்து", "Initial")},
+                new String[]{"planet", "formula", "sound", "initial"});
+        addSubTitle(card, title("விளக்கம் மற்றும் பலன்", "Meaning & Prediction"));
+        addItemsTable(card, activity,
+                new String[]{title("கிரகம்", "Planet"), title("விளக்கம்", "Meaning"),
+                        title("பலன்", "Prediction")},
+                new String[]{"planet", "meaning", "prediction"});
     }
 
     private void addItemsTable(LinearLayout card, JSONArray items, String[] headers, String[] fields) {
@@ -817,7 +1171,9 @@ final class HoroscopeAdvancedReport {
     // ---------------------------------------------------------------------
 
     private LinearLayout section(String name) {
-        return NativeUi.addSectionCard(host, context, name);
+        LinearLayout card = NativeUi.addSectionCard(renderTarget, context, name);
+        if (captureSections) capturedSections.add(new ReportSection(name, card));
+        return card;
     }
 
     private void heading(String value) {
@@ -828,13 +1184,14 @@ final class HoroscopeAdvancedReport {
         view.setTextColor(NativeUi.INK);
         view.setGravity(Gravity.CENTER_VERTICAL);
         view.setPadding(0, NativeUi.dpValue(context, 16), 0, NativeUi.dpValue(context, 7));
-        host.addView(view, matchWrap());
+        renderTarget.addView(view, matchWrap());
     }
 
     private void addSubTitle(LinearLayout parent, String value) {
         TextView view = new TextView(context);
         view.setText(value);
         NativeUi.styleLabel(view);
+        view.setTag("SMV_ADV_SUBTITLE");
         view.setGravity(Gravity.CENTER_HORIZONTAL);
         view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 5));
         parent.addView(view, matchWrap());
@@ -853,7 +1210,7 @@ final class HoroscopeAdvancedReport {
         TextView view = new TextView(context);
         view.setText(message);
         NativeUi.styleStatus(view);
-        host.addView(view, matchWrap());
+        renderTarget.addView(view, matchWrap());
     }
 
     private void unavailableInside(LinearLayout parent, String message) {
