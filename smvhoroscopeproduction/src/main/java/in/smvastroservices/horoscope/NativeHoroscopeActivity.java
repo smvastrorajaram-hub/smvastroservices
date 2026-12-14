@@ -17,12 +17,9 @@ import android.text.TextWatcher;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.TableLayout;
-import android.widget.TableRow;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
 import android.widget.TextView;
@@ -58,7 +55,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.TreeSet;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -124,31 +120,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private int selectedHoroscopeTier;
     private boolean advancedMarriageMode;
     private boolean predictionMarriageMode;
-
-    private static final class MarriageBirthPerson {
-        EditText nativeName;
-        EditText birthDate;
-        EditText birthTime;
-        EditText birthPlace;
-        TextView placeStatus;
-        LinearLayout placeResults;
-        JSONObject selectedPlace;
-    }
-
-    private MarriageBirthPerson marriageBrideBirth;
-    private MarriageBirthPerson marriageGroomBirth;
-    private Button marriageCalculateButton;
-    private TextView marriageStatus;
-    private LinearLayout marriageResultHost;
-
-    private Spinner marriageBrideRasi;
-    private Spinner marriageBrideNakshatra;
-    private Spinner marriageGroomRasi;
-    private Spinner marriageGroomNakshatra;
-    private Button marriageRasiCalculateButton;
-    private TextView marriageRasiStatus;
-    private LinearLayout marriageRasiResultHost;
-
     private static final int SCREEN_HOME = 0;
     private static final int SCREEN_HOROSCOPE = 1;
     private static final int SCREEN_MARRIAGE_METHODS = 2;
@@ -253,7 +224,6 @@ public final class NativeHoroscopeActivity extends Activity {
                     runtime = value;
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
-                    if (marriageCalculateButton != null) marriageCalculateButton.setEnabled(true);
                     updateUtcTimeDisplay();
                 }));
     }
@@ -476,14 +446,8 @@ public final class NativeHoroscopeActivity extends Activity {
         addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
                 () -> openMarriageAdvancedBirthInput(false));
 
-        NativeUi.addGap(home, this, 5);
-        TextView marriagePredictionsSubheading = text(
-                "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions", 16, true);
-        NativeUi.styleLabel(marriagePredictionsSubheading);
-        marriagePredictionsSubheading.setGravity(android.view.Gravity.CENTER);
-        marriagePredictionsSubheading.setTextSize(17);
-        marriagePredictionsSubheading.setPadding(0, dp(8), 0, dp(8));
-        home.addView(marriagePredictionsSubheading, params());
+        NativeUi.addGap(home, this, 8);
+        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions");
         addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
                 () -> openMarriageAdvancedBirthInput(true));
         return scroll;
@@ -565,30 +529,12 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addCreamTitleBox(body, this,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
-        TextView note = text("ராசியைத் தேர்வு செய்தால் அதற்குரிய நட்சத்திரங்கள் மட்டும் காட்டப்படும்.\\n"
+        TextView note = text("ராசியைத் தேர்வு செய்தால் அதற்குரிய நட்சத்திரங்கள் மட்டும் காட்டப்படும்.\n"
                 + "Select a Rasi to see its matching Nakshatras.", 13, false);
         NativeUi.styleStatus(note);
         body.addView(note, params());
-
-        marriageBrideRasi = null;
-        marriageBrideNakshatra = null;
-        marriageGroomRasi = null;
-        marriageGroomNakshatra = null;
         addRasiNakshatraPerson(body, "பெண் / Bride");
         addRasiNakshatraPerson(body, "ஆண் / Groom");
-
-        marriageRasiCalculateButton = new Button(this);
-        marriageRasiCalculateButton.setText("திருமணப் பொருத்தம் கணக்கிடு  •  Calculate");
-        NativeUi.styleButton(marriageRasiCalculateButton);
-        body.addView(marriageRasiCalculateButton, params());
-        marriageRasiCalculateButton.setOnClickListener(view -> calculateManualMarriage());
-
-        marriageRasiStatus = text("இருவரின் ராசி மற்றும் நட்சத்திரத்தைத் தேர்வு செய்யவும்.\\nSelect both Rasi and Nakshatra.", 13, false);
-        NativeUi.styleStatus(marriageRasiStatus);
-        body.addView(marriageRasiStatus, params());
-        marriageRasiResultHost = new LinearLayout(this);
-        marriageRasiResultHost.setOrientation(LinearLayout.VERTICAL);
-        body.addView(marriageRasiResultHost, params());
         return scroll;
     }
 
@@ -621,37 +567,7 @@ public final class NativeHoroscopeActivity extends Activity {
             }
             @Override public void onNothingSelected(AdapterView<?> adapter) {}
         });
-        if (headingText.contains("Bride") || headingText.contains("பெண்")) {
-            marriageBrideRasi = rasi;
-            marriageBrideNakshatra = nakshatra;
-        } else {
-            marriageGroomRasi = rasi;
-            marriageGroomNakshatra = nakshatra;
-        }
         NativeUi.addGap(parent, this, 10);
-    }
-
-    private void calculateManualMarriage() {
-        if (marriageBrideRasi == null || marriageBrideNakshatra == null
-                || marriageGroomRasi == null || marriageGroomNakshatra == null
-                || marriageBrideRasi.getSelectedItem() == null || marriageBrideNakshatra.getSelectedItem() == null
-                || marriageGroomRasi.getSelectedItem() == null || marriageGroomNakshatra.getSelectedItem() == null) {
-            if (marriageRasiStatus != null) marriageRasiStatus.setText(
-                    "பெண், ஆண் இருவருக்கும் ராசி மற்றும் நட்சத்திரத்தைத் தேர்வு செய்யவும்.\\nChoose both values for Bride and Groom.");
-            return;
-        }
-        try {
-            int brideRasi = marriageBrideRasi.getSelectedItemPosition();
-            int groomRasi = marriageGroomRasi.getSelectedItemPosition();
-            int brideStar = NativeMarriageCompatibility.starIndex(String.valueOf(marriageBrideNakshatra.getSelectedItem()));
-            int groomStar = NativeMarriageCompatibility.starIndex(String.valueOf(marriageGroomNakshatra.getSelectedItem()));
-            NativeMarriageCompatibility.Report result = NativeMarriageCompatibility.fromRasiNakshatra(
-                    brideRasi, brideStar, groomRasi, groomStar);
-            marriageRasiStatus.setText("பொருத்தம் கணக்கீடு முடிந்தது.\\nPorutham calculation complete.");
-            showMarriageCompatibilityResult(result, marriageRasiResultHost, false);
-        } catch (Exception error) {
-            marriageRasiStatus.setText("கணக்கீடு செய்ய முடியவில்லை: " + rootMessage(error));
-        }
     }
 
     private void addSpinnerLabel(LinearLayout parent, String value) {
@@ -673,234 +589,28 @@ public final class NativeHoroscopeActivity extends Activity {
         String marriageEnglishTitle = predictionMarriageMode ? "Marriage Compatibility Predictions"
                 : advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility";
         NativeUi.addCreamTitleBox(body, this, marriageTamilTitle, marriageEnglishTitle);
-        TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\\n"
+        TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
                 + "Enter birth details separately for both people.", 13, false);
         NativeUi.styleStatus(note);
         body.addView(note, params());
-
-        marriageBrideBirth = addMarriageBirthPerson(body, "பெண் விவரங்கள் / Bride Details");
-        marriageGroomBirth = addMarriageBirthPerson(body, "ஆண் விவரங்கள் / Groom Details");
-
-        marriageCalculateButton = new Button(this);
-        marriageCalculateButton.setText("திருமணப் பொருத்தம் கணக்கிடு  •  Calculate");
-        NativeUi.styleButton(marriageCalculateButton);
-        marriageCalculateButton.setEnabled(runtime != null);
-        body.addView(marriageCalculateButton, params());
-        marriageCalculateButton.setOnClickListener(view -> calculateMarriageBirthDetails());
-
-        marriageStatus = text("இருவரின் பிறந்த இடங்களையும் தேர்வு செய்து கணக்கிடவும்.\\nSelect both birthplaces, then calculate.", 13, false);
-        NativeUi.styleStatus(marriageStatus);
-        body.addView(marriageStatus, params());
-        marriageResultHost = new LinearLayout(this);
-        marriageResultHost.setOrientation(LinearLayout.VERTICAL);
-        body.addView(marriageResultHost, params());
+        addMarriageBirthPerson(body, "பெண் விவரங்கள் / Bride Details");
+        addMarriageBirthPerson(body, "ஆண் விவரங்கள் / Groom Details");
         return scroll;
     }
 
-    private MarriageBirthPerson addMarriageBirthPerson(LinearLayout parent, String title) {
+    private void addMarriageBirthPerson(LinearLayout parent, String title) {
         TextView heading = text(title, 16, true);
         NativeUi.styleLabel(heading);
         parent.addView(heading);
-        MarriageBirthPerson person = new MarriageBirthPerson();
-        person.nativeName = fieldFor(parent, "ஜாதகப் பெயர் / Native Name", "");
-        person.birthDate = fieldFor(parent, "பிறந்த தேதி / Birth Date (DD/MM/YYYY)", "");
-        person.birthDate.setHint("DD/MM/YYYY or DD/MM/YYY");
-        NativeInputParser.attachDateMask(person.birthDate);
-        person.birthTime = fieldFor(parent, "பிறந்த நேரம் / Birth Time", "");
-        person.birthTime.setHint("HH:MM:SS");
-        NativeInputParser.attachTimeMask(person.birthTime);
-        person.birthPlace = fieldFor(parent, "பிறந்த இடம் / Birth Place", "");
-        person.birthPlace.setHint("City, Town or Village");
-
-        Button search = new Button(this);
-        search.setText("இடத்தைத் தேடு  •  Search Place");
-        NativeUi.styleCompactButton(search);
-        parent.addView(search, params());
-        person.placeStatus = text("பிறந்த இடத்தைத் தேர்வு செய்யவில்லை. / No birthplace selected.", 12, false);
-        NativeUi.styleStatus(person.placeStatus);
-        parent.addView(person.placeStatus, params());
-        person.placeResults = new LinearLayout(this);
-        person.placeResults.setOrientation(LinearLayout.VERTICAL);
-        parent.addView(person.placeResults, params());
-        search.setOnClickListener(view -> searchMarriageBirthPlace(person));
-        person.birthPlace.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable value) {
-                person.selectedPlace = null;
-                person.placeStatus.setText("இடத்தை மீண்டும் தேர்வு செய்யவும். / Search and select the place again.");
-                person.placeResults.removeAllViews();
-            }
-        });
+        EditText personName = fieldFor(parent, "ஜாதகப் பெயர் / Native Name", "");
+        EditText birthDate = fieldFor(parent, "பிறந்த தேதி / Birth Date (DD/MM/YYYY)", "");
+        birthDate.setHint("DD/MM/YYYY or DD/MM/YYY");
+        NativeInputParser.attachDateMask(birthDate);
+        EditText birthTime = fieldFor(parent, "பிறந்த நேரம் / Birth Time", "");
+        birthTime.setHint("HH:MM:SS");
+        NativeInputParser.attachTimeMask(birthTime);
+        fieldFor(parent, "பிறந்த இடம் / Birth Place", "").setHint("City, Town or Village");
         NativeUi.addGap(parent, this, 10);
-        return person;
-    }
-
-    private void searchMarriageBirthPlace(MarriageBirthPerson person) {
-        String query = person.birthPlace.getText().toString().trim();
-        if (query.length() < 2) {
-            person.placeStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும். / Enter at least two characters.");
-            return;
-        }
-        person.placeResults.removeAllViews();
-        person.placeStatus.setText("இடங்கள் தேடப்படுகின்றன… / Searching places…");
-        locationWorker.execute(() -> {
-            try {
-                List<JSONObject> matches = NativeOfflinePlaceSearch.search(
-                        getApplicationContext(), query, 12);
-                runOnUiThread(() -> {
-                    person.placeResults.removeAllViews();
-                    if (matches.isEmpty()) {
-                        person.placeStatus.setText("இடம் கிடைக்கவில்லை. பெயரை மாற்றி முயற்சிக்கவும். / No place found; try another spelling.");
-                        return;
-                    }
-                    person.placeStatus.setText("கீழே உள்ள சரியான இடத்தைத் தேர்வு செய்யவும். / Select the correct place below.");
-                    for (JSONObject item : matches) {
-                        String country = item.optString("countryCode");
-                        String label = item.optString("place")
-                                + (country.isEmpty() ? "" : " · " + country)
-                                + " · " + item.optString("timezone");
-                        Button option = new Button(NativeHoroscopeActivity.this);
-                        option.setText(label);
-                        NativeUi.styleCompactButton(option);
-                        LinearLayout.LayoutParams optionParams = params();
-                        optionParams.bottomMargin = dp(5);
-                        person.placeResults.addView(option, optionParams);
-                        option.setOnClickListener(selectedView -> {
-                            // Set text first: the watcher invalidates an old selection.
-                            person.birthPlace.setText(item.optString("place"));
-                            person.selectedPlace = item;
-                            person.placeStatus.setText("✓ " + item.optString("place")
-                                    + " · " + item.optString("timezone"));
-                            person.placeResults.removeAllViews();
-                        });
-                    }
-                });
-            } catch (Exception error) {
-                runOnUiThread(() -> person.placeStatus.setText(
-                        "இடத் தேடல் தோல்வியடைந்தது: " + rootMessage(error)));
-            }
-        });
-    }
-
-    private void calculateMarriageBirthDetails() {
-        if (runtime == null) {
-            marriageStatus.setText("கணக்கீட்டு இயந்திரம் இன்னும் தயாராகவில்லை. / Calculation engine is not ready.");
-            return;
-        }
-        try {
-            JSONObject brideInput = marriageBirthInput(marriageBrideBirth, "F");
-            JSONObject groomInput = marriageBirthInput(marriageGroomBirth, "M");
-            marriageCalculateButton.setEnabled(false);
-            marriageResultHost.removeAllViews();
-            marriageStatus.setText("இருவரின் ஜாதகங்களும் கணக்கிடப்படுகின்றன…\\nCalculating both birth charts…");
-            CompletableFuture<JSONObject> brideTask = runtime.calculate(brideInput);
-            CompletableFuture<JSONObject> groomTask = runtime.calculate(groomInput);
-            CompletableFuture.allOf(brideTask, groomTask).whenComplete((ignored, error) ->
-                    runOnUiThread(() -> {
-                        marriageCalculateButton.setEnabled(true);
-                        if (error != null) {
-                            marriageStatus.setText("திருமணப் பொருத்தக் கணக்கீடு தோல்வியடைந்தது. / Matching calculation failed.");
-                            showMarriageError(marriageResultHost, rootMessage(error));
-                            return;
-                        }
-                        try {
-                            NativeMarriageCompatibility.Report result = NativeMarriageCompatibility.fromHoroscopeResults(
-                                    brideTask.join(), groomTask.join());
-                            marriageStatus.setText("திருமணப் பொருத்தம் கணக்கீடு முடிந்தது. / Marriage calculation complete.");
-                            showMarriageCompatibilityResult(result, marriageResultHost,
-                                    advancedMarriageMode || predictionMarriageMode);
-                        } catch (Exception failure) {
-                            marriageStatus.setText("பொருத்தம் கணக்கிடப்படவில்லை. / Matching was not calculated.");
-                            showMarriageError(marriageResultHost, rootMessage(failure));
-                        }
-                    }));
-        } catch (Exception error) {
-            marriageCalculateButton.setEnabled(true);
-            marriageStatus.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும். / Check both birth details.");
-            showMarriageError(marriageResultHost, rootMessage(error));
-        }
-    }
-
-    private JSONObject marriageBirthInput(MarriageBirthPerson person, String gender) throws Exception {
-        if (person == null || person.selectedPlace == null) {
-            throw new IllegalArgumentException("Bride and Groom: search and select each birthplace.");
-        }
-        JSONObject place = person.selectedPlace;
-        JSONObject input = NativeInputParser.createInput(
-                person.birthDate.getText().toString(),
-                person.birthTime.getText().toString(),
-                String.valueOf(place.optDouble("latitude")),
-                String.valueOf(place.optDouble("longitude")),
-                place.optString("timezone"),
-                calculationDataLanguage(),
-                person.nativeName.getText().toString());
-        input.put("gender", gender);
-        Date now = new Date();
-        input.put("dailyDate", new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now));
-        input.put("dailyTime", new SimpleDateFormat("HH:mm:ss", Locale.US).format(now));
-        return input;
-    }
-
-    private void showMarriageCompatibilityResult(NativeMarriageCompatibility.Report result,
-                                                   LinearLayout host, boolean advancedNotice) {
-        host.removeAllViews();
-        LinearLayout card = NativeUi.addSectionCard(host, this,
-                "திருமணப் பொருத்தக் கணக்கீடு / Marriage Compatibility Calculation");
-        TextView names = text(
-                "பெண்: " + result.brideRasi(false) + " · " + result.brideStar(false)
-                        + "\\nஆண்: " + result.groomRasi(false) + " · " + result.groomStar(false)
-                        + "\\n\\nபத்து பொருத்தங்கள்: " + result.score + " / 10",
-                14, true);
-        NativeUi.styleOutput(names);
-        card.addView(names, params());
-
-        TableLayout table = new TableLayout(this);
-        TableRow header = new TableRow(this);
-        header.addView(NativeUi.tableCell(this, "பொருத்தம் / Porutham", true));
-        header.addView(NativeUi.tableCell(this, "முடிவு / Result", true));
-        header.addView(NativeUi.tableCell(this, "ஆதாரம் / Evidence", true));
-        table.addView(header);
-        for (NativeMarriageCompatibility.PoruthamRow item : result.rows) {
-            TableRow row = new TableRow(this);
-            row.addView(NativeUi.tableCell(this, item.label(false) + " / " + item.label(true), false));
-            row.addView(NativeUi.tableCell(this,
-                    item.matches ? "✓ பொருந்துகிறது / Match" : "✕ பொருந்தவில்லை / No match", false));
-            row.addView(NativeUi.tableCell(this, item.evidence.isEmpty() ? "—" : item.evidence, false));
-            table.addView(row);
-        }
-        HorizontalScrollView tableScroll = new HorizontalScrollView(this);
-        tableScroll.setHorizontalScrollBarEnabled(true);
-        tableScroll.addView(table);
-        card.addView(tableScroll, params());
-
-        TextView nadi = text((result.nadiMatches
-                ? "நாடி: பொருந்துகிறது / Nadi: Match"
-                : "நாடி: பொருந்தவில்லை / Nadi: No match")
-                + " · " + result.nadiEvidence, 14, true);
-        NativeUi.styleStatus(nadi);
-        card.addView(nadi, params());
-        if (result.criticalNotes.length > 0) {
-            TextView notes = text("கவனிக்க வேண்டியவை / Points requiring review:\\n"
-                    + android.text.TextUtils.join(", ", Arrays.asList(result.criticalNotes)), 13, false);
-            NativeUi.styleStatus(notes);
-            card.addView(notes, params());
-        }
-        if (advancedNotice) {
-            TextView limitation = text(
-                    "குறிப்பு: இப்போது Native கணக்கீட்டில் 10 நட்சத்திரப் பொருத்தங்கள் மற்றும் நாடி மட்டும் இணைக்கப்பட்டுள்ளன. முழு Advanced Marriage Compatibility / 43-பிரிவு Predictions கணக்கீடு தனியாக இன்னும் இணைக்கப்படவில்லை.\\n"
-                            + "Note: The native calculation currently provides the ten Nakshatra Porutham checks and Nadi. The full Advanced Marriage Compatibility and 43-domain prediction calculations are not yet connected.",
-                    12, false);
-            NativeUi.styleStatus(limitation);
-            card.addView(limitation, params());
-        }
-    }
-
-    private void showMarriageError(LinearLayout host, String message) {
-        host.removeAllViews();
-        TextView error = text(message == null ? "Calculation failed." : message, 13, false);
-        NativeUi.styleStatus(error);
-        host.addView(error, params());
     }
 
     private EditText fieldFor(LinearLayout parent, String label, String initial) {
