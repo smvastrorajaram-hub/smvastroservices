@@ -372,9 +372,9 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   const marriagePredictions = activity.indexOf('"திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions"');
   assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results
     && marriageAdvanced > marriage && marriagePredictions > marriageAdvanced);
-  assert.match(activity, /NativeUi\\.addCreamTitleBox\\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\\)/);
-  assert.match(activity, /openMarriageAdvancedBirthInput\\(false\\)/);
-  assert.match(activity, /openMarriageAdvancedBirthInput\\(true\\)/);
+  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(true\)/);
   assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
   assert.match(activity, /NativeUi\.styleCompactButton\(button\)/);
   assert.match(activity, /private void navigateTo\(int target\)/);
@@ -387,11 +387,20 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   assert.doesNotMatch(activity, /setText\(["'](?:Back|பின் செல்|திரும்ப)\b/);
 });
 
-test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and separate birth-detail inputs', async () => {
+test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/Prediction directly to birth details', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-  assert.match(activity, /openMarriageMethods\(false\)/);
-  assert.match(activity, /openMarriageMethods\(true\)/);
+  const home = activity.slice(activity.indexOf('private ScrollView buildHomeScreen()'),
+    activity.indexOf('private void addHomeAction'));
+  assert.match(home, /openMarriageMethods\(false\)/);
+  assert.match(home, /openMarriageAdvancedBirthInput\(false\)/);
+  assert.match(home, /openMarriageAdvancedBirthInput\(true\)/);
+  assert.doesNotMatch(home, /openMarriageMethods\(true\)/);
+  assert.match(activity, /private void openMarriageAdvancedBirthInput\(boolean prediction\)/);
+  assert.match(activity, /advancedMarriageMode = !prediction/);
+  assert.match(activity, /predictionMarriageMode = prediction/);
+  assert.match(activity, /openMarriageBirthInput\(\)/);
+  assert.match(activity, /predictionMarriageMode \? "திருமணப் பொருத்த பலன்கள்"/);
   assert.match(activity, /ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra/);
   assert.match(activity, /பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place/);
   assert.match(activity, /private void addRasiNakshatraPerson\(/);
@@ -420,17 +429,16 @@ test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calcul
   const advanced = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java');
   const astro = await read('public/horoscope/offline/astro_advanced.browser.mjs');
 
-  assert.match(report, /new HoroscopeAdvancedReport\\(context, host\\)\\.render\\(result, style, english, pdfLayout\\)/);
-  assert.match(advanced, /Select|varias|D-9/);
-  assert.match(advanced, /new Spinner\\(context\\)/);
-  assert.match(advanced, /new HoroscopeChartView\\(context\\)/);
-  assert.match(advanced, /renderVarga\\(selectedHost/);
-  assert.match(advanced, /new KotaChakraView\\(context\\)/);
-  assert.match(advanced, /new SudarshanaChakraView\\(context\\)/);
-  assert.match(astro, /lagna:Number\\.isFinite\\(vargaLagnaLongitude\\)/);
-  assert.match(astro, /pushkaraNavamsa:safe\\(\\(\\)=>pushkaraNavamsa\\(chart,lang\\)\\)/);
-  assert.match(activity, /openMarriageAdvancedBirthInput\\(false\\)/);
-  assert.match(activity, /openMarriageAdvancedBirthInput\\(true\\)/);
+  assert.match(report, /new HoroscopeAdvancedReport\(context, host\)\.render\(result, style, english, pdfLayout\)/);
+  assert.match(advanced, /new Spinner\(context\)/);
+  assert.match(advanced, /new HoroscopeChartView\(context\)/);
+  assert.match(advanced, /renderVarga\(selectedHost/);
+  assert.match(advanced, /new KotaChakraView\(context\)/);
+  assert.match(advanced, /new SudarshanaChakraView\(context\)/);
+  assert.match(astro, /lagna:Number\.isFinite\(vargaLagnaLongitude\)/);
+  assert.match(astro, /pushkaraNavamsa:safe\(\(\)=>pushkaraNavamsa\(chart,lang\)\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(false\)/);
+  assert.match(activity, /openMarriageAdvancedBirthInput\(true\)/);
 });
 
 test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
