@@ -124,3 +124,12 @@ test("Astrologer Details & Availability includes all public reviews and one-line
   assert.match(astrologer, /Started Session Count: " \+ started \+ "    Active Session Count: "/);
   assert.match(astrologer, /Private Chat Price: " \+ privatePrice/);
 });
+
+test("Public Astrologer directory falls back to a targeted review aggregation beyond the newest 1000 reviews", () => {
+  assert.match(server, /async function loadAstrologerReviewSummary\(astrologerId\)/);
+  assert.match(server, /where\("astrologerId","==",id\)\.limit\(500\)/);
+  assert.match(server, /if \(!summary\) summary = await loadAstrologerReviewSummary\(d\.id\)/);
+  assert.match(publicRoute, /async function loadAstrologerReviewSummary\(astrologerId\)/);
+  assert.match(publicRoute, /filters: \[\{ field: 'astrologerId', op: '==', value: id \}\]/);
+  assert.match(publicRoute, /if \(!summary\) summary = await loadAstrologerReviewSummary\(row\.id\)/);
+});
