@@ -1,6 +1,7 @@
 // Browser port of the exact V10.7 source logic.
 
 import {phase4Dasa} from './dasa_engine.browser.mjs';
+import {nodeNaturalRelationships} from './node-rasi-dignity.mjs';
 import {
  BV_RAMAN_AYURDAYA_PLANETS,
  bvRamanAshtakavargaShodhana,
@@ -984,31 +985,44 @@ const NAT_REL={
  'புதன்':{'சூரியன்':'friend','சுக்கிரன்':'friend','செவ்வாய்':'neutral','குரு':'neutral','சனி':'neutral','சந்திரன்':'enemy'},
  'குரு':{'சூரியன்':'friend','சந்திரன்':'friend','செவ்வாய்':'friend','சனி':'neutral','புதன்':'enemy','சுக்கிரன்':'enemy'},
  'சுக்கிரன்':{'புதன்':'friend','சனி':'friend','செவ்வாய்':'neutral','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy'},
- 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy'}
+ 'சனி':{'புதன்':'friend','சுக்கிரன்':'friend','குரு':'neutral','சூரியன்':'enemy','சந்திரன்':'enemy','செவ்வாய்':'enemy'},
+ 'ராகு':nodeNaturalRelationships('ராகு'),
+ 'கேது':nodeNaturalRelationships('கேது')
 };
 const REL_EN={friend:'Friend',neutral:'Neutral',enemy:'Enemy',adhimitra:'Adhimitra',mitra:'Mitra',sama:'Sama',satru:'Satru',adhisatru:'Adhisatru'};
 const REL_TA={friend:'நட்பு',neutral:'சமம்',enemy:'பகை',adhimitra:'அதிமித்திரம்',mitra:'மித்திரம்',sama:'சமம்',satru:'சத்ரு',adhisatru:'அதிசத்ரு'};
 function planetRelations(chart,lang='ta'){
- const ta=lang!=='en', pm=planetMap(chart), rows=[];
- const names=P7.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
+ const pm=planetMap(chart), rows=[];
+ // Nine grahas, in the canonical SMV report order.
+ const names=ALL.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
  const tempFriends=[2,3,4,10,11,12];
  for(const a of names){
    const sa=rasi(pm[a].longitude);
    for(const b of names){ if(a===b) continue;
-     const sb=rasi(pm[b].longitude); const house=norm(sb-sa+1);
+     const sb=rasi(pm[b].longitude);
+     const house=norm(sb-sa+1);
      const temp=tempFriends.includes(house)?'friend':'enemy';
-     const natural=NAT_REL[a]?.[b]||'neutral';
-     let compound;
+     // The seven classical rows follow BPHS Ch.3 v.55. Rahu/Ketu rows use
+     // only the directional node list in Santhanam's commentary. Reverse
+     // classical-to-node entries and node-to-node natural entries are not
+     // specified there, so keep them null instead of inventing neutrality.
+     const natural=NAT_REL[a]?.[b] ?? null;
+     let compound=null;
      if(natural==='friend'&&temp==='friend')compound='adhimitra';
      else if(natural==='friend'&&temp==='enemy')compound='sama';
      else if(natural==='neutral'&&temp==='friend')compound='mitra';
      else if(natural==='neutral'&&temp==='enemy')compound='satru';
      else if(natural==='enemy'&&temp==='friend')compound='sama';
-     else compound='adhisatru';
+     else if(natural==='enemy'&&temp==='enemy')compound='adhisatru';
      rows.push({from:a,to:b,temporary:temp,natural,compound,houseFrom:house});
    }
  }
- return {planets:names,rows,method:''};
+ return {
+   planets:names,
+   rows,
+   matrixSize:9,
+   method:'BPHS Chapter 3, verses 55–58; Rahu/Ketu natural rows use the R. Santhanam commentary convention. Unspecified reverse/node-node natural relations are left null.'
+ };
 }
 function bookRemedies(chart,lang='ta'){
  const ta=lang!=='en';
@@ -1028,4 +1042,4 @@ function bookRemedies(chart,lang='ta'){
 }
 
 function advanced(chart,lang='ta'){const c=chart?.tajakaAnnual?{...chart.tajakaAnnual,tajakaNatal:chart}:chart; const av=ashtakavarga(chart,lang),vargas=buildVargas(chart,lang),phase2=phase2StrengthAndJaimini(chart,lang,vargas); return {ashtakavarga:av,vargas,avastha:avastha(chart,lang),avastha154:avastha154(chart,lang),avakhada:avakhada(chart,lang),kota:kota(chart,lang),sudarshana:sudarshana(chart,lang),sarvatobhadra:sarvatobhadra(chart,lang),v5:v5Extras(chart,lang,av),planetRelations:planetRelations(chart,lang),remedies:bookRemedies(chart,lang),phase2,tajaka:tajaka(c,lang)};}
-export {advanced,vargaSign,vargaLongitude,shashtiamsaDesignation};
+export {advanced,vargaSign,vargaLongitude,shashtiamsaDesignation,planetRelations};
