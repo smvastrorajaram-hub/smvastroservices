@@ -615,8 +615,7 @@ public final class NativeHoroscopeActivity extends Activity {
         }
         if (marriageMatchingView != null) return;
         marriageMatchingView = new NativeMarriageMatchingView(this, rootFrame, runtime,
-                lastInput, lastResult, englishResult, entryPoint,
-                () -> marriageMatchingView = null);
+                englishResult, entryPoint, () -> marriageMatchingView = null);
         marriageMatchingView.open();
     }
 
