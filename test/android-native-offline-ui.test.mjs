@@ -461,6 +461,41 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
 });
 
+test('BPHS research matrix supplies all 72 directional natural, temporary and Panchadha relations for nine grahas', async () => {
+  const { planetRelations } = await import('../public/horoscope/offline/astro_advanced.browser.mjs');
+  const names = ['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
+  const chart = { planets: names.map((name, index) => ({ name, longitude: index * 37.25 })) };
+  const result = planetRelations(chart, 'ta');
+  assert.equal(result.matrixSize, 9);
+  assert.deepEqual(result.planets, names);
+  assert.equal(result.rows.length, 9 * 8);
+  const byPair = new Map(result.rows.map(row => [row.from + '|' + row.to, row]));
+  for (const from of names) {
+    for (const to of names) {
+      if (from === to) continue;
+      const row = byPair.get(from + '|' + to);
+      assert.ok(row, from + ' -> ' + to + ' exists');
+      assert.ok(['friend','neutral','enemy'].includes(row.natural), 'natural: ' + from + ' -> ' + to);
+      assert.ok(['friend','enemy'].includes(row.temporary), 'temporary: ' + from + ' -> ' + to);
+      assert.ok(['adhimitra','mitra','sama','satru','adhisatru'].includes(row.compound),
+        'Panchadha: ' + from + ' -> ' + to);
+    }
+  }
+  // Direction is preserved from the researched sources; do not mirror the reverse cell.
+  assert.equal(byPair.get('ராகு|குரு').natural, 'friend');
+  assert.equal(byPair.get('குரு|ராகு').natural, 'enemy');
+  assert.equal(byPair.get('கேது|செவ்வாய்').natural, 'friend');
+  assert.equal(byPair.get('செவ்வாய்|கேது').natural, 'neutral');
+  assert.equal(byPair.get('ராகு|சந்திரன்').natural, 'enemy');
+  assert.equal(byPair.get('சந்திரன்|ராகு').natural, 'neutral');
+  assert.match(result.method, /BPHS Ch.3/);
+  assert.match(result.method, /Santhanam/);
+  assert.match(result.method, /Om Swami/);
+  assert.match(result.method, /Phaladeepika II.35/);
+  assert.match(result.alternatives.phaladeepikaNodes, /Mercury, Saturn and Venus/);
+  assert.match(result.alternatives.behaviourAnalogy, /separate convention/);
+});
+
 test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calculated Chakra views', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
