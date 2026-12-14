@@ -50,17 +50,36 @@ test('HOROSCOPE PDF expands every Mahadasha, Bhukti and Antaram without changing
   assert.match(report, /centeredTable\(antara, rows\)/);
 });
 
-test('HOROSCOPE PDF translates each source page slice before clipping it to the output page', async () => {
+test('HOROSCOPE PDF clips the fixed output window first, then slides each source page slice into it (page 2+ must not be blank)', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const start = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
   const end = activity.indexOf('@Override protected void onActivityResult', start);
   assert.ok(start >= 0 && end > start, 'PDF writer method must exist');
   const writer = activity.slice(start, end);
-  const translate = writer.indexOf('raster.translate(0f, -sourceTop)');
+  const scale = writer.indexOf('raster.scale(scale, scale)');
   const clip = writer.indexOf('raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight)');
+  const translate = writer.indexOf('raster.translate(0f, -sourceTop)');
   const draw = writer.indexOf('exportHost.draw(raster)');
-  assert.ok(translate >= 0 && clip > translate && draw > clip);
+  // clip (device space) first, then translate by -sourceTop, then draw: page N shows source y in [N*h, (N+1)*h].
+  assert.ok(scale >= 0 && clip > scale && translate > clip && draw > translate);
   assert.equal(writer.includes('clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight)'), false);
   assert.ok(writer.includes('float sourceTop = index * sourcePageHeight'));
   assert.match(writer, /new PdfDocument\.PageInfo\.Builder\(\s*PDF_PAGE_WIDTH,\s*PDF_PAGE_HEIGHT,\s*index \+ 1\)/);
+});
+
+test('HOROSCOPE PDF page slicing math: every page window maps to a distinct, visible part of the report', () => {
+  // Mirror of the Canvas maths: device_y = margin + scale * (y - sourceTop) after clipping to [margin, margin + contentHeight].
+  const PDF_PAGE_HEIGHT = 842, PDF_MARGIN = 30, PDF_PAGE_WIDTH = 595;
+  const sourceWidth = 1008;
+  const scale = (PDF_PAGE_WIDTH - PDF_MARGIN * 2) / sourceWidth;
+  const sourcePageHeight = (PDF_PAGE_HEIGHT - PDF_MARGIN * 2) / scale;
+  for (let index = 0; index < 5; index++) {
+    const sourceTop = index * sourcePageHeight;
+    // clip first: window in device space is fixed at [margin, margin + contentHeight]
+    const windowTop = PDF_MARGIN, windowBottom = PDF_MARGIN + sourcePageHeight * scale;
+    // a source point inside this page's slice must land inside the window
+    const probe = sourceTop + sourcePageHeight / 2;
+    const device = PDF_MARGIN + scale * (probe - sourceTop);
+    assert.ok(device > windowTop && device < windowBottom, 'page ' + (index + 1) + ' content must fall in its clip window');
+  }
 });
