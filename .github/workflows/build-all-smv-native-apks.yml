@@ -41,6 +41,8 @@ on:
       - "smvastrologerproduction/**"
       - "smvadminproduction/**"
       - "test/standalone-role-apks.test.mjs"
+      - "scripts/next-native-role-android-release-version.mjs"
+      - "test/native-role-android-release-version.test.mjs"
       - ".github/workflows/build-all-smv-native-apks.yml"
       - ".github/workflows/build-smv-astro-production-apk.yml"
 
@@ -124,11 +126,36 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Allocate next four-app versions above the latest signed bundle
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/next-native-role-android-release-version.mjs astro customer astrologer admin
+
+      - name: Select this matrix app's allocated version
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        shell: bash
+        env:
+          APP_KEY: ${{ matrix.app_key }}
+        run: |
+          set -euo pipefail
+          case "$APP_KEY" in
+            astro) selected="$SMV_ANDROID_VERSION_NAME" ;;
+            customer) selected="$SMV_CUSTOMER_ANDROID_VERSION_NAME" ;;
+            astrologer) selected="$SMV_ASTROLOGER_ANDROID_VERSION_NAME" ;;
+            admin) selected="$SMV_ADMIN_ANDROID_VERSION_NAME" ;;
+            *) echo "Unknown app key: $APP_KEY"; exit 1 ;;
+          esac
+          echo "SMV_ANDROID_VERSION_NAME=$selected" >> "$GITHUB_ENV"
+          echo "Selected $APP_KEY release version $selected."
+
       - name: Verify dashboard parity, Private Chat birth details, role boundaries and Native icons
         run: >-
           node --test
           test/standalone-role-apks.test.mjs
           test/native-role-dashboard-parity.test.mjs
+          test/native-role-android-release-version.test.mjs
           test/android-launcher-icon.test.mjs
           cloudflare/backend-api/test/private-chat-routes.test.mjs
 
@@ -230,7 +257,29 @@ jobs:
           size_bytes=$(stat -c '%s' "$apk")
           release_apk="$RUNNER_TEMP/SMV-$DISPLAY_NAME-ANDROID.apk"
           cp "$apk" "$release_apk"
+          version_manifest="$RUNNER_TEMP/$APP_KEY-version.json"
+          node --input-type=module - "$APP_KEY" "$SMV_ANDROID_VERSION_NAME" "$version_manifest" <<'NODE'
+          import fs from 'node:fs';
+          const [appId, versionName, output] = process.argv.slice(2);
+          const packages = {
+            astro: 'in.smvastroservices.smvastro',
+            customer: 'in.smvastroservices.customer',
+            astrologer: 'in.smvastroservices.astrologer',
+            admin: 'in.smvastroservices.admin'
+          };
+          const match = /^v([1-9][0-9]*)\.([0-9]{1,3})$/.exec(versionName || '');
+          if (!packages[appId] || !match) throw new Error('Invalid app ID or Native APK version.');
+          const versionCode = Number(match[1]) * 1000 + Number(match[2]);
+          if (!Number.isSafeInteger(versionCode) || versionCode < 1000 || versionCode > 2100000000) {
+            throw new Error('Native APK versionCode is outside the supported range.');
+          }
+          fs.writeFileSync(output, JSON.stringify({
+            appId, packageName: packages[appId], versionName,
+            versionCode
+          }, null, 2) + '\n');
+          NODE
           echo "apk_path=$release_apk" >> "$GITHUB_OUTPUT"
+          echo "version_manifest_path=$version_manifest" >> "$GITHUB_OUTPUT"
           echo "artifact_name=SMV-$DISPLAY_NAME-NATIVE-ANDROID-$VARIANT-APK" >> "$GITHUB_OUTPUT"
           {
             echo "## SMV $DISPLAY_NAME Android APK"
@@ -245,7 +294,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.package.outputs.artifact_name }}
-          path: ${{ steps.package.outputs.apk_path }}
+          path: |
+            ${{ steps.package.outputs.apk_path }}
+            ${{ steps.package.outputs.version_manifest_path }}
           if-no-files-found: error
           retention-days: 30
 
@@ -278,11 +329,40 @@ jobs:
             test -s "$bundle/$file"
           done
           test "$(find "$bundle" -maxdepth 1 -type f -name 'SMV-*-ANDROID.apk' | wc -l)" -eq 4
+          node --input-type=module - "$bundle" "$RUNNER_TEMP/SMV-NATIVE-ANDROID-VERSIONS.json" <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const [directory, output] = process.argv.slice(2);
+          const expected = {
+            astro: 'in.smvastroservices.smvastro',
+            customer: 'in.smvastroservices.customer',
+            astrologer: 'in.smvastroservices.astrologer',
+            admin: 'in.smvastroservices.admin'
+          };
+          const apps = {};
+          for (const [appId, packageName] of Object.entries(expected)) {
+            const record = JSON.parse(fs.readFileSync(path.join(directory, appId + '-version.json'), 'utf8'));
+            const match = /^v([1-9][0-9]*)\.([0-9]{1,3})$/.exec(record.versionName || '');
+            const expectedCode = match ? Number(match[1]) * 1000 + Number(match[2]) : 0;
+            if (record.appId !== appId || record.packageName !== packageName ||
+                !Number.isSafeInteger(expectedCode) || expectedCode !== record.versionCode) {
+              throw new Error('Four-app version manifest validation failed for ' + appId + '.');
+            }
+            apps[appId] = {
+              packageName: record.packageName,
+              versionName: record.versionName,
+              versionCode: record.versionCode
+            };
+          }
+          fs.writeFileSync(output, JSON.stringify({ schemaVersion: 1, apps }, null, 2) + '\n');
+          NODE
+          cp "$RUNNER_TEMP/SMV-NATIVE-ANDROID-VERSIONS.json" "$bundle/SMV-NATIVE-ANDROID-VERSIONS.json"
           zip -j "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip" \
             "$bundle/SMV-ASTRO-ANDROID.apk" \
             "$bundle/SMV-CUSTOMER-ANDROID.apk" \
             "$bundle/SMV-ASTROLOGER-ANDROID.apk" \
-            "$bundle/SMV-ADMIN-ANDROID.apk"
+            "$bundle/SMV-ADMIN-ANDROID.apk" \
+            "$bundle/SMV-NATIVE-ANDROID-VERSIONS.json"
           sha256sum "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip" > "$RUNNER_TEMP/SMV-NATIVE-ANDROID-FOUR-APPS.zip.sha256"
           {
             echo "## Four signed SMV Native Android APKs"
@@ -320,5 +400,6 @@ jobs:
             ${{ runner.temp }}/smv-native-four-apps/SMV-ADMIN-ANDROID.apk
             ${{ runner.temp }}/SMV-NATIVE-ANDROID-FOUR-APPS.zip
             ${{ runner.temp }}/SMV-NATIVE-ANDROID-FOUR-APPS.zip.sha256
+            ${{ runner.temp }}/SMV-NATIVE-ANDROID-VERSIONS.json
           draft: false
           prerelease: false

@@ -1,0 +1,88 @@
+name: Validate four Native apps and premium launcher icons
+
+on:
+  pull_request:
+    paths:
+      - "smvadminproduction/**"
+      - "smvastroproduction/**"
+      - "smvastrologerproduction/**"
+      - "smvcustomerproduction/**"
+      - "smvroleslive/**"
+      - "smvlive/**"
+      - "settings.gradle"
+      - "build.gradle"
+      - "gradle.properties"
+      - "scripts/next-native-role-android-release-version.mjs"
+      - "test/android-launcher-icon.test.mjs"
+      - "test/standalone-role-apks.test.mjs"
+      - "test/native-role-dashboard-parity.test.mjs"
+      - "test/native-role-android-release-version.test.mjs"
+      - "cloudflare/backend-api/src/private-chat-routes.mjs"
+      - "cloudflare/backend-api/test/private-chat-routes.test.mjs"
+      - ".github/workflows/build-all-smv-native-apks.yml"
+      - ".github/workflows/validate-four-native-apps-pr.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  four-native-apps:
+    name: Regression, Android resource validation and four debug APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Native dashboard, icon, release-version and Private Chat tests
+        run: >-
+          node --test
+          test/standalone-role-apks.test.mjs
+          test/native-role-dashboard-parity.test.mjs
+          test/android-launcher-icon.test.mjs
+          test/native-role-android-release-version.test.mjs
+          cloudflare/backend-api/test/private-chat-routes.test.mjs
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.6
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.6.0"
+
+      - name: Compile all four Native app manifests, adaptive icons and Android resources
+        run: >-
+          gradle --no-daemon --console=plain
+          :smvastroproduction:assembleDebug
+          :smvcustomerproduction:assembleDebug
+          :smvastrologerproduction:assembleDebug
+          :smvadminproduction:assembleDebug
+
+      - name: Upload all four compile-verified debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-FOUR-NATIVE-DEBUG-APK-VERIFICATION
+          path: |
+            smvastroproduction/build/outputs/apk/debug/smvastroproduction-debug.apk
+            smvcustomerproduction/build/outputs/apk/debug/smvcustomerproduction-debug.apk
+            smvastrologerproduction/build/outputs/apk/debug/smvastrologerproduction-debug.apk
+            smvadminproduction/build/outputs/apk/debug/smvadminproduction-debug.apk
+          if-no-files-found: error
+          retention-days: 30
