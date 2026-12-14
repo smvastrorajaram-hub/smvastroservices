@@ -32,27 +32,6 @@ const NODE_RULES = Object.freeze({
   })
 });
 
-const CLASSICAL_GRAHAS = Object.freeze([
-  'சூரியன்', 'சந்திரன்', 'செவ்வாய்', 'புதன்', 'குரு', 'சுக்கிரன்', 'சனி'
-]);
-
-/**
- * Directional natural friendship of Rahu/Ketu in the Santhanam BPHS
- * commentary. This is intentionally node -> classical graha only; it does
- * not invent the reverse classical-graha -> node relationship.
- */
-export function nodeNaturalRelationships(planetName) {
-  const name = NODE_ALIASES[String(planetName || '').trim()];
-  const rule = NODE_RULES[name];
-  if (!rule) return null;
-  const relationships = {};
-  for (const graha of CLASSICAL_GRAHAS) {
-    relationships[graha] = rule.friends.includes(graha) ? 'friend'
-      : rule.enemies.includes(graha) ? 'enemy' : 'neutral';
-  }
-  return relationships;
-}
-
 export function classifyNodeRasiDignity(planetName, longitude) {
   const name = NODE_ALIASES[String(planetName || '').trim()];
   const rule = NODE_RULES[name];
