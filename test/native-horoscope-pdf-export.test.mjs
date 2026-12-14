@@ -7,26 +7,40 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFile(path.join(root, relative), 'utf8');
 
-test('HOROSCOPE places Save, PDF Download and Saved Horoscopes after the generated calculation report', async () => {
+test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a separate Delete action', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
   const result = activity.indexOf('page.addView(resultHost, params())');
   const actions = activity.indexOf('page.addView(reportActions, params())');
   const saved = activity.indexOf('heading("சேமித்த ஜாதகங்கள் / Saved Horoscopes"');
   assert.ok(result >= 0 && actions > result && saved > actions);
   assert.ok(activity.slice(saved).includes('renderSavedHoroscopes();'));
-  assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\nSave"\)/);
+
+  assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
+  const tamilSave = activity.indexOf('TextView saveTitle = text("பெயரில் சேமி", 12, true)');
+  const englishSave = activity.indexOf('TextView saveLabel = text("Save", 14, true)');
+  const addTamil = activity.indexOf('saveReportButton.addView(saveTitle');
+  const addEnglish = activity.indexOf('saveReportButton.addView(saveLabel');
+  assert.ok(tamilSave >= 0 && englishSave > tamilSave && addTamil > 0 && addEnglish > addTamil);
+  assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
+  assert.ok(activity.includes('saveReportButton.setOnClickListener(view -> saveCurrentHoroscope())'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
   assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2);
-  assert.ok(activity.includes('saveReportButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
   assert.ok(activity.includes('downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4))'));
-  assert.match(activity, /saveActionParams\.setMargins/);
-  assert.match(activity, /pdfActionParams\.setMargins/);
+
+  assert.ok(activity.includes('deleteButton.setText("நீக்கு\\nDelete")'));
+  assert.ok(activity.includes('deleteButton.setOnClickListener(view -> confirmDeleteSavedHoroscope(savedFile, savedName))'));
+  assert.ok(activity.includes('.setPositiveButton("நீக்கு / Delete"'));
+  assert.ok(activity.includes('private void deleteSavedHoroscope(File savedFile, String savedName)'));
+  assert.ok(activity.includes('target.delete()'));
+  assert.ok(activity.includes('renderSavedHoroscopes();'));
+  assert.ok(nativeUi.includes('public static void styleActionBox(LinearLayout box)'));
 });
 
-test('HOROSCOPE PDF creates a separate export report and rasterizes visible report content before saving', async () => {
+test('HOROSCOPE PDF builds a separate compact export layout and rasterizes visible content', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   assert.match(activity, /private LinearLayout createCompletePdfReportView\(int sourceWidth\)/);
-  assert.match(activity, /exportReport\.render\(lastResult, lastGochara, englishResult, chartStyle,[\s\S]{0,100}true\)/);
+  assert.match(activity, /exportReport\.render\(lastResult, lastGochara, englishResult, chartStyle,[\s\S]{0,100}true, true\)/);
   assert.match(activity, /exportHost\.measure\(/);
   assert.match(activity, /exportHost\.layout\(/);
   assert.match(activity, /Bitmap\.createBitmap\([\s\S]{0,120}Bitmap\.Config\.ARGB_8888/);
@@ -40,48 +54,58 @@ test('HOROSCOPE PDF creates a separate export report and rasterizes visible repo
   assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
 });
 
-test('HOROSCOPE PDF expands every Mahadasha, Bhukti and Antaram without changing interactive screen defaults', async () => {
+test('HOROSCOPE PDF fits wide tables to A4 and groups all Bhukti tables under each Mahadasha', async () => {
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
-  assert.match(report, /nativeName\) \{\s*render\(result, gochara, english, style, place, nativeName, false\);/);
-  assert.match(report, /boolean expandAllDashaLevels/);
-  assert.match(report, /vimshottari\(chart\.optJSONObject\("dashas"\), expandAllDashaLevels\)/);
+  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
+  assert.match(report, /boolean expandAllDashaLevels, boolean pdfLayout/);
+  assert.match(report, /this\.pdfLayout = pdfLayout/);
+  assert.match(report, /if \(pdfLayout\) \{\s*vimshottariPdf\(dashas, periods\)/);
+  assert.match(report, /private void vimshottariPdf\(JSONObject dashas, JSONArray periods\)/);
+  assert.match(report, /for \(int j = 0; bhuktis != null && j < bhuktis\.length\(\); j \+= 3\)/);
+  assert.match(report, /for \(int col = 0; col < 3; col\+\+\)/);
+  assert.match(report, /private View bhuktiPdfTile\(JSONObject bhukti, String today\)/);
+  assert.match(report, /shortDate\(antara\.optString\("start"\)\)/);
+  assert.match(report, /shortDate\(antara\.optString\("end"\)\)/);
+  assert.match(report, /private TableLayout compactPdfTable\(List<String\[]> rows, float textSize\)/);
+  assert.match(report, /table\.setColumnShrinkable\(c, true\)/);
+  assert.match(report, /if \(pdfLayout\) \{[\s\S]*?compactPdfTable\(rows, textSize\)/);
+  assert.match(nativeUi, /public static TextView compactTableCell\(Context context, String value, boolean header, float textSize\)/);
+  // Interactive on-screen dasha expansion remains unchanged; only the PDF uses the compact grid.
+  assert.match(report, /nativeName\) \{\s*render\(result, gochara, english, style, place, nativeName, false, false\);/);
   assert.match(report, /children\.setVisibility\(expandAllLevels \|\| active \? View\.VISIBLE : View\.GONE\)/);
-  assert.match(report, /fillBhuktis\(children, p, today, expandAllLevels\)/);
-  assert.match(report, /antara\.setVisibility\(expandAllLevels \|\| isActive\(b, today\) \? View\.VISIBLE : View\.GONE\)/);
-  assert.match(report, /JSONArray list = b\.optJSONArray\("pratyantars"\)/);
-  assert.match(report, /centeredTable\(antara, rows\)/);
 });
 
-test('HOROSCOPE PDF clips the fixed output window first, then slides each source page slice into it (page 2+ must not be blank)', async () => {
+test('HOROSCOPE PDF paginates at whole table-row, grid-row and section boundaries', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const start = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
-  const end = activity.indexOf('@Override protected void onActivityResult', start);
-  assert.ok(start >= 0 && end > start, 'PDF writer method must exist');
-  const writer = activity.slice(start, end);
+  const writerStart = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
+  const writerEnd = activity.indexOf('@Override protected void onActivityResult', writerStart);
+  assert.ok(writerStart >= 0 && writerEnd > writerStart);
+  const writer = activity.slice(writerStart, writerEnd);
+  assert.match(activity, /private void collectPdfSafeBoundaries\(View view, int absoluteTop, TreeSet<Integer> boundaries\)/);
+  assert.match(activity, /private List<int\[]> buildPdfPageSlices\(View report, int sourceHeight, float sourcePageHeight\)/);
+  assert.match(writer, /List<int\[]> pageSlices = buildPdfPageSlices\(exportHost, sourceHeight, sourcePageHeight\)/);
   const scale = writer.indexOf('raster.scale(scale, scale)');
-  const clip = writer.indexOf('raster.clipRect(0f, 0f, sourceWidth, sourcePageHeight)');
+  const clip = writer.indexOf('raster.clipRect(0f, 0f, sourceWidth, sliceHeight)');
   const translate = writer.indexOf('raster.translate(0f, -sourceTop)');
   const draw = writer.indexOf('exportHost.draw(raster)');
-  // clip (device space) first, then translate by -sourceTop, then draw: page N shows source y in [N*h, (N+1)*h].
   assert.ok(scale >= 0 && clip > scale && translate > clip && draw > translate);
-  assert.equal(writer.includes('clipRect(0f, sourceTop, sourceWidth, sourceTop + sourcePageHeight)'), false);
-  assert.ok(writer.includes('float sourceTop = index * sourcePageHeight'));
+  assert.match(writer, /int sourceTop = pageSlices\.get\(index\)\[0\]/);
+  assert.match(writer, /int sourceBottom = pageSlices\.get\(index\)\[1\]/);
   assert.match(writer, /new PdfDocument\.PageInfo\.Builder\(\s*PDF_PAGE_WIDTH,\s*PDF_PAGE_HEIGHT,\s*index \+ 1\)/);
 });
 
-test('HOROSCOPE PDF page slicing math: every page window maps to a distinct, visible part of the report', () => {
-  // Mirror of the Canvas maths: device_y = margin + scale * (y - sourceTop) after clipping to [margin, margin + contentHeight].
-  const PDF_PAGE_HEIGHT = 842, PDF_MARGIN = 30, PDF_PAGE_WIDTH = 595;
-  const sourceWidth = 1008;
-  const scale = (PDF_PAGE_WIDTH - PDF_MARGIN * 2) / sourceWidth;
-  const sourcePageHeight = (PDF_PAGE_HEIGHT - PDF_MARGIN * 2) / scale;
-  for (let index = 0; index < 5; index++) {
-    const sourceTop = index * sourcePageHeight;
-    // clip first: window in device space is fixed at [margin, margin + contentHeight]
-    const windowTop = PDF_MARGIN, windowBottom = PDF_MARGIN + sourcePageHeight * scale;
-    // a source point inside this page's slice must land inside the window
-    const probe = sourceTop + sourcePageHeight / 2;
-    const device = PDF_MARGIN + scale * (probe - sourceTop);
-    assert.ok(device > windowTop && device < windowBottom, 'page ' + (index + 1) + ' content must fall in its clip window');
+test('HOROSCOPE PDF page-slice packing prefers the largest safe boundary inside the A4 content window', () => {
+  const safeBoundaries = [0, 120, 300, 465, 610, 790, 950, 1130, 1290];
+  const pageHeight = 500;
+  const slices = [];
+  let top = 0;
+  while (top < safeBoundaries.at(-1)) {
+    const limit = Math.min(safeBoundaries.at(-1), top + pageHeight);
+    const bottom = safeBoundaries.filter(value => value > top && value <= limit).at(-1)
+      ?? safeBoundaries.find(value => value > top);
+    assert.ok(bottom > top);
+    slices.push([top, bottom]);
+    top = bottom;
   }
+  assert.deepEqual(slices, [[0, 465], [465, 950], [950, 1290]]);
 });
