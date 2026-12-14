@@ -160,7 +160,7 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
                     throw new IllegalStateException("Native calculation returned an empty result.");
                 }
                 String json = raw.trim();
-                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                if (!json.isEmpty() && json.charAt(0) == 34) json = new JSONArray("[" + json + "]").getString(0);
                 return new JSONObject(json);
             } catch (Exception error) {
                 throw new RuntimeException("SMV " + engine.name() + " native calculation failed: " +
