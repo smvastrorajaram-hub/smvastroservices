@@ -113,6 +113,45 @@ public final class NativeUi {
         page.addView(header, lp);
     }
 
+    /** Bilingual cream title card used for the Horoscope and Marriage home sections. */
+    public static void addCreamTitleBox(LinearLayout page, Context context, String tamil, String english) {
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(box, 12), dp(box, 10), dp(box, 12), dp(box, 10));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(SURFACE);
+        background.setCornerRadius(dp(box, CARD_RADIUS_DP));
+        background.setStroke(dp(box, 1), BORDER_GOLD);
+        box.setBackground(background);
+
+        TextView tamilTitle = new TextView(context);
+        tamilTitle.setText(tamil);
+        tamilTitle.setTextColor(BRIGHT_BOLD_GOLD);
+        tamilTitle.setTextSize(19);
+        tamilTitle.setTypeface(bold());
+        tamilTitle.setGravity(Gravity.CENTER);
+        tamilTitle.setIncludeFontPadding(false);
+        tamilTitle.setPadding(0, 0, 0, dp(box, 3));
+        box.addView(tamilTitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView englishTitle = new TextView(context);
+        englishTitle.setText(english);
+        englishTitle.setTextColor(INK);
+        englishTitle.setTextSize(16);
+        englishTitle.setTypeface(bold());
+        englishTitle.setGravity(Gravity.CENTER);
+        englishTitle.setIncludeFontPadding(false);
+        box.addView(englishTitle, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(page, 10);
+        page.addView(box, params);
+    }
+
     public static void styleLabel(TextView view) {
         view.setTextColor(INK);
         view.setTextSize(LABEL_SP);
@@ -153,6 +192,28 @@ public final class NativeUi {
         if (BUTTON_STROKE_DP > 0) bg.setStroke(dp(button, BUTTON_STROKE_DP), BUTTON_STROKE);
         button.setBackground(bg);
         button.setElevation(dp(button, BUTTON_ELEVATION_DP));
+    }
+
+    /** Compact bilingual maroon action used on the HOME and Marriage method screens. */
+    public static void styleCompactButton(Button button) {
+        button.setAllCaps(false);
+        button.setTextColor(BUTTON_TEXT);
+        button.setTextSize(13);
+        button.setTypeface(bold());
+        button.setGravity(Gravity.CENTER);
+        button.setMaxLines(2);
+        button.setIncludeFontPadding(false);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setMinHeight(dp(button, 42));
+        button.setMinimumHeight(dp(button, 42));
+        button.setPadding(dp(button, 8), dp(button, 4), dp(button, 8), dp(button, 4));
+        GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{BUTTON_START, BUTTON_END});
+        background.setCornerRadius(dp(button, 9));
+        background.setStroke(dp(button, 1), BUTTON_STROKE);
+        button.setBackground(background);
+        button.setElevation(dp(button, 1));
     }
 
     /** One accessible button surface that can hold a Tamil title and an English action label. */
