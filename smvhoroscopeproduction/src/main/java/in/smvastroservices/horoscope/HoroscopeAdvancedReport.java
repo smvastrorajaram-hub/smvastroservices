@@ -49,7 +49,7 @@ final class HoroscopeAdvancedReport {
         }
 
         heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
-        chartAnalysis(advanced, chart);
+        chartAnalysis(advanced, chart, result.optJSONObject("phase4"));
         dasaAnalysis(result.optJSONObject("phase4"));
         tajakaAnalysis(advanced);
         transitAnalysis(advanced);
@@ -59,7 +59,7 @@ final class HoroscopeAdvancedReport {
     // I. Chart Analysis
     // ---------------------------------------------------------------------
 
-    private void chartAnalysis(JSONObject advanced, JSONObject chart) {
+    private void chartAnalysis(JSONObject advanced, JSONObject chart, JSONObject phase4) {
         JSONObject v5 = advanced.optJSONObject("v5");
         JSONObject phase1 = v5 == null ? null : v5.optJSONObject("phase1");
         JSONObject phase2 = advanced.optJSONObject("phase2");
@@ -224,7 +224,7 @@ final class HoroscopeAdvancedReport {
                         title("ராசி பிண்டம்", "Rasi Pinda"), title("கிரக பிண்டம்", "Graha Pinda"),
                         title("சோத்ய பிண்டம்", "Sodhya Pinda")},
                 new String[]{"planet", "rasi", "rasiPinda", "grahaPinda", "sodyaPinda"});
-        addAyurdayaWindows(card, resultPhase4Placeholder(advanced));
+        addAyurdayaWindows(card, phase4);
 
         // 14. Additional calculations & guidance (only outputs actually in payload are shown).
         card = section(title("14. துணைக் கணக்கீடுகள் & வழிகாட்டுதல்",
@@ -240,12 +240,7 @@ final class HoroscopeAdvancedReport {
         addMissingAdditionalNotes(card, advanced);
     }
 
-    // Store the phase-4 reference for the timing renderer without recalculating anything.
-    private JSONObject phase4Cache;
-    private JSONObject resultPhase4Placeholder(JSONObject ignored) { return phase4Cache; }
-
     private void dasaAnalysis(JSONObject phase4) {
-        phase4Cache = phase4;
         if (phase4 == null) return;
         heading(title("II. தசா பகுப்பாய்வு", "II. Dasa Analysis"));
         String[][] dasas = {
