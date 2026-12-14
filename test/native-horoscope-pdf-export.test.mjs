@@ -87,6 +87,13 @@ test('HOROSCOPE PDF paginates at whole table-row, grid-row and section boundarie
   const writer = activity.slice(writerStart, writerEnd);
   assert.ok(activity.includes('private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries)'));
   assert.ok(activity.includes('private List<int[]> buildPdfPageSlices(View report, int sourceHeight, float sourcePageHeight)'));
+  const boundaryStart = activity.indexOf('private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries)');
+  const boundaryEnd = activity.indexOf('private List<int[]> buildPdfPageSlices', boundaryStart);
+  const boundaryHelper = activity.slice(boundaryStart, boundaryEnd);
+  assert.ok(boundaryHelper.includes('if (child instanceof ViewGroup)'));
+  assert.ok(boundaryHelper.indexOf('if (!insideHorizontalRow && !horizontal)') >
+    boundaryHelper.indexOf('if (child instanceof ViewGroup)'),
+    'Page breaks must follow complete ViewGroup blocks, not standalone heading TextViews.');
   assert.ok(writer.includes('List<int[]> pageSlices = buildPdfPageSlices(exportHost, sourceHeight, sourcePageHeight)'));
   const scale = writer.indexOf('pdfCanvas.scale(scale, scale)');
   const clip = writer.indexOf('pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight)');
