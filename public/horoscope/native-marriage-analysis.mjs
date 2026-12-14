@@ -13,7 +13,7 @@ import './smv-deep-hooks.js';
 import './smv-deep-timing.js';
 import './smv-deep-predict.js';
 import './smv-deep-english.js';
-import {prepare as prepareMarriageTimeline} from './matching-timeline.mjs';
+import {prepare as prepareMarriageTimeline, period as matchingDashaNarrative, transitText as matchingTransitNarrative} from './matching-timeline.mjs';
 
 const P={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};
 const SIGNS_EN=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
@@ -194,8 +194,8 @@ function relationshipPeriods(data){
  }
  return out.slice(0,100);
 }
-function buildYears(data,english){
- const years=data.transit?.years||[],B=data.B,G=data.G;
+function buildYears(data,english,brideChart,groomChart){
+ const years=data.transit?.years||[],B=data.B,G=data.G,ta=!english;
  return years.slice(0,15).map((y,index)=>{
   const start=y.from,end=y.to;
   const active=periods=>(periods||[]).filter(p=>p.from<end&&p.to>start).map(p=>({
@@ -213,7 +213,29 @@ function buildYears(data,english){
    sign:sign(typeof v==='object'?v.sign:v,english),retrograde:!!v?.retrograde}));
   const events=(y.events||[]).map(e=>({date:e.date,planet:english?({Jupiter:'Jupiter',Saturn:'Saturn',Rahu:'Rahu',Ketu:'Ketu'}[e.planet]||e.planet):({Jupiter:'குரு',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'}[e.planet]||e.planet),
    from:sign(e.from,english),to:sign(e.to,english)}));
-  return {year:index+1,from:start,to:end,age:y.age,periods:{bride,groom,overlap},transits,events};
+  const dashaNarratives={bride:[],groom:[]};
+  for(const [person,chart,periods] of [['bride',brideChart,bride],['groom',groomChart,groom]]) {
+   for(const p of periods) {
+    const text=matchingDashaNarrative(chart,{...p,md:p.mahadasha,ad:p.bhukti},ta);
+    dashaNarratives[person].push({from:p.from,to:p.to,mahadasha:p.mahadasha,bhukti:p.bhukti,text});
+   }
+  }
+  const transitNarratives={
+   bride:matchingTransitNarrative(brideChart,y,ta),
+   groom:matchingTransitNarrative(groomChart,y,ta)
+  };
+  const sharedNarrative=overlap.map(p=>({
+   from:p.from,to:p.to,
+   text:ta
+    ? p.jointRelationshipSupport
+      ? 'இருவரின் தசா–புக்தியிலும் உறவு மற்றும் குடும்ப முடிவுகளுடன் தொடர்புடைய கிரகங்கள் செயல்படுகின்றன. இதை உறுதியான நிகழ்வாக அல்லாமல், பேசித் திட்டமிட ஏற்ற காலச் சுட்டியாகக் கருதவும்.'
+      : 'இருவரின் தசா–புக்தி வேறுபட்ட வாழ்க்கைப் பொறுப்புகளை முன்னிலைப்படுத்துகின்றன. ஒருவரின் வேலை/குடும்பச் சுமையை மற்றவர் புரிந்து பொறுப்பைப் பகிர்வது உதவும்.'
+    : p.jointRelationshipSupport
+      ? 'Relationship- and family-related Dasha lords are active for both partners. Treat this as a period to discuss and plan, not as a guaranteed event.'
+      : 'The two Dasha sequences emphasise different responsibilities. Understanding and sharing one another’s workload may help.'
+  }));
+  return {year:index+1,from:start,to:end,age:y.age,periods:{bride,groom,overlap},transits,events,
+   narrative:{bride:dashaNarratives.bride,groom:dashaNarratives.groom,transit:transitNarratives,shared:sharedNarrative}};
  });
 }
 export async function buildMarriageMatching(brideResult,groomResult,options={}){
@@ -233,7 +255,7 @@ export async function buildMarriageMatching(brideResult,groomResult,options={}){
  try{
   const data=await prepareMarriageTimeline(brideResult,groomResult,options.referenceDate);
   timeline={referenceDate:data.B.referenceDate,end:data.B.end,bridePeriods:data.B.periods,groomPeriods:data.G.periods,
-   transitYears:buildYears(data,english),boundaryTransits:data.boundaryTransits,sharedPeriods:relationshipPeriods(data)};
+   transitYears:buildYears(data,english,brideResult.chart,groomResult.chart),boundaryTransits:data.boundaryTransits,sharedPeriods:relationshipPeriods(data)};
  }catch(error){timelineError=String(error?.message||error);}
  return {ok:true,meta:{version:'SMV-native-marriage-1',language:english?'en':'ta',complete:true},
   basic,deep,predictions,timeline,timelineError};
