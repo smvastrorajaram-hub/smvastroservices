@@ -253,7 +253,7 @@ export async function buildMarriageMatching(brideResult,groomResult,options={}){
  };
  let timeline=null,timelineError='';
  try{
-  const data=await prepareMarriageTimeline(brideResult,groomResult,options.referenceDate);
+  const data=await prepareMarriageTimeline(brideResult.chart,groomResult.chart,options.referenceDate);
   timeline={referenceDate:data.B.referenceDate,end:data.B.end,bridePeriods:data.B.periods,groomPeriods:data.G.periods,
    transitYears:buildYears(data,english,brideResult.chart,groomResult.chart),boundaryTransits:data.boundaryTransits,sharedPeriods:relationshipPeriods(data)};
  }catch(error){timelineError=String(error?.message||error);}
