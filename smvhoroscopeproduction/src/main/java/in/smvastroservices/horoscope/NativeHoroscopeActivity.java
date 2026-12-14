@@ -319,7 +319,7 @@ public final class NativeHoroscopeActivity extends Activity {
         saveReportButton.setTextSize(14);
         saveReportButton.setMaxLines(2);
         saveReportButton.setGravity(android.view.Gravity.CENTER);
-        saveReportButton.setPadding(dp(6), dp(8), dp(6), dp(8));
+        saveReportButton.setPadding(dp(6), dp(4), dp(6), dp(4));
         saveReportButton.setEnabled(false);
         downloadPdfButton = new Button(this);
         downloadPdfButton.setText("பதிவிறக்கு\nDownload");
@@ -327,14 +327,14 @@ public final class NativeHoroscopeActivity extends Activity {
         downloadPdfButton.setTextSize(14);
         downloadPdfButton.setMaxLines(2);
         downloadPdfButton.setGravity(android.view.Gravity.CENTER);
-        downloadPdfButton.setPadding(dp(6), dp(8), dp(6), dp(8));
+        downloadPdfButton.setPadding(dp(6), dp(4), dp(6), dp(4));
         downloadPdfButton.setEnabled(false);
         LinearLayout.LayoutParams saveActionParams =
-                new LinearLayout.LayoutParams(0, dp(72), 1f);
-        saveActionParams.setMargins(dp(4), dp(8), dp(4), dp(8));
+                new LinearLayout.LayoutParams(0, dp(60), 1f);
+        saveActionParams.setMargins(dp(4), dp(4), dp(4), dp(4));
         LinearLayout.LayoutParams pdfActionParams =
-                new LinearLayout.LayoutParams(0, dp(72), 1f);
-        pdfActionParams.setMargins(dp(4), dp(8), dp(4), dp(8));
+                new LinearLayout.LayoutParams(0, dp(60), 1f);
+        pdfActionParams.setMargins(dp(4), dp(4), dp(4), dp(4));
         reportActions.addView(saveReportButton, saveActionParams);
         reportActions.addView(downloadPdfButton, pdfActionParams);
         reportActions.setVisibility(View.GONE);
