@@ -16,7 +16,9 @@ test('HOROSCOPE places Save, PDF Download and Saved Horoscopes after the generat
   assert.ok(activity.slice(saved).includes('renderSavedHoroscopes();'));
   assert.match(activity, /saveReportButton\.setText\("பெயரில் சேமி\\nSave"\)/);
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
-  assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(72\), 1f\)/g) || []).length, 2);
+  assert.equal((activity.match(/new LinearLayout\.LayoutParams\(0, dp\(60\), 1f\)/g) || []).length, 2);
+  assert.match(activity, /saveReportButton\\.setPadding\\(dp\\(6\\), dp\\(4\\), dp\\(6\\), dp\\(4\\)\\)/);
+  assert.match(activity, /downloadPdfButton\\.setPadding\\(dp\\(6\\), dp\\(4\\), dp\\(6\\), dp\\(4\\)\\)/);
   assert.match(activity, /saveActionParams\.setMargins/);
   assert.match(activity, /pdfActionParams\.setMargins/);
 });
