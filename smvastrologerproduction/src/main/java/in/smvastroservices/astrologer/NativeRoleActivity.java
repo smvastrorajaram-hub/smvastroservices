@@ -46,12 +46,10 @@ public final class NativeRoleActivity extends Activity implements Host {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        CrashReport.install(this);
         api = new SmvApi(this, BuildConfig.SMV_FIREBASE_API_KEY);
         events = new SmvEvents(this, api);
         kit = new Kit(this, new NativeLiveUi(), "SMV ASTROLOGER");
         showHome("");
-        CrashReport.showLast(this);
         if (api.hasStoredLogin()) {
             setMessage("Restoring session...");
             worker.execute(() -> {
