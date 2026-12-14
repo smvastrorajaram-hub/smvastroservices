@@ -1,4 +1,4 @@
-# Independent signed-only release workflow; regression test checks app isolation and forbids Debug APK outputs.
+# Independent HOROSCOPE workflow: PR-only debug APK for user review; permanent signed release only on main/manual dispatch.
 name: Build SMV HOROSCOPE Signed Release APK
 on:
   workflow_dispatch:
@@ -90,6 +90,55 @@ jobs:
       - name: Compile HOROSCOPE Java sources on pull requests without generating location data
         if: ${{ env.SMV_SIGNED_RELEASE != 'true' }}
         run: gradle --no-daemon --no-build-cache :smvhoroscopeproduction:compileReleaseJavaWithJavac -x :smvhoroscopeproduction:verifyOfflinePlaceDatabase -x :smvhoroscopeproduction:prepareOfflinePlaceDatabase
+
+      # A review-only Native HOROSCOPE APK is built on pull requests, using the
+      # standard Android debug key. It never uploads to the production APK release.
+      - name: Build SMV HOROSCOPE Native Debug APK for PR review
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --no-build-cache :smvhoroscopeproduction:assembleDebug
+
+      - name: Verify Native HOROSCOPE Debug APK and bundled offline place database
+        if: ${{ github.event_name == 'pull_request' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="smvhoroscopeproduction/build/outputs/apk/debug/smvhoroscopeproduction-debug.apk"
+          test -s "$apk"
+          python3 - "$apk" <<'PY'
+          import json, sys, zipfile
+          apk = sys.argv[1]
+          database_path = "assets/native/places/smv-places.smvdb"
+          manifest_path = "assets/native/places/manifest.json"
+          attribution_path = "assets/native/places/ATTRIBUTION.txt"
+          with zipfile.ZipFile(apk) as archive:
+              names = set(archive.namelist())
+              for required in (database_path, manifest_path, attribution_path):
+                  if required not in names:
+                      raise SystemExit("Missing debug APK asset: " + required)
+              info = archive.getinfo(database_path)
+              manifest = json.loads(archive.read(manifest_path).decode("utf-8"))
+              india = int(manifest.get("indiaRecords", 0))
+              world = int(manifest.get("worldRecords", 0))
+              if info.file_size < 1000000 or info.file_size != int(manifest.get("bytes", -1)):
+                  raise SystemExit("Debug APK place database size does not match its manifest.")
+              if india < 550000 or world < 100000 or manifest.get("license") != "CC BY 4.0":
+                  raise SystemExit(f"Debug APK offline places are incomplete: India={india}, Worldwide={world}.")
+              if any(name.startswith("assets/native/places/india/") or name.startswith("assets/native/places/worldwide/") for name in names):
+                  raise SystemExit("Legacy split place assets were unexpectedly packaged.")
+              print(f"Verified debug APK: {india} India + {world} worldwide records, {info.file_size} bytes.")
+          PY
+
+      - name: Upload SMV HOROSCOPE Native Debug APK for PR review
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: SMV-HOROSCOPE-NATIVE-DEBUG-APK
+          path: smvhoroscopeproduction/build/outputs/apk/debug/smvhoroscopeproduction-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Validate existing permanent signing secrets
         if: ${{ env.SMV_SIGNED_RELEASE == 'true' }}
         shell: bash
