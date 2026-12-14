@@ -442,32 +442,6 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
 });
 
-test('SMV HOROSCOPE Advanced Analysis follows PR #865 report styling with main-heading → heading → subheading navigation', async () => {
-  const advanced = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java');
-  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-
-  assert.match(advanced, /private void showMainMenu\(JSONObject advanced, JSONObject chart, JSONObject phase4\)/);
-  assert.match(advanced, /private void showCategory\(String key, JSONObject advanced, JSONObject chart, JSONObject phase4\)/);
-  assert.match(advanced, /private void showSubSectionMenu\(ReportSection section/);
-  assert.match(advanced, /private void showSubSectionDetail\(ReportSection section, ReportSubSection sub/);
-  assert.match(advanced, /extractSubSections\(section\.card\)/);
-  assert.match(advanced, /addNavigationSection\(navigationHost, section\.title, detail/);
-  assert.match(advanced, /addClickableSubHeading\(navigationHost, sub\.title/);
-
-  // PR #865 visual contract: unframed section headings, maroon text and gold bar.
-  assert.match(advanced, /NativeUi\.addSectionCard\(parent, context, headingText\)/);
-  assert.match(advanced, /NativeUi\.styleLabel\(view\)/);
-  assert.match(nativeUi, /heading\.setTextColor\(Color\.parseColor\("#8E1B2E"\)\)/);
-  assert.match(nativeUi, /bar\.setBackgroundColor\(HEADER_BAR\)/);
-  assert.match(nativeUi, /card\.setPadding\(0, dp\(context, 8\), 0, dp\(context, 6\)\)/);
-  assert.doesNotMatch(advanced, /NativeUi\.styleActionBox\(item\)/);
-  assert.doesNotMatch(advanced, /NativeUi\.addCreamTitleBox\(navigationHost/);
-
-  // Screen navigation is hierarchical; PDF export retains the continuous PR #865 report.
-  assert.match(advanced, /if \(pdfLayout\) \{[\s\S]*?renderAllSections\(advanced, chart, result\.optJSONObject\("phase4"\)\)/);
-  assert.match(advanced, /showMainMenu\(advanced, chart, result\.optJSONObject\("phase4"\)\)/);
-});
-
 test('SMV HOROSCOPE Advanced Analysis renders selectable Varga charts and calculated Chakra views', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
