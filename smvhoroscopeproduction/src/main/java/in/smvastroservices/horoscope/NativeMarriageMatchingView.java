@@ -177,6 +177,8 @@ final class NativeMarriageMatchingView {
         if (root == null || runtime == null) return;
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.setVisibility(View.VISIBLE);
+        overlay.bringToFront();
         history.clear();
         if (entryPoint == ENTRY_TEN_PORUTHAM) {
             matchMode = MODE_BASIC;
@@ -269,8 +271,12 @@ final class NativeMarriageMatchingView {
 
         bodyScroll = new ScrollView(context);
         bodyScroll.setFillViewport(true);
+        bodyScroll.setVisibility(View.VISIBLE);
+        bodyScroll.setMinimumHeight(NativeUi.dpValue(context, 360));
         body = new LinearLayout(context);
         body.setOrientation(LinearLayout.VERTICAL);
+        body.setVisibility(View.VISIBLE);
+        body.setMinimumHeight(NativeUi.dpValue(context, 360));
         bodyScroll.addView(body, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         shell.addView(bodyScroll, new LinearLayout.LayoutParams(
@@ -278,18 +284,35 @@ final class NativeMarriageMatchingView {
         status = label("", 12, false);
         shell.addView(status, matchWrap());
 
-        if (page.kind == HOME) renderHome();
-        else if (page.kind == METHOD_MENU) renderMethodMenu();
-        else if (page.kind == INPUT) renderBirthInput();
-        else if (page.kind == RASI_INPUT) renderRasiInput();
-        else if (page.kind == RESULTS) renderResultsMenu();
-        else if (page.kind == BASIC) renderBasic();
-        else if (page.kind == DEEP_MENU) renderDeepMenu();
-        else if (page.kind == DEEP_DETAIL) renderDeepDetail(page.key);
-        else if (page.kind == YEAR_MENU) renderYearMenu();
-        else if (page.kind == YEAR_DETAIL) renderYearDetail(page.key);
-        else if (page.kind == PERSON_MENU) renderPersonMenu(page.key);
-        else if (page.kind == PERSON_DETAIL) renderPersonDetail(page.key);
+        try {
+            if (page.kind == HOME) renderHome();
+            else if (page.kind == METHOD_MENU) renderMethodMenu();
+            else if (page.kind == INPUT) renderBirthInput();
+            else if (page.kind == RASI_INPUT) renderRasiInput();
+            else if (page.kind == RESULTS) renderResultsMenu();
+            else if (page.kind == BASIC) renderBasic();
+            else if (page.kind == DEEP_MENU) renderDeepMenu();
+            else if (page.kind == DEEP_DETAIL) renderDeepDetail(page.key);
+            else if (page.kind == YEAR_MENU) renderYearMenu();
+            else if (page.kind == YEAR_DETAIL) renderYearDetail(page.key);
+            else if (page.kind == PERSON_MENU) renderPersonMenu(page.key);
+            else if (page.kind == PERSON_DETAIL) renderPersonDetail(page.key);
+        } catch (RuntimeException error) {
+            android.util.Log.e("SMVMarriageMatching", "Unable to render matching page " + page.kind, error);
+            body.removeAllViews();
+            addMessage(t("உள்ளீட்டுப் பகுதியைத் திறக்க முடியவில்லை: ",
+                    "Unable to open the input section: ") + String.valueOf(error.getMessage()));
+        }
+        if (body.getChildCount() == 0) {
+            addMessage(t("உள்ளீட்டுப் பகுதி காலியாக உள்ளது. மீண்டும் திறக்கவும்.",
+                    "The input section is empty. Please reopen this page."));
+        }
+        bodyScroll.post(() -> {
+            if (closed || bodyScroll == null) return;
+            bodyScroll.scrollTo(0, 0);
+            bodyScroll.requestLayout();
+        });
+        overlay.requestLayout();
     }
 
     private void setTitle(String ta, String en) { pageTitle.setText(t(ta, en)); }
