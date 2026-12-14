@@ -67,6 +67,9 @@ final class NativeMarriageMatchingView {
     private static final int YEAR_DETAIL = 9;
     private static final int PERSON_MENU = 10;
     private static final int PERSON_DETAIL = 11;
+    static final int ENTRY_HOME = 0;
+    static final int ENTRY_TEN_PORUTHAM = 1;
+    static final int ENTRY_ADVANCED = 2;
     private static final int MODE_BASIC = 1;
     private static final int MODE_ADVANCED = 2;
 
@@ -137,6 +140,7 @@ final class NativeMarriageMatchingView {
     private final FrameLayout root;
     private final SmvNativeCalculationRuntime runtime;
     private final Runnable onClose;
+    private final int entryPoint;
     private final FrameLayout overlay;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService placeWorker = Executors.newSingleThreadExecutor();
@@ -158,11 +162,12 @@ final class NativeMarriageMatchingView {
 
     NativeMarriageMatchingView(Context context, FrameLayout root,
                                SmvNativeCalculationRuntime runtime,
-                               boolean english, Runnable onClose) {
+                               boolean english, int entryPoint, Runnable onClose) {
         this.context = context;
         this.root = root;
         this.runtime = runtime;
         this.english = english;
+        this.entryPoint = entryPoint;
         this.onClose = onClose;
         this.overlay = new FrameLayout(context);
         overlay.setBackgroundColor(Color.parseColor("#FFF6E3"));
@@ -173,7 +178,15 @@ final class NativeMarriageMatchingView {
         root.addView(overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         history.clear();
-        history.add(new Page(HOME, ""));
+        if (entryPoint == ENTRY_TEN_PORUTHAM) {
+            matchMode = MODE_BASIC;
+            history.add(new Page(METHOD_MENU, ""));
+        } else if (entryPoint == ENTRY_ADVANCED) {
+            matchMode = MODE_ADVANCED;
+            history.add(new Page(INPUT, ""));
+        } else {
+            history.add(new Page(HOME, ""));
+        }
         renderPage();
     }
 
