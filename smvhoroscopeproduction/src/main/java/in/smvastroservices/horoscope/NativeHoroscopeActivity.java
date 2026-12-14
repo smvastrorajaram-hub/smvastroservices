@@ -18,9 +18,12 @@ import android.text.TextWatcher;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
+import android.widget.TableLayout;
+import android.widget.TableRow;
 import android.widget.ArrayAdapter;
 import android.widget.AdapterView;
 import android.widget.TextView;
@@ -755,10 +758,11 @@ public final class NativeHoroscopeActivity extends Activity {
                     new AlertDialog.Builder(NativeHoroscopeActivity.this)
                             .setTitle("பிறந்த இடத்தைத் தேர்வு செய்யவும் / Select Birth Place")
                             .setItems(labels, (dialog, which) -> {
-                                person.selectedPlace = matches.get(which);
-                                person.birthPlace.setText(person.selectedPlace.optString("place"));
-                                person.placeStatus.setText("✓ " + person.selectedPlace.optString("place")
-                                        + " · " + person.selectedPlace.optString("timezone"));
+                                JSONObject selected = matches.get(which);
+                                person.birthPlace.setText(selected.optString("place"));
+                                person.selectedPlace = selected;
+                                person.placeStatus.setText("✓ " + selected.optString("place")
+                                        + " · " + selected.optString("timezone"));
                             })
                             .setNegativeButton("Cancel", null)
                             .show();
