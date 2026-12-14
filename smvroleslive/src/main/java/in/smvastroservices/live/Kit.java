@@ -530,6 +530,19 @@ public final class Kit {
         box.addView(holder, lp);
     }
 
+    /** A plain paragraph without the quote accent bar, for review messages. */
+    public void addPlainParagraph(LinearLayout box, String text) {
+        TextView view = new TextView(activity);
+        view.setText(text);
+        view.setTextColor(ui.ink());
+        view.setTextSize(14);
+        view.setLineSpacing(dp(2), 1.05f);
+        view.setPadding(dp(2), dp(2), dp(2), dp(2));
+        LinearLayout.LayoutParams lp = params();
+        lp.topMargin = dp(10);
+        box.addView(view, lp);
+    }
+
     /** A label / value line with a thin divider above it. */
     public void addRow(LinearLayout box, String label, String value, final String copyValue) {
         View line = new View(activity);
