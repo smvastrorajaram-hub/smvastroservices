@@ -666,7 +666,7 @@ test('Native HOROSCOPE Marriage Matching is separate from individual Horoscope A
   assert.match(view, /PERSON_MENU=8,PERSON_DETAIL=9/);
   assert.match(view, /renderPersonMenu\(String person\)/);
   assert.match(view, /renderPersonDetail\(String key\)/);
-  assert.match(view, /push\(PERSON_DETAIL,person\+"\\\|\+"\+area\)/);
+  assert.ok(view.includes('push(PERSON_DETAIL,person+"|"+area)'));
   const overviewOnly = view.slice(view.indexOf('private void renderDeepDetail'),
     view.indexOf('private void renderPersonMenu'));
   assert.doesNotMatch(overviewOnly, /Iterator<String> keys|for\s*\(/,
