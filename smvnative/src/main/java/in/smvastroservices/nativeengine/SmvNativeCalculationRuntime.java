@@ -174,6 +174,11 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         return runHoroscopeOperation("matching", input, "Marriage Matching");
     }
 
+    /** Calculate the ten Poruthams from the selected Rasi and Nakshatra Pada values. */
+    public CompletableFuture<JSONObject> matchingBasic(JSONObject input) {
+        return runHoroscopeOperation("matchingBasic", input, "Basic Marriage Porutham");
+    }
+
     /** Calculate the 43 Advanced Analysis prediction areas only when the user opens that section. */
     public CompletableFuture<JSONObject> predictions(JSONObject input) {
         return runHoroscopeOperation("predictions", input, "Advanced Predictions");
