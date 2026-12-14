@@ -144,3 +144,36 @@ test('SMV HOROSCOPE native calculation app keeps Firebase login and registration
   assert.ok(!activity.includes('WebView') && !activity.includes('android.webkit'));
   assert.doesNotMatch(activity, /Firebase கணக்கு|Firebase Account|accountEmail|accountPassword|registerSubmit/);
 });
+
+
+test('native HOROSCOPE exposes offline Marriage Matching and 43-area Advanced Analysis operations', async () => {
+  const engine = await read('public/horoscope/native-horoscope-engine.mjs');
+  const analysis = await read('public/horoscope/native-marriage-analysis.mjs');
+  const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  assert.match(engine, /export async function matching\(input\)/);
+  assert.match(engine, /export async function predictions\(input\)/);
+  assert.match(engine, /buildMarriageMatching/);
+  assert.match(analysis, /matching-timeline[.]mjs/);
+  assert.match(analysis, /horoscope-life-engine[.]js/);
+  assert.match(analysis, /d1-time-reading[.]js/);
+  assert.match(analysis, /SMVDeep[.]engine[.]predictAll/);
+  assert.match(analysis, /forecastHorizonYears|years:Number\(options[.]years\)\|\|15/);
+  assert.match(bridge, /CompletableFuture<JSONObject> matching\(JSONObject input\)/);
+  assert.match(bridge, /CompletableFuture<JSONObject> predictions\(JSONObject input\)/);
+  assert.match(bridge, /SMVNativeHoroscope[.]" \+ method/);
+});
+
+test('Native Advanced Analysis carries the selected divisional Ascendant and bilingual Nakshatra-Pada table data', async () => {
+  const engine = await read('public/horoscope/offline/astro_advanced.browser.mjs');
+  assert.match(engine, /lagnaLongitude/);
+  assert.match(engine, /lagnaRasi/);
+  assert.match(engine, /lagnaNakshatra/);
+  assert.match(engine, /lagnaPada/);
+  assert.match(engine, /const ds=\[1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60\]/);
+  const view = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeAdvancedAnalysisView.java');
+  assert.match(view, /private void renderVarga/);
+  assert.match(view, /HoroscopeChartView/);
+  assert.match(view, /private void renderKota/);
+  assert.match(view, /private void renderSudarshana/);
+  assert.match(view, /private void renderSarvatobhadra/);
+});
