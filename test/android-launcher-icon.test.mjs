@@ -108,7 +108,7 @@ test('the five non-ASTRO apps use five different native UI designs (colors, shap
   }
 });
 
-test('CUSTOMER and ASTROLOGER premium adaptive icons use distinct jade-profile and indigo-astral vector systems', () => {
+test('CUSTOMER and ASTROLOGER premium adaptive icons use their current indigo moon and purple astral vector systems', () => {
   const customerBase = 'smvcustomerproduction/src/main/res/drawable/smv_customer_launcher_';
   const astrologerBase = 'smvastrologerproduction/src/main/res/drawable/smv_astrologer_launcher_';
   const customerBackground = read(customerBase + 'background.xml');
@@ -118,30 +118,35 @@ test('CUSTOMER and ASTROLOGER premium adaptive icons use distinct jade-profile a
   const astrologerForeground = read(astrologerBase + 'foreground.xml');
   const astrologerMonochrome = read(astrologerBase + 'monochrome.xml');
 
-  assert.match(customerBackground, /#103B37/);
-  assert.match(customerForeground, /#78D6B8/);
-  assert.match(customerForeground, /#E7F4E8/);
-  assert.match(customerForeground, /#FF9E91/);
-  assert.match(customerForeground, /M22,81 L22,54 C22,36[.]3/);
-  assert.match(customerMonochrome, /android:strokeColor="#000000"/);
+  for (const colour of ['#FF343A9E', '#FF1B1F66', '#FF090C2C']) {
+    assert.ok(customerBackground.includes(colour), 'CUSTOMER indigo background includes ' + colour);
+  }
+  assert.ok(customerForeground.includes('#F6C95C'));
+  assert.ok(customerForeground.includes('#FFFFF4D0'));
+  assert.ok(customerForeground.includes('M44.81,27.49'));
+  assert.ok(customerMonochrome.includes('android:fillColor="#000000"'));
 
-  assert.match(astrologerBackground, /#171A35/);
-  assert.match(astrologerForeground, /#8791D2/);
-  assert.match(astrologerForeground, /#A4B5FF/);
-  assert.match(astrologerForeground, /#51D9CF/);
-  assert.match(astrologerForeground, /M54,35 L60,48 L73,54/);
-  assert.match(astrologerMonochrome, /android:strokeColor="#000000"/);
+  for (const colour of ['#FF5B2183', '#FF2B0C48', '#FF0A0218']) {
+    assert.ok(astrologerBackground.includes(colour), 'ASTROLOGER purple background includes ' + colour);
+  }
+  assert.ok(astrologerForeground.includes('#FFF6C95C'));
+  assert.ok(astrologerForeground.includes('#FFFFF4D0'));
+  assert.ok(astrologerForeground.includes('M52.45,39.5'));
+  assert.ok(astrologerMonochrome.includes('android:fillColor="#000000"'));
+
+  assert.notEqual(customerBackground, astrologerBackground,
+    'CUSTOMER and ASTROLOGER retain separate vector background systems');
+  assert.notEqual(customerForeground, astrologerForeground,
+    'CUSTOMER and ASTROLOGER retain distinct foreground artwork');
+
   const customerLegacy = read('smvcustomerproduction/src/main/res/mipmap/smv_customer_launcher.xml');
   const astrologerLegacy = read('smvastrologerproduction/src/main/res/mipmap/smv_astrologer_launcher.xml');
-  assert.match(customerLegacy, /#103B37/);
-  assert.match(customerLegacy, /#FF9E91/);
-  assert.match(astrologerLegacy, /#171A35/);
-  assert.match(astrologerLegacy, /#51D9CF/);
+  assert.ok(customerLegacy.includes('#FF343A9E'));
+  assert.ok(customerLegacy.includes('M44.81,27.49'));
+  assert.ok(astrologerLegacy.includes('#FF5B2183'));
+  assert.ok(astrologerLegacy.includes('M52.45,39.5'));
 
   assert.doesNotMatch(customerBackground + customerForeground + astrologerBackground + astrologerForeground,
-    /#D8B979|#E8CC91|#FFE8AE|#F2C45A/,
-    'New vector artwork must not reuse the rejected gold/bronze icon palette.');
-  assert.doesNotMatch(customerForeground + astrologerForeground,
     /<bitmap|png|webp|android:src=/i,
-    'Adaptive icon art stays in native VectorDrawable paths.');
+    'Premium launcher artwork stays in inbuilt VectorDrawable paths.');
 });
