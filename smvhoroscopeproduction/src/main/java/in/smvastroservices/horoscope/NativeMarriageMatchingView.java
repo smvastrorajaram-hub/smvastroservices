@@ -242,13 +242,10 @@ final class NativeMarriageMatchingView {
         LinearLayout toolbar = new LinearLayout(context);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        Button back = new Button(context);
-        back.setText(page.kind == HOME ? t("மூடு\nClose", "Close") : t("← பின்\n← Back", "← Back"));
-        NativeUi.styleChoice(back, page.kind != HOME);
-        back.setMinHeight(NativeUi.dpValue(context, 42));
-        back.setOnClickListener(v -> handleBack());
-        toolbar.addView(back, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Keep the title visually centered without adding a Back/Close UI control.
+        View titleBalance = new View(context);
+        toolbar.addView(titleBalance, new LinearLayout.LayoutParams(
+                NativeUi.dpValue(context, 34), ViewGroup.LayoutParams.WRAP_CONTENT));
         pageTitle = new TextView(context);
         pageTitle.setTextSize(18);
         pageTitle.setTextColor(NativeUi.INK);
@@ -258,7 +255,9 @@ final class NativeMarriageMatchingView {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView mark = label("SMV", 12, true);
         mark.setTextColor(NativeUi.BRIGHT_BOLD_GOLD);
-        toolbar.addView(mark);
+        mark.setGravity(Gravity.CENTER);
+        toolbar.addView(mark, new LinearLayout.LayoutParams(
+                NativeUi.dpValue(context, 34), ViewGroup.LayoutParams.WRAP_CONTENT));
         shell.addView(toolbar, matchWrap());
         View divider = new View(context);
         divider.setBackgroundColor(NativeUi.BORDER_GOLD);
@@ -626,15 +625,14 @@ final class NativeMarriageMatchingView {
         selection.rasiSpinner = new Spinner(context);
         List<String> rasiNames = new ArrayList<>();
         for (int i = 0; i < 12; i++) rasiNames.add(RASI_TA[i] + " / " + RASI_EN[i]);
-        ArrayAdapter<String> rasiAdapter = new ArrayAdapter<>(context,
-                android.R.layout.simple_spinner_item, rasiNames);
-        rasiAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        selection.rasiSpinner.setAdapter(rasiAdapter);
+        selection.rasiSpinner.setAdapter(createSelectionBoxAdapter(rasiNames));
+        styleSelectionSpinner(selection.rasiSpinner);
         card.addView(selection.rasiSpinner, matchWrap());
 
         card.addView(label(t("நட்சத்திரம் மற்றும் பாதம் / Nakshatra & Pada",
                 "Nakshatra & Pada"), 13, true), matchWrap());
         selection.starSpinner = new Spinner(context);
+        styleSelectionSpinner(selection.starSpinner);
         card.addView(selection.starSpinner, matchWrap());
         selection.rasiSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -660,6 +658,45 @@ final class NativeMarriageMatchingView {
         body.addView(card, lp);
     }
 
+    private ArrayAdapter<String> createSelectionBoxAdapter(List<String> values) {
+        return new ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, values) {
+            {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            }
+
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                TextView item = (TextView) super.getView(position, convertView, parent);
+                styleSelectionText(item, false);
+                return item;
+            }
+
+            @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView item = (TextView) super.getDropDownView(position, convertView, parent);
+                styleSelectionText(item, true);
+                return item;
+            }
+        };
+    }
+
+    private void styleSelectionSpinner(Spinner spinner) {
+        spinner.setBackground(NativeUi.inputBackground(context));
+        spinner.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 3),
+                NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 3));
+        spinner.setMinimumHeight(NativeUi.dpValue(context, 52));
+        spinner.setDropDownVerticalOffset(NativeUi.dpValue(context, 4));
+    }
+
+    private void styleSelectionText(TextView item, boolean dropdown) {
+        item.setTextColor(NativeUi.INK);
+        item.setTextSize(14);
+        item.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 10),
+                NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 10));
+        item.setMinHeight(NativeUi.dpValue(context, 48));
+        item.setBackground(dropdown ? NativeUi.inputBackground(context) : null);
+    }
+
     private List<int[]> starPadaOptions(int rasiIndex) {
         List<int[]> options = new ArrayList<>();
         for (int offset = 0; offset < 9; offset++) {
@@ -676,10 +713,8 @@ final class NativeMarriageMatchingView {
             String star = english ? STAR_EN[item[0]] : STAR_TA[item[0]];
             labels.add(star + " • " + t("பாதம் ", "Pada ") + item[1]);
         }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
-                android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        selection.starSpinner.setAdapter(adapter);
+        selection.starSpinner.setAdapter(createSelectionBoxAdapter(labels));
+        styleSelectionSpinner(selection.starSpinner);
         selection.starIndex = options.get(0)[0];
         selection.pada = options.get(0)[1];
     }
@@ -721,67 +756,108 @@ final class NativeMarriageMatchingView {
         return String.valueOf(e.getMessage());
     }
 
+    /**
+     * Advanced matching results stay on one continuous scroll screen:
+     * the complete Ten Porutham report first, followed by the deep analysis
+     * section and its detailed drill-down choices.
+     */
     private void renderResultsMenu() {
-        setTitle("மேம்பட்ட திருமணப் பொருத்த ஆய்வு","Advanced Marriage Matching Analysis");
-        JSONObject basic=matchingResult==null?null:matchingResult.optJSONObject("basic");
-        if(basic!=null) {
-            JSONObject stars=basic.optJSONObject("stars");
-            addMessage((stars==null?"":stars.optString("bride")+" / "+stars.optString("groom")+" • ")
-                    +basic.optInt("score")+"/"+basic.optInt("maxScore")+" "+t("பொருத்தங்கள்","Poruthams"));
-        }
-        addSelector("பத்து பொருத்தம்\\nTen Porutham",
-                t("அடிப்படை பொருத்த அட்டவணை மற்றும் குறிப்புகள்","Basic porutham table and review notes"),
-                ()->push(BASIC,""));
-        addSelector("மேம்பட்ட திருமணப் பொருத்த ஆய்வு\\nDeep Marriage Matching Analysis",
-                t("இருவரின் ஜாதக ஆதாரம், கூட்டு உறவு ஆய்வு, 15 ஆண்டு வாழ்க்கை ஒப்பீடு",
-                        "Both natal charts, combined relationship evidence and 15-year life comparison"),
-                ()->push(DEEP_MENU,""));
+        setTitle("மேம்பட்ட திருமணப் பொருத்த ஆய்வு", "Advanced Marriage Matching Analysis");
+        addSectionHeading(t("I. பத்து பொருத்தம்", "I. Ten Porutham"));
+        renderBasicContent(false);
+        addSectionHeading(t("II. மேம்பட்ட திருமணப் பொருத்த ஆய்வு",
+                "II. Advanced Marriage Matching"));
+        renderDeepMenuContent();
         addMessage(t("இங்கு தனிநபர் ஜாதகப் பலன் தனியாக வழங்கப்படாது; இருவருக்கிடையிலான பொருத்தம் மட்டுமே ஆய்வு செய்யப்படும்.",
                 "This report evaluates compatibility between the two partners, not individual horoscope predictions."));
     }
 
     private void renderBasic() {
-        setTitle("அடிப்படை நட்சத்திரப் பொருத்தம்","Basic Nakshatra Porutham");
-        JSONObject basic=matchingResult.optJSONObject("basic");
-        if(basic==null){addMessage(t("அடிப்படை பொருத்தத் தரவு கிடைக்கவில்லை.","Basic matching data is unavailable."));return;}
-        addMessage(basic.optInt("score")+"/"+basic.optInt("maxScore")+" "+t("பொருத்தங்கள்","Poruthams"));
-        JSONObject stars=basic.optJSONObject("stars");
-        if(stars!=null) {
-            addKeyValue(stars.optString("bride")+" • "+t("பாதம்","Pada")+" "+stars.optString("bridePada"),t("மணமகள் ஜன்ம நட்சத்திரம்","Bride Birth Star"));
-            addKeyValue(stars.optString("groom")+" • "+t("பாதம்","Pada")+" "+stars.optString("groomPada"),t("மணமகன் ஜன்ம நட்சத்திரம்","Groom Birth Star"));
+        setTitle("அடிப்படை நட்சத்திரப் பொருத்தம்", "Basic Nakshatra Porutham");
+        renderBasicContent(true);
+    }
+
+    private void renderBasicContent(boolean includeDeepReminder) {
+        JSONObject basic = matchingResult == null ? null : matchingResult.optJSONObject("basic");
+        if (basic == null) {
+            addMessage(t("அடிப்படை பொருத்தத் தரவு கிடைக்கவில்லை.",
+                    "Basic matching data is unavailable."));
+            return;
         }
-        JSONArray rows=basic.optJSONArray("rows");
-        renderTable(rows);
-        JSONObject nadi=basic.optJSONObject("nadi");
-        if(nadi!=null)addKeyValue(nadi.optString("detail")+" • "+(nadi.optBoolean("ok")?t("பொருந்துகிறது","Compatible"):t("மீளாய்வு தேவை","Needs review")),
-                t("நாடி பொருத்தம்","Nadi Porutham"));
-        JSONObject signs=basic.optJSONObject("moonSigns");
-        if(signs!=null)addKeyValue(signs.optString("bride")+" / "+signs.optString("groom")+" • "+signs.optInt("distance"),
-                t("சந்திர ராசி ஒப்பீடு","Moon Sign Comparison"));
-        JSONArray critical=basic.optJSONArray("critical");
-        for(int i=0;critical!=null&&i<critical.length();i++)addMessage(critical.optString(i));
-        addMessage(t("பொருத்த மதிப்பெண் மட்டும் வைத்து இறுதி முடிவு செய்ய வேண்டாம்; Deep Marriage Matching Analysis-இல் இரு ஜாதகங்களின் கூடுதல் ஆதாரங்களையும் பார்க்கவும்.",
-                "Do not use the score alone as a final decision; review the additional evidence in Deep Marriage Matching Analysis."));
+        addMessage(basic.optInt("score") + "/" + basic.optInt("maxScore") + " "
+                + t("பொருத்தங்கள்", "Poruthams"));
+        JSONObject stars = basic.optJSONObject("stars");
+        if (stars != null) {
+            addKeyValue(stars.optString("bride") + " • " + t("பாதம்", "Pada") + " "
+                            + stars.optString("bridePada"),
+                    t("மணமகள் ஜன்ம நட்சத்திரம்", "Bride Birth Star"));
+            addKeyValue(stars.optString("groom") + " • " + t("பாதம்", "Pada") + " "
+                            + stars.optString("groomPada"),
+                    t("மணமகன் ஜன்ம நட்சத்திரம்", "Groom Birth Star"));
+        }
+        renderTable(basic.optJSONArray("rows"));
+        JSONObject nadi = basic.optJSONObject("nadi");
+        if (nadi != null) {
+            addKeyValue(nadi.optString("detail") + " • "
+                            + (nadi.optBoolean("ok") ? t("பொருந்துகிறது", "Compatible")
+                            : t("மீளாய்வு தேவை", "Needs review")),
+                    t("நாடி பொருத்தம்", "Nadi Porutham"));
+        }
+        JSONObject signs = basic.optJSONObject("moonSigns");
+        if (signs != null) {
+            addKeyValue(signs.optString("bride") + " / " + signs.optString("groom")
+                            + " • " + signs.optInt("distance"),
+                    t("சந்திர ராசி ஒப்பீடு", "Moon Sign Comparison"));
+        }
+        JSONArray critical = basic.optJSONArray("critical");
+        for (int i = 0; critical != null && i < critical.length(); i++) {
+            addMessage(critical.optString(i));
+        }
+        if (includeDeepReminder) {
+            addMessage(t("பொருத்த மதிப்பெண் மட்டும் வைத்து இறுதி முடிவு செய்ய வேண்டாம்; "
+                            + "மேம்பட்ட திருமண ஆய்வில் இரு ஜாதகங்களின் கூடுதல் ஆதாரங்களையும் பார்க்கவும்.",
+                    "Do not use the score alone as a final decision; review the additional "
+                            + "evidence in Advanced Marriage Matching."));
+        }
     }
 
     private void renderDeepMenu() {
-        setTitle("மேம்பட்ட திருமணப் பொருத்த ஆய்வு","Advanced Marriage Matching Analysis");
-        JSONObject deep=matchingResult.optJSONObject("deep");
-        if(deep!=null)addMessage(deep.optString("summary"));
-        addSelector(t("மணமகள் – ஆழமான ஆய்வு","Bride – Deep Analysis"),
-                t("முதலில் ஒரு ஜாதகப் பகுதி அல்லது வாழ்க்கைப் பலனைத் தேர்ந்தெடுக்கவும்",
-                        "Choose one chart-evidence section or life-prediction domain"),
-                ()->push(PERSON_MENU,"bride"));
-        addSelector(t("மணமகன் – ஆழமான ஆய்வு","Groom – Deep Analysis"),
-                t("முதலில் ஒரு ஜாதகப் பகுதி அல்லது வாழ்க்கைப் பலனைத் தேர்ந்தெடுக்கவும்",
-                        "Choose one chart-evidence section or life-prediction domain"),
-                ()->push(PERSON_MENU,"groom"));
-        addSelector(t("இரு ஜாதகங்களின் கூட்டு உறவு ஆய்வு","Combined Relationship Analysis"),
-                t("முக்கிய உறவு காரணிகள் மற்றும் பரஸ்பர ஒத்திசைவு","Key relationship factors and mutual compatibility"),
-                ()->push(DEEP_DETAIL,"overview"));
-        addSelector(t("15 ஆண்டு திருமண வாழ்க்கை ஒப்பீடு","15-Year Married-Life Comparison"),
-                t("ஒவ்வொரு ஆண்டின் தசா–புக்தி, கோச்சாரம், கூட்டு காலங்கள்","Annual Dasha–Bhukti, transits and shared periods"),
-                ()->push(YEAR_MENU,""));
+        setTitle("மேம்பட்ட திருமணப் பொருத்த ஆய்வு", "Advanced Marriage Matching Analysis");
+        renderDeepMenuContent();
+    }
+
+    private void renderDeepMenuContent() {
+        JSONObject deep = matchingResult == null ? null : matchingResult.optJSONObject("deep");
+        if (deep != null) addMessage(deep.optString("summary"));
+        addSelector(t("மணமகள் – ஆழமான ஆய்வு", "Bride – Deep Analysis"),
+                t("ஜாதக ஆதாரங்கள் மற்றும் வாழ்க்கைப் பலன்களைத் தேர்ந்தெடுக்கவும்",
+                        "Choose natal chart evidence and life-prediction domains"),
+                () -> push(PERSON_MENU, "bride"));
+        addSelector(t("மணமகன் – ஆழமான ஆய்வு", "Groom – Deep Analysis"),
+                t("ஜாதக ஆதாரங்கள் மற்றும் வாழ்க்கைப் பலன்களைத் தேர்ந்தெடுக்கவும்",
+                        "Choose natal chart evidence and life-prediction domains"),
+                () -> push(PERSON_MENU, "groom"));
+        addSelector(t("இரு ஜாதகங்களின் கூட்டு உறவு ஆய்வு", "Combined Relationship Analysis"),
+                t("முக்கிய உறவு காரணிகள் மற்றும் பரஸ்பர ஒத்திசைவு",
+                        "Key relationship factors and mutual compatibility"),
+                () -> push(DEEP_DETAIL, "overview"));
+        addSelector(t("15 ஆண்டு திருமண வாழ்க்கை ஒப்பீடு", "15-Year Married-Life Comparison"),
+                t("ஒவ்வொரு ஆண்டின் தசா–புக்தி, கோச்சாரம், கூட்டு காலங்கள்",
+                        "Annual Dasha–Bhukti, transits and shared periods"),
+                () -> push(YEAR_MENU, ""));
+    }
+
+    private void addSectionHeading(String value) {
+        TextView heading = label(value, 16, true);
+        heading.setTextColor(Color.parseColor("#8E1B2E"));
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.setBackground(NativeUi.inputBackground(context));
+        heading.setPadding(NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 10),
+                NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 10));
+        LinearLayout.LayoutParams params = matchWrap();
+        params.topMargin = NativeUi.dpValue(context, 8);
+        params.bottomMargin = NativeUi.dpValue(context, 8);
+        body.addView(heading, params);
     }
 
     private void renderDeepDetail(String key) {
