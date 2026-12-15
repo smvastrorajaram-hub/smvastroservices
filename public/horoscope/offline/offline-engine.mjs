@@ -19,11 +19,20 @@ export async function full(body){
  // Nakshatra Porutham should not pay to parse modules it never calculates.
  // Keep the Advanced module URL versioned so deployed PWAs/WebViews do not
  // reuse a cached calculation module after report-language changes.
- const [{advanced},{phase4Dasa}]=await Promise.all([
+ const [{advanced},{phase4Dasa},{calculateNumerology},{buildAdditionalReferences}]=await Promise.all([
   import('./astro_advanced.browser.mjs?v=20261201-bphs-eleven-upagrahas-v1'),
-  import('./dasa_engine.browser.mjs')
+  import('./dasa_engine.browser.mjs'),
+  import('./numerology.browser.mjs?v=20261215-shared-numerology-v1'),
+  import('./advanced-reference.browser.mjs?v=20261215-advanced-reference-v1')
  ]);
  const adv=advanced(chart,lang);
+ // Reuse the Website's shared SMV Numerology formula/matrix, and the Website's
+ // existing D20/Varga placements for deity-reference output.
+ const extras=buildAdditionalReferences(chart,adv,lang);
+ adv.numerology=calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||'');
+ adv.dailyMantras=extras.dailyMantras;
+ adv.adhidevatas=extras.adhidevatas;
+ adv.deities=extras.deities;
  // Preserve the chart-level BPHS Kala Vela payload explicitly through the
  // Advanced Analysis envelope; the solar-derived five remain in v5.upagrahas.
  const bookUpagrahas=chart?.upagrahas||adv?.v5?.bookUpagrahas||null;
