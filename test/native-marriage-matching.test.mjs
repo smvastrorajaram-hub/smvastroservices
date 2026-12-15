@@ -186,20 +186,18 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   assert.match(gradle, /native-deep-matching-source\.mjs/);
 });
 
-test('Basic Marriage report uses only the 10 Porutham score and the two requested Deep sections', async () => {
+test('Basic Marriage report uses only the 10 Porutham score and a shared overall summary', async () => {
   const activity = await read(javaDir + 'MarriageReport.java');
-  assert.match(activity, /int total = p\.optInt\("total", 10\)/);
-  assert.match(activity, /int score = p\.optInt\("score", 0\)/);
-  assert.doesNotMatch(activity, /deepPoints\.optInt\("(?:total|pass)"\)/,
-    'The separate Deep Matching 11-factor count must not replace the 10-Porutham score.');
-  assert.match(activity, /String\[\] wanted = \{"porutham", "summary"\}/);
-  assert.match(activity, /deepBasicSections\(card, deep\)/);
-  assert.doesNotMatch(activity, /JSONObject reading = p\.optJSONObject\("reading"\)/,
-    'The legacy Nakshatra married-life reading remains removed from the Basic result.');
-  assert.match(activity, /if \(deep != null\) deepBlock\(deep\)/,
-    'The full Deep Matching report remains available after the Basic section.');
+  assert.match(activity, /int total = p\\.optInt\\("total", 10\\)/);
+  assert.match(activity, /int score = p\\.optInt\\("score", 0\\)/);
+  assert.doesNotMatch(activity, /deepPoints\\.optInt\\("(?:total|pass)"\\)/,
+    'The separate Deep Matching count must not replace the 10-Porutham score.');
+  assert.match(activity, /overallSummary\\(card, p, deep\\)/);
+  assert.doesNotMatch(activity, /JSONObject reading = p\\.optJSONObject\\("reading"\\)/,
+    'The legacy Nakshatra married-life reading remains removed.');
+  assert.match(activity, /if \\(deep != null\\) deepBlock\\(deep\\)/,
+    'The other Deep Matching sections remain available.');
 });
-
 test('Android Marriage Matching shows only Basic Porutham, Deep Matching and life results', async () => {
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);
@@ -232,6 +230,8 @@ test('Both Basic input modes share the concise pair, overall summary and Nakshat
   assert.match(report, /ஒட்டுமொத்தச் சுருக்கம்/);
   assert.match(report, /நட்சத்திரப் பொருத்தங்கள்/);
   assert.match(report, /Nakshatra Compatibility/);
+  assert.doesNotMatch(report, /11 அம்சங்கள்|11 aspects|11 factors/,
+    'The Basic heading must not advertise an 11-aspect count.');
   assert.doesNotMatch(report, /ஒவ்வொரு பொருத்தத்தின் விளக்கம்|Explanation of each Porutham/);
   assert.doesNotMatch(report, /row\.optString\("detail"\)/,
     'Individual Porutham detail text is no longer displayed in the Basic table.');
