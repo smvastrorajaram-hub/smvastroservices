@@ -66,16 +66,16 @@ test('SMV ASTRO is a standalone native Firebase account app with server-authoriz
   assert.equal(manifest.includes('in.smvastroservices.calendar'), false);
 });
 
-test('SMV HOROSCOPE form orders Name, Gender, Result Language and Chart Style before birth details', async () => {
+test('SMV HOROSCOPE form follows the uploaded ZIP order: Result Language, Chart Style, Native Name, Gender and birth details', async () => {
   const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const name = source.indexOf('name = field(page, "ஜாதகப் பெயர் / Native Name", "")');
-  const gender = source.indexOf('TextView genderCaption = text("பாலினம் / Gender"');
   const language = source.indexOf('TextView languageCaption = text("பலன் மொழி / Result Language"');
   const style = source.indexOf('TextView styleCaption = text("ஜாதகக் கட்ட அமைப்பு / Chart Style"');
+  const name = source.indexOf('name = field(page, "ஜாதகப் பெயர் / Native Name", "")');
+  const gender = source.indexOf('TextView genderCaption = text("பாலினம் / Gender"');
   const date = source.indexOf('date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "")');
   const time = source.indexOf('time = field(page, "பிறந்த நேரம் / Birth time", "")');
-  assert.ok(name >= 0 && gender > name && language > gender && style > language && date > style && time > date,
-    'Native Name → Gender → Result Language → Chart Style → Birth Date → Birth Time.');
+  assert.ok(language >= 0 && style > language && name > style && gender > name && date > gender && time > date,
+    'Result Language → Chart Style → Native Name → Gender → Birth Date → Birth Time.');
   assert.ok(source.includes('genderMale = choice(genderRow, "ஆண்\\nMale"'));
   assert.ok(source.includes('genderFemale = choice(genderRow, "பெண்\\nFemale"'));
   assert.match(source, /setGender\("M"\)/);
@@ -84,7 +84,6 @@ test('SMV HOROSCOPE form orders Name, Gender, Result Language and Chart Style be
   assert.match(source, /time\.setHint\("HH:MM:SS"\)/);
   assert.match(source, /input\.put\("gender", selectedGender\)/);
 });
-
 test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
   const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
   assert.match(parser, /year < 600 \|\| year > 2999/);
@@ -357,70 +356,98 @@ test('SMV ASTRO registration choices are colored native cards without form-openi
 });
 
 
-test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red navigation buttons', async () => {
+test('SMV HOROSCOPE and Marriage Matching use the uploaded ZIP native screen switch', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
+  const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
 
-  assert.match(activity, /NativeUi\.addHeader\(home, this, "SMV HOROSCOPE", "ஜாதகம் \/ Horoscope"\)/);
-  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope"\)/);
-  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility"\)/);
-  const basic = activity.indexOf('"அடிப்படை ஜாதகம்\\nBasic Horoscope"');
-  const advanced = activity.indexOf('"மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope"');
-  const results = activity.indexOf('"ஜாதக பலன்கள்\\nHoroscope Results"');
-  const marriage = activity.indexOf('"அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility"');
-  const marriageAdvanced = activity.indexOf('"மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility"');
-  const marriagePredictions = activity.indexOf('"திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions"');
-  assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results
-    && marriageAdvanced > marriage && marriagePredictions > marriageAdvanced);
-  assert.match(activity, /NativeUi\\.addCreamTitleBox\\(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions"\\)/);
-  assert.match(activity, /openMarriageAdvancedBirthInput\\(false\\)/);
-  assert.match(activity, /openMarriageAdvancedBirthInput\\(true\\)/);
-  assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
-  assert.match(activity, /NativeUi\.styleCompactButton\(button\)/);
-  assert.match(activity, /private void navigateTo\(int target\)/);
-  assert.match(activity, /navigationStack\.push\(currentScreen\)/);
-  assert.match(activity, /public void onBackPressed\(\)/);
-  assert.match(activity, /displayScreen\(navigationStack\.pop\(\)\)/);
-  assert.match(nativeUi, /public static void addCreamTitleBox\(/);
-  assert.match(nativeUi, /Color\.parseColor\("#FFF0CC"\)/);
-  assert.match(nativeUi, /public static void styleCompactButton\(/);
-  assert.doesNotMatch(activity, /setText\(["'](?:Back|பின் செல்|திரும்ப)\b/);
+  const header = activity.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope")');
+  const switchRow = activity.indexOf('addScreenSwitch(page)');
+  const createTitle = activity.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
+  assert.ok(header >= 0 && switchRow > header && createTitle > switchRow);
+
+  assert.match(activity, /private void addScreenSwitch\(LinearLayout container\)/);
+  assert.match(activity, /modeHoroscopeButtons\.add\(choice\(row, "ஜாதகம்\\nHoroscope"/);
+  assert.match(activity, /modeMarriageButtons\.add\(choice\(row, "திருமணப் பொருத்தம்\\nMarriage Matching"/);
+  assert.match(activity, /private void setAppMode\(boolean marriage\)/);
+  assert.match(activity, /page\.setVisibility\(marriage \? View\.GONE : View\.VISIBLE\)/);
+  assert.match(activity, /marriageHost\.setVisibility\(marriage \? View\.VISIBLE : View\.GONE\)/);
+  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, marriageHost, false\)/);
+
+  const language = activity.indexOf('TextView languageCaption = text("பலன் மொழி / Result Language"');
+  const style = activity.indexOf('TextView styleCaption = text("ஜாதகக் கட்ட அமைப்பு / Chart Style"');
+  const name = activity.indexOf('name = field(page, "ஜாதகப் பெயர் / Native Name", "")');
+  const gender = activity.indexOf('TextView genderCaption = text("பாலினம் / Gender"');
+  assert.ok(language >= 0 && style > language && name > style && gender > name);
+
+  assert.match(screen, /பிறந்த விவரங்கள்\\nBirth Details/);
+  assert.match(screen, /நட்சத்திரம் மட்டும்\\nStar Only/);
+  assert.match(screen, /15-year forecast and life results of both partners/);
 });
-
-test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and separate birth-detail inputs', async () => {
+test('SMV HOROSCOPE report renders the configured Basic, Advanced and Prediction sections', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-  assert.match(activity, /openMarriageMethods\(false\)/);
-  assert.match(activity, /openMarriageMethods\(true\)/);
-  assert.match(activity, /ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra/);
-  assert.match(activity, /பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place/);
-  assert.match(activity, /private void addRasiNakshatraPerson\(/);
-  assert.match(activity, /String\[\] matching = NAKSHATRA_BY_RASI\[position\]/);
-  assert.match(activity, /nakshatra\.setAdapter\(nakshatraAdapter\)/);
-  assert.match(activity, /RASI_TA = \{/);
-  assert.match(activity, /RASI_EN = \{/);
-  assert.match(activity, /NAKSHATRA_BY_RASI = \{/);
-  assert.match(activity, /"மேஷம்", "ரிஷபம்", "மிதுனம்"/);
-  assert.match(activity, /"Aries", "Taurus", "Gemini"/);
-  assert.match(activity, /private void addMarriageBirthPerson\(/);
-  assert.match(activity, /"பிறந்த தேதி \/ Birth Date \(DD\/MM\/YYYY\)"/);
-  assert.match(activity, /"பிறந்த நேரம் \/ Birth Time"/);
-  assert.match(activity, /"பிறந்த இடம் \/ Birth Place"/);
-  assert.match(activity, /NativeInputParser\.attachDateMask\(birthDate\)/);
-  assert.match(activity, /NativeInputParser\.attachTimeMask\(birthTime\)/);
-  assert.match(nativeUi, /public static void styleSpinner\(Spinner spinner\)/);
-  assert.match(activity, /private void displayScreen\(int screen\)/);
-  assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
-  assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
-});
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
 
-test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
+  // The uploaded ZIP uses the complete report by default rather than the removed three-tier HOME chooser.
+  assert.match(report, /private int reportTier = 2/);
+  assert.match(report, /void setReportTier\(int tier\)/);
+  assert.match(report, /if \(reportTier >= 1\)/);
+  assert.match(report, /if \(reportTier >= 2\)/);
+  assert.match(report, /new HoroscopeAdvancedReport\(context, host\)\.render\(result, style, english, pdfLayout\)/);
+  assert.match(report, /43-domain life Prediction Engine is not yet connected/);
+  assert.match(activity, /report\.render\(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name\.getText\(\)\.toString\(\)\)/);
+  assert.match(activity, /exportReport\.render\(lastResult, lastGochara, englishResult, chartStyle,/);
+});
+test('SMV HOROSCOPE opens the uploaded ZIP Marriage Matching screen with Birth Details and Star Only modes', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageReport.java');
+  const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+
+  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, marriageHost, false\)/);
+  assert.match(activity, /marriageScreen\.setRuntime\(value\)/);
+  assert.match(activity, /marriageScreen\.handleActivityResult\(requestCode, resultCode, data\)/);
+  assert.match(activity, /marriageScreen\.close\(\)/);
+  assert.match(screen, /பிறந்த விவரங்கள்\\nBirth Details/);
+  assert.match(screen, /நட்சத்திரம் மட்டும்\\nStar Only/);
+  assert.match(screen, /LIFE_CHUNK = 5/);
+  assert.match(screen, /new BirthPlacePicker\(activity, fullForm/);
+  assert.match(screen, /private void buildPdfButton\(\)/);
+  assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);
+  assert.match(runtime, /public CompletableFuture<JSONObject> marriageLife\(JSONObject input\)/);
+  assert.match(report, /Basic Nakshatra Porutham/);
+  assert.match(report, /Deep Marriage Matching Analysis/);
+  assert.match(report, /Life Results/);
+});
+test('SMV HOROSCOPE Advanced Analysis and selectable Varga/Chakra views remain connected to the native report', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const advanced = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java');
+  const astro = await read('public/horoscope/offline/astro_advanced.browser.mjs');
+  const marriageReport = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageReport.java');
+
+  assert.match(report, /new HoroscopeAdvancedReport\(context, host\)\.render\(result, style, english, pdfLayout\)/);
+  assert.match(advanced, /new Spinner\(context\)/);
+  assert.match(advanced, /new HoroscopeChartView\(context\)/);
+  assert.match(advanced, /renderVarga\(selectedHost/);
+  assert.match(advanced, /new KotaChakraView\(context\)/);
+  assert.match(advanced, /new SudarshanaChakraView\(context\)/);
+  assert.match(astro, /lagna:Number\.isFinite\(vargaLagnaLongitude\)/);
+  assert.match(astro, /pushkaraNavamsa:safe\(\(\)=>pushkaraNavamsa\(chart,lang\)\)/);
+
+  // Marriage Matching is an independent native screen, not an old HOME form-flow helper.
+  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, marriageHost, false\)/);
+  assert.match(marriageReport, /Deep Marriage Matching Analysis/);
+  assert.match(marriageReport, /15-year/);
+});
+test('SMV HOROSCOPE starts at the uploaded ZIP Create Horoscope screen without email/Firebase account features', async () => {
   const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
 
   const header = source.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
-  const create = source.indexOf('NativeUi.addCreamTitleBox(page, this, "ஜாதகக் கணிப்பு", "Create Horoscope")');
-  assert.ok(header >= 0 && create > header, 'Create Horoscope begins immediately after the app header.');
+  const switchRow = source.indexOf('addScreenSwitch(page)');
+  const create = source.indexOf('heading("ஜாதகக் கணிப்பு / Create Horoscope", NativeUi.BRIGHT_BOLD_GOLD, 20)');
+  assert.ok(header >= 0 && switchRow > header && create > switchRow,
+    'The app opens on the native Horoscope screen, with the Horoscope/Marriage switch above Create Horoscope.');
   assert.doesNotMatch(source, /Firebase|Email|Password|Register|Login|Logout|accountEmail|accountPassword|accountName|accountPhone|registrationFields|authStatus/i);
   assert.doesNotMatch(source, /signInWithPassword|signUp|send-verification-email|send-password-reset-email|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker|AUTH_PREFS|SMV_FIREBASE_API_KEY/);
   assert.match(source, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/,
@@ -432,7 +459,6 @@ test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Fire
   assert.match(await read('smvhoroscopeproduction/src/main/AndroidManifest.xml'), /android[.]permission[.]INTERNET/,
     'Internet remains enabled for worldwide location search and timezone lookup.');
 });
-
 test('SMV HOROSCOPE provides fast inline offline-first location autocomplete', async () => {
   const base = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
   const horoscope = await read(base + 'NativeHoroscopeActivity.java');
@@ -520,7 +546,7 @@ test('SMV HOROSCOPE shows North, South and East chart-style buttons in one row w
   assert.match(horoscope, /button[.]setMaxLines\(2\)/);
 });
 
-test('SMV HOROSCOPE displays location search results below Birth Place and coordinates below the results', async () => {
+test('SMV HOROSCOPE displays location search results below Birth Place, coordinates, then a visible UTC Time section', async () => {
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   const engine = await read('public/horoscope/native-horoscope-engine.mjs');
@@ -534,13 +560,13 @@ test('SMV HOROSCOPE displays location search results below Birth Place and coord
   assert.ok(placeField >= 0 && resultsView > placeField && resultsAdded > resultsView
     && searchStatus > resultsAdded && statusAdded > searchStatus
     && latitudeField > statusAdded && longitudeField > latitudeField,
-    'Search results must come immediately below Birth Place; the search status must follow the results and precede Latitude/Longitude.');
+    'Search results must come immediately below Birth Place; search status follows results and precedes Latitude/Longitude.');
   assert.match(horoscope, /latitude\.setFocusable\(false\)/);
   assert.match(horoscope, /longitude\.setFocusable\(false\)/);
   assert.match(horoscope, /latitude\.setText\(String\.valueOf\(lat\)\)/);
   assert.match(horoscope, /longitude\.setText\(String\.valueOf\(lon\)\)/);
-  assert.match(horoscope, /heading\("UTC நேர மாற்றம் \/ UTC Time", NativeUi\.INK, 14\)/,
-    'The UTC Time section heading must remain visible.');
+  assert.match(horoscope, /heading\("UTC நேர மாற்றம் \/ UTC Time"\)/,
+    'The current ZIP UI uses the one-argument UTC Time heading.');
   assert.match(horoscope, /utcStatus = text\("பிறந்த இடம் தேர்வு செய்த பிறகு/);
   assert.match(horoscope, /NativeUi\.styleOutput\(utcStatus\)/);
   assert.match(horoscope, /page\.addView\(utcStatus, params\(\)\)/);
@@ -557,7 +583,6 @@ test('SMV HOROSCOPE displays location search results below Birth Place and coord
   assert.match(engine, /utcDateTime: new Date\(utcMs\)\.toISOString\(\)/);
   assert.match(engine, /result\.utcContext = utcContext/);
 });
-
 test('Native HOROSCOPE calculation result sections have no rounded outer card border', async () => {
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');

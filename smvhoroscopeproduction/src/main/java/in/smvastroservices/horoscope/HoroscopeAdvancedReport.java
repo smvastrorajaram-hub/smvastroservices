@@ -68,11 +68,16 @@ final class HoroscopeAdvancedReport {
         // 1. Bhava special features + Pushkara Navamsa.
         LinearLayout card = section(title("1. பாவ சிறப்பு அம்சங்கள்", "1. Bhava Special Features"));
         JSONObject specialLagnas = phase1 == null ? null : phase1.optJSONObject("specialLagnas");
-        addItemsTable(card, specialLagnas == null ? null : specialLagnas.optJSONArray("items"),
-                new String[]{title("சிறப்பு லக்னம்", "Special Lagna"), title("ராசி", "Rasi"),
-                        title("பாகை", "Degree"), title("நட்சத்திரம்", "Nakshatra"),
-                        title("பாதம்", "Pada"), title("பயன்", "Purpose")},
-                new String[]{"name", "rasi", "degree", "nakshatra", "pada", "purpose"});
+        JSONObject bhavaFeatures = advanced.optJSONObject("bhavaSpecialFeatures");
+        if (bhavaFeatures == null && phase1 != null) bhavaFeatures = phase1.optJSONObject("bhavaSpecialFeatures");
+        addItemsTable(card, bhavaFeatures == null ? null : bhavaFeatures.optJSONArray("items"),
+                new String[]{title("சிறப்பு அம்சம்", "Special Feature"), title("பாவம்", "House"),
+                        title("கிரகம்", "Planet"), title("விளக்கம்", "Description")},
+                new String[]{"name", "house", "planet", "description"});
+        if (bhavaFeatures == null || bhavaFeatures.optJSONArray("items") == null) {
+            unavailableInside(card, title("வர்கோத்தமம், யோகி, சகயோகி, அவயோகி, முடக்கு ராசி / நட்சத்திரம் ஆகிய பாவச் சிறப்பு தரவுகள் இந்த native payload-ல் வழங்கப்படவில்லை.",
+                    "Vargottama, Yogi, Saha Yogi, Ava Yogi and Mudakku feature rows are not present in this native payload."));
+        }
         JSONObject pushkara = v5 == null ? null : v5.optJSONObject("pushkaraNavamsa");
         addSubTitle(card, title("புஷ்கர நவாம்சம்", "Pushkara Navamsa"));
         addItemsTable(card, pushkara == null ? null : pushkara.optJSONArray("items"),
@@ -207,14 +212,12 @@ final class HoroscopeAdvancedReport {
 
         // 12. Shadbala / Ishta-Kashta / Bhava Bala.
         card = section(title("12. கிரக & பாவக பலங்கள்", "12. Planetary & Bhava Strength"));
+        addSubTitle(card, title("ஷட்பலம்", "Shadbala"));
+        addShadbala(card, chart.optJSONArray("planets"));
         addSubTitle(card, title("இஷ்ட பலம் & கஷ்ட பலம்", "Ishta Bala & Kashta Bala"));
         addIshtaKashta(card, chart.optJSONArray("planets"));
-        addKeyValue(card, title("ஷட்பலம்", "Shadbala"),
-                title("அடிப்படை கணக்கீட்டுப் பகுதியில் உள்ள ஷட்பல அட்டவணை மேலே காட்டப்பட்டுள்ளது.",
-                        "The Shadbala table is shown above in the Basic Calculation section."));
-        addKeyValue(card, title("பாவ பலம்", "Bhava Bala"),
-                title("அடிப்படை கணக்கீட்டுப் பகுதியில் உள்ள பாவ பல அட்டவணை மேலே காட்டப்பட்டுள்ளது.",
-                        "The Bhava Bala table is shown above in the Basic Calculation section."));
+        addSubTitle(card, title("பாவ பலம்", "Bhava Bala"));
+        addBhavaBala(card, chart.optJSONObject("bhavaBala"));
 
         // 13. Ayurdaya references and timing windows. Do not print an overall life category.
         card = section(title("13. ஆயுள் கணக்கீடுகள் & தசா காலச் சாளரங்கள்",
@@ -608,6 +611,62 @@ final class HoroscopeAdvancedReport {
                     + " · " + item.optString("sourceSign") + " · " + join(names));
         }
         return join(lines);
+    }
+
+    private void addShadbala(LinearLayout card, JSONArray planets) {
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{title("கிரகம்", "Planet"), title("ஸ்தானம்", "Sthana"),
+                title("திக்", "Dig"), title("காலம்", "Kala"), title("சேஷ்டா", "Cheshta"),
+                title("நைசர்கிகம்", "Naisargika"), title("திருக்", "Drig"),
+                title("மொத்த விரூபம்", "Total Virupa"), title("ரூபம்", "Rupa"),
+                title("தரம்", "Rank")});
+        for (int i = 0; planets != null && i < planets.length(); i++) {
+            JSONObject planet = planets.optJSONObject(i);
+            JSONObject strength = planet == null ? null : planet.optJSONObject("strength6");
+            if (strength == null || !strength.optBoolean("available")) continue;
+            JSONObject components = strength.optJSONObject("components");
+            if (components == null) continue;
+            JSONObject sthana = components.optJSONObject("sthana");
+            JSONObject kala = components.optJSONObject("kala");
+            rows.add(new String[]{
+                    HoroscopeText.word(planet.optString("name"), en),
+                    number(sthana == null ? components : sthana, sthana == null ? "sthana" : "total"),
+                    number(components, "dig"),
+                    number(kala == null ? components : kala, kala == null ? "kala" : "total"),
+                    number(components, "cheshta"),
+                    number(components, "naisargika"),
+                    number(components, "drik"),
+                    number(strength, "totalVirupa"),
+                    number(strength, "totalRupa"),
+                    strength.optString("rankText", "—")
+            });
+        }
+        if (rows.size() > 1) addTable(card, rows);
+        else unavailableInside(card, title("ஷட்பலத் தரவு கிடைக்கவில்லை.", "Shadbala data is unavailable."));
+    }
+
+    private void addBhavaBala(LinearLayout card, JSONObject bhavaBala) {
+        JSONArray list = bhavaBala == null ? null : bhavaBala.optJSONArray("rows");
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{title("பாவம்", "House"), title("பாவ மத்தியம்", "Bhava Madhya"),
+                title("அதிபதி", "Lord"), title("திக் பலம்", "Dig Bala"),
+                title("பார்வை கூடுதல்", "Aspect Adjustment"), title("குரு/புதன் திருக்", "Jup/Merc Drik"),
+                title("அதிபதி ஷட்பலம்", "Lord Shadbala"), title("கிரக சேர்க்கை", "Occupant Adjustment"),
+                title("கால கூடுதல்", "Time Addition"), title("மொத்த விரூபம்", "Total Virupa"),
+                title("ரூபம்", "Rupa")});
+        for (int i = 0; list != null && i < list.length(); i++) {
+            JSONObject row = list.optJSONObject(i);
+            if (row == null) continue;
+            rows.add(new String[]{row.optString("house"),
+                    HoroscopeText.word(row.optString("signName"), en) + " · " + number(row, "longitude") + "°",
+                    HoroscopeText.word(row.optString("lord"), en),
+                    number(row, "digBalaVirupa"), number(row, "aspectQuarterAdjustmentVirupa"),
+                    number(row, "jupiterMercuryDrikBalaVirupa"), number(row, "lordShadbalaVirupa"),
+                    number(row, "occupantAdjustmentVirupa"), number(row, "timeBonusVirupa"),
+                    number(row, "totalVirupa"), number(row, "totalRupa")});
+        }
+        if (rows.size() > 1) addTable(card, rows);
+        else unavailableInside(card, title("பாவ பலத் தரவு கிடைக்கவில்லை.", "Bhava Bala data is unavailable."));
     }
 
     private void addIshtaKashta(LinearLayout card, JSONArray planets) {
