@@ -550,14 +550,19 @@ final class MarriageReport {
             row.setWeightSum(weightSum);
             for (int c = 0; c < values.length; c++) {
                 TextView cell = NativeUi.tableCell(context, values[c], r == 0);
-                cell.setTextSize(r == 0 ? 11.5f : 12f);
+                cell.setTextSize(pdfLayout
+                        ? (r == 0 ? 13f : 14f)
+                        : (r == 0 ? 11.5f : 12f));
                 cell.setGravity(r == 0 || (resultFlags != null && c == flagColumn)
                         ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
                 cell.setIncludeFontPadding(false);
                 cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
                 cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
                 cell.setLineSpacing(dp(1), 1.0f);
-                cell.setPadding(dp(4), dp(6), dp(4), dp(6));
+                int horizontalCellPadding = dp(pdfLayout ? 6 : 4);
+                int verticalCellPadding = dp(pdfLayout ? 7 : 6);
+                cell.setPadding(horizontalCellPadding, verticalCellPadding,
+                        horizontalCellPadding, verticalCellPadding);
                 cell.setMinWidth(0);
                 if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
                     Boolean flag = resultFlags.get(r);
