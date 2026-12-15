@@ -614,7 +614,14 @@ test('Native Ayurdaya includes the full Website Chart-based Longevity panel and 
   assert.ok(engine.includes("import {calculateSodhyaPindaTransitWindows} from './offline/pvr-longevity-sodhya-timing.browser.mjs'"));
   assert.ok(engine.includes('result.phase4?.pvrResearch?.sodhyaPindaEventTiming'));
   assert.ok(engine.includes('await calculateSodhyaPindaTransitWindows('));
-  assert.ok(engine.includes('{utcOffsetMinutes: 330}'));
+  assert.ok(engine.includes('const transitOffsetMinutes = 330;'));
+  assert.ok(engine.includes('const transitEndYear = transitYear + 2;'));
+  assert.ok(engine.includes('startDate: transitStartDate'));
+  assert.ok(engine.includes('endDate: transitEndDate'));
+  assert.ok(engine.includes('utcOffsetMinutes: transitOffsetMinutes'));
+  assert.ok(!engine.includes('next 15 IST years'));
+  assert.ok(java.includes('No crossing in this 2-year horizon'));
+  assert.ok(!java.includes('No crossing in this 15-year horizon'));
   assert.ok(engine.includes("pvrEventTiming.transitCalendarStatus = 'complete'"));
   assert.ok(engine.includes("pvrEventTiming.transitCalendarStatus = 'failed'"));
 
