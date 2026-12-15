@@ -278,13 +278,13 @@ final class HoroscopeAdvancedReport {
         JSONObject specialLagnas = phase1 == null ? null : phase1.optJSONObject("specialLagnas");
         JSONObject bhavaFeatures = advanced.optJSONObject("bhavaSpecialFeatures");
         if (bhavaFeatures == null && phase1 != null) bhavaFeatures = phase1.optJSONObject("bhavaSpecialFeatures");
-        addItemsTable(card, bhavaFeatures == null ? null : bhavaFeatures.optJSONArray("items"),
-                new String[]{title("சிறப்பு அம்சம்", "Special Feature"), title("பாவம்", "House"),
-                        title("கிரகம்", "Planet"), title("விளக்கம்", "Description")},
-                new String[]{"name", "house", "planet", "description"});
-        if (bhavaFeatures == null || bhavaFeatures.optJSONArray("items") == null) {
-            unavailableInside(card, title("வர்கோத்தமம், யோகி, சகயோகி, அவயோகி, முடக்கு ராசி / நட்சத்திரம் ஆகிய பாவச் சிறப்பு தரவுகள் இந்த native payload-ல் வழங்கப்படவில்லை.",
-                    "Vargottama, Yogi, Saha Yogi, Ava Yogi and Mudakku feature rows are not present in this native payload."));
+        addItemsTable(card, bhavaFeatures == null ? null : bhavaFeatures.optJSONArray("rows"),
+                new String[]{title("சிறப்பு அம்சம்", "Special Feature"),
+                        title("கிரகங்கள் / முடிவு", "Planets / Result")},
+                new String[]{"feature", "result"});
+        if (bhavaFeatures == null || bhavaFeatures.optJSONArray("rows") == null) {
+            unavailableInside(card, title("பாவச் சிறப்பு கணக்கீட்டுத் தரவு கிடைக்கவில்லை.",
+                    "Bhava Special Features calculation data is unavailable."));
         }
         JSONObject pushkara = v5 == null ? null : v5.optJSONObject("pushkaraNavamsa");
         addSubTitle(card, title("புஷ்கர நவாம்சம்", "Pushkara Navamsa"));
