@@ -249,14 +249,14 @@ test('Couple Details, Basic Nakshatra Porutham and 15-year Overview use aligned 
   assert.match(report, /table\(card, rows, null, -1, new int\[\]\{145, 235, 235\}\)/);
   assert.match(report, /table\(card, rows, flags, 1, new int\[\]\{220, 155\}\)/);
   assert.match(report, /table\(body, rows, flags, 3, new int\[\]\{76, 225, 120, 165\}\)/);
-  assert.match(report, /new HorizontalScrollView\\(context\\)/);
-  assert.match(report, /horizontal\\.addView\\(grid, new HorizontalScrollView\\.LayoutParams\\(/);
-  assert.match(report, /for \\(int c = 0; c < columns; c\\+\\+\\)/,
+  assert.match(report, /new HorizontalScrollView\(context\)/);
+  assert.match(report, /horizontal\.addView\(grid, new HorizontalScrollView\.LayoutParams\(/);
+  assert.match(report, /for \(int c = 0; c < columns; c\+\+\)/,
     'Every screen row renders the same number of cells.');
-  assert.match(report, /columnWidthsPx\\[c\\], ViewGroup\\.LayoutParams\\.WRAP_CONTENT/);
-  assert.match(report, /grid\\.addView\\(row, new LinearLayout\\.LayoutParams\\(\\s*tableWidthPx/);
-  assert.match(report, /table\\.setStretchAllColumns\\(true\\)/,
+  assert.match(report, /columnWidthsPx\[c\], ViewGroup\.LayoutParams\.WRAP_CONTENT/);
+  assert.match(report, /grid\.addView\(row, new LinearLayout\.LayoutParams\(\s*tableWidthPx/);
+  assert.match(report, /table\.setStretchAllColumns\(true\)/,
     'PDF keeps its original fit-to-page table behaviour.');
-  assert.match(report, /table\\.setShrinkAllColumns\\(true\\)/);
+  assert.match(report, /table\.setShrinkAllColumns\(true\)/);
 });
 
