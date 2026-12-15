@@ -541,6 +541,8 @@ final class MarriageReport {
      * so every row uses the same column widths even when Tamil text wraps.
      * {@code resultFlags} colours the selected result column: true = green, false = red.
      */
+    private static final int TABLE_GRID_LINE = Color.parseColor("#D9B26A");
+
     private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn) {
         if (rows == null || rows.isEmpty()) return;
         float[] weights = tableWeights(rows.get(0));
@@ -551,6 +553,16 @@ final class MarriageReport {
         LinearLayout table = new LinearLayout(context);
         table.setOrientation(LinearLayout.VERTICAL);
         table.setBaselineAligned(false);
+        if (!pdfLayout) {
+            // One outer frame surrounds a shared grid. Individual cells have no borders,
+            // so adjacent columns align exactly instead of looking like separate boxes.
+            GradientDrawable gridFrame = new GradientDrawable();
+            gridFrame.setColor(TABLE_GRID_LINE);
+            gridFrame.setStroke(dp(1), TABLE_GRID_LINE);
+            table.setBackground(gridFrame);
+            table.setPadding(dp(1), dp(1), dp(1), dp(1));
+        }
+
         for (int r = 0; r < rows.size(); r++) {
             String[] values = rows.get(r);
             LinearLayout row = new LinearLayout(context);
@@ -558,9 +570,10 @@ final class MarriageReport {
             row.setBaselineAligned(false);
             row.setWeightSum(weightSum);
             for (int c = 0; c < values.length; c++) {
-                TextView cell = NativeUi.tableCell(context, values[c], r == 0);
-                // Keep the A4/PDF table cells exactly on their existing NativeUi defaults.
-                // Compact typography and Tamil-safe wrapping are screen-only adjustments.
+                TextView cell = pdfLayout
+                        ? NativeUi.tableCell(context, values[c], r == 0)
+                        : NativeUi.tableGridCell(context, values[c], r == 0);
+                // Preserve the A4/PDF cells exactly. Screen cells use compact Tamil-safe wrapping.
                 if (!pdfLayout) {
                     cell.setTextSize(r == 0 ? 11.5f : 12f);
                     cell.setGravity(r == 0 || (resultFlags != null && c == flagColumn)
@@ -582,21 +595,26 @@ final class MarriageReport {
                 float weight = c < weights.length ? weights[c] : 1f;
                 LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
-                if (!pdfLayout) cellParams.setMargins(dp(1), dp(1), dp(1), dp(1));
+                // Fixed one-dp dividers are inserted between cells; no cell margins are used.
                 row.addView(cell, cellParams);
+                if (!pdfLayout && c < values.length - 1) {
+                    View verticalDivider = new View(context);
+                    verticalDivider.setBackgroundColor(TABLE_GRID_LINE);
+                    row.addView(verticalDivider, new LinearLayout.LayoutParams(
+                            dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
+                }
             }
             table.addView(row, matchWrap());
+            if (!pdfLayout && r < rows.size() - 1) {
+                View horizontalDivider = new View(context);
+                horizontalDivider.setBackgroundColor(TABLE_GRID_LINE);
+                table.addView(horizontalDivider, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+            }
         }
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(6);
         lp.bottomMargin = dp(6);
-        if (!pdfLayout) {
-            // Keep every phone table slightly inside the report text edges.
-            // PDF retains the full A4 print width and its previous table proportions.
-            lp.leftMargin = dp(6);
-            lp.rightMargin = dp(6);
-            lp.gravity = Gravity.CENTER_HORIZONTAL;
-        }
         card.addView(table, lp);
     }
 
@@ -608,16 +626,16 @@ final class MarriageReport {
             if (header[0] == null || header[0].trim().isEmpty()) {
                 return pdfLayout
                         ? new float[]{0.25f, 0.375f, 0.375f}
-                        : new float[]{0.28f, 0.36f, 0.36f};
+                        : new float[]{0.25f, 0.375f, 0.375f};
             }
             return pdfLayout
                     ? new float[]{0.30f, 0.25f, 0.45f}
-                    : new float[]{0.30f, 0.30f, 0.40f};
+                    : new float[]{0.28f, 0.22f, 0.50f};
         }
         if (columns == 4) {
             return pdfLayout
                     ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}
-                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};
+                    : new float[]{0.14f, 0.36f, 0.18f, 0.32f};
         }
         if (columns == 2) return new float[]{0.35f, 0.65f};
         float[] equal = new float[Math.max(1, columns)];
