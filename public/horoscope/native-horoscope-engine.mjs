@@ -7,6 +7,7 @@ import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.brows
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
 import {cgRajanCompareGrahas, cgRajanSelectAyurdayaMethod} from './offline/cg-rajan-ayurdaya-pinda.browser.mjs';
 import {bvRamanAyurdayaResearchResult} from './offline/bv-raman-ayurdaya-report.browser.mjs';
+import {calculateSodhyaPindaTransitWindows} from './offline/pvr-longevity-sodhya-timing.browser.mjs';
 import {matchMarriage, marriageLifeResults} from './native-marriage-engine.mjs';
 import './smv-deep-core.js';
 import './smv-deep-common.js';
@@ -118,6 +119,39 @@ export async function calculate(input) {
   // contract at the native boundary. The Website/PWA Swiss engine uses the
   // same helper directly; this adapter does not alter longitudes or ephemeris.
   applyNativeNodeRelationships(result.chart);
+
+  // Match the Website's PVR §25.6 transit method, but show only the next
+  // five IST calendar years in the Native Ayurdaya report.
+  // The end date is exclusive, matching calculateSodhyaPindaTransitWindows().
+  const pvrEventTiming = result.phase4?.pvrResearch?.sodhyaPindaEventTiming;
+  if (Array.isArray(pvrEventTiming?.rows) && pvrEventTiming.rows.length) {
+    try {
+      const transitOffsetMinutes = 330;
+      const transitStartDate = new Date(Date.now() + transitOffsetMinutes * 60000)
+        .toISOString().slice(0, 10);
+      const [transitYear, transitMonth, transitDay] = transitStartDate.split('-').map(Number);
+      const transitEndYear = transitYear + 5;
+      const lastDayOfEndMonth = new Date(Date.UTC(transitEndYear, transitMonth, 0)).getUTCDate();
+      const transitEndDate = transitEndYear + '-' +
+        String(transitMonth).padStart(2, '0') + '-' +
+        String(Math.min(transitDay, lastDayOfEndMonth)).padStart(2, '0');
+      pvrEventTiming.transitCalendarStatus = 'loading';
+      pvrEventTiming.transitCalendar = await calculateSodhyaPindaTransitWindows(
+        pvrEventTiming.rows,
+        {
+          utcOffsetMinutes: transitOffsetMinutes,
+          startDate: transitStartDate,
+          endDate: transitEndDate
+        }
+      );
+      pvrEventTiming.transitCalendarStatus = 'complete';
+      delete pvrEventTiming.transitCalendarError;
+    } catch (error) {
+      pvrEventTiming.transitCalendarStatus = 'failed';
+      pvrEventTiming.transitCalendarError = String(error?.message || error || 'Transit calculation failed');
+    }
+  }
+
   // Keep the Website's two Ayurdaya research tracks alongside Native results.
   // They are separate, non-certified candidates and never produce a final lifespan.
   if (result.advanced && typeof result.advanced === 'object') {
