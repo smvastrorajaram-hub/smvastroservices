@@ -72,6 +72,27 @@ test('Native Prediction report groups all 43 areas into the requested 11 categor
   assert.ok(renderer.includes('trigger.setOnClickListener'));
   assert.ok(renderer.includes('Calculation Evidence'));
   assert.ok(renderer.includes('area.optJSONArray("sections")'));
+  assert.ok(renderer.includes('Deque<Runnable> backStack'));
+  assert.ok(renderer.includes('boolean handleBackPressed()'));
+  assert.ok(renderer.includes('private void showMainMenu('));
+  assert.ok(renderer.includes('private void showCategory('));
+  assert.ok(renderer.includes('private void showAreaDetail('));
+  assert.ok(renderer.includes('backStack.push(() -> showCategory(category, predictions))'));
+  assert.ok(renderer.includes('host.addView(navigationHost, matchWrap())'));
+  assert.ok(!renderer.includes('host.removeAllViews()'),
+    'Prediction must not clear Basic/Advanced sections already rendered in the report');
+  assert.ok(!renderer.includes('addBackButton'));
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  const advanced = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('predictionReport.handleBackPressed()'));
+  assert.ok(advanced.includes('NativeUi.addCreamTitleBox(renderTarget, context'));
+  assert.ok(advanced.includes('"மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"'));
 });
 
 test('Native Horoscope requests Predictions on demand and waits before PDF export', async () => {

@@ -182,6 +182,36 @@ test('Advanced Marriage hides partner Life Results while Marriage Predictions re
   assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
   assert.ok(screen.includes('LIFE_CHUNK = 5'));
 });
+test('Marriage Matching uses one combined PDF for Basic/Advanced and separate partner PDFs only for Predictions', async () => {
+  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
+  const activity = await read(javaDir + 'NativeHoroscopeActivity.java');
+
+  assert.ok(screen.includes('REQUEST_CREATE_BRIDE_MARRIAGE_PDF = 7422'));
+  assert.ok(screen.includes('REQUEST_CREATE_GROOM_MARRIAGE_PDF = 7423'));
+  assert.ok(screen.includes('REQUEST_CREATE_MARRIAGE_PDF = 7424'));
+  assert.ok(screen.includes('private Button bridePdfButton, groomPdfButton, singlePdfButton;'));
+  assert.ok(screen.includes('singlePdfButton.setOnClickListener(view -> requestSinglePdf())'));
+  assert.ok(screen.includes('Marriage Matching PDF'));
+  assert.ok(screen.includes('Bride PDF') && screen.includes('Groom PDF'));
+
+  assert.ok(screen.includes('boolean partnerReports = includeLifeResults && lastResult != null'));
+  assert.ok(screen.includes('"full".equals(lastResult.optString("mode"))'));
+  assert.ok(screen.includes('singlePdfActions.setVisibility(partnerReports ? View.GONE : View.VISIBLE)'));
+  assert.ok(screen.includes('pdfActions.setVisibility(partnerReports ? View.VISIBLE : View.GONE)'));
+
+  assert.ok(screen.includes('private void requestSinglePdf()'));
+  assert.ok(screen.includes('activity.startActivityForResult(create, REQUEST_CREATE_MARRIAGE_PDF)'));
+  assert.ok(screen.includes('private void requestPdf(boolean brideSide)'));
+  assert.ok(screen.includes('!includeLifeResults || !"full".equals(lastResult.optString("mode"))'));
+  assert.ok(screen.includes('Partner-specific PDFs are available only in Marriage Predictions.'));
+  assert.ok(screen.includes('writePdf(data.getData(), (Boolean) null)'));
+  assert.ok(screen.includes('String partner = brideSide == null ? null'));
+  assert.ok(screen.includes('boolean includeSelectedLife = includeLifeResults && partner != null'));
+  assert.ok(screen.includes('exportReport.render(lastResult, english, true, includeSelectedLife, partner)'));
+  assert.ok(screen.includes('safePdfName("SMVMM-Matching-" + names)'));
+  assert.ok(activity.includes('marriageScreen.handleActivityResult(requestCode, resultCode, data)'));
+});
+ 
 test('Basic birth matching can return the seven-pillar compatibility summary on request', async () => {
   const engine = await read('public/horoscope/native-marriage-engine.mjs');
   const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
@@ -192,6 +222,20 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(engine.includes("filter(section => section.id === 'summary')"));
   assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
   assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
-  assert.ok(report.includes('JSONObject reading = p.optJSONObject("reading")'));
-  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
+  assert.doesNotMatch(report, /p\.optJSONObject\("reading"\)/,
+    'marriage-life reading is not rendered in Basic, Advanced or Prediction matching output');
+  assert.doesNotMatch(report, /p\.optJSONArray\("notes"\)/,
+    'per-Porutham explanation notes are not rendered in any matching mode');
+  assert.doesNotMatch(report,
+    /நட்சத்திரப் பொருத்தத்தின் பலன்கள்|நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்|ஒவ்வொரு பொருத்தத்தின் விளக்கம்|Implications for married life|Explanation of each Porutham/);
+
+  assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
+  assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
+  assert.ok(report.includes('0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));'));
+  assert.ok(report.includes('return new float[]{0.25f, 0.375f, 0.375f};'));
+  assert.ok(report.includes('return new float[]{0.30f, 0.25f, 0.45f};'));
+  assert.ok(report.includes('return new float[]{0.14f, 0.36f, 0.18f, 0.32f};'));
+  assert.ok(report.includes('table(card, rows, null, -1);'));
+  assert.ok(report.includes('table(card, rows, flags, 1);'));
+  assert.ok(report.includes('table(body, rows, flags, 3);'));
 });
