@@ -31,9 +31,6 @@ int appVersionCode = (int) calculatedVersionCode
 android {
     sourceSets {
         main {
-            java {
-                exclude "**/MainActivity.java"
-            }
             // Keep the offline place database in HOROSCOPE only, not the shared
             // native calculation library or the separate CALENDAR APK.
             assets.srcDir(generatedOfflinePlaceDatabase.get().asFile)
