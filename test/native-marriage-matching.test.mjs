@@ -212,6 +212,43 @@ test('Marriage Matching uses one combined PDF for Basic/Advanced and separate pa
   assert.ok(activity.includes('marriageScreen.handleActivityResult(requestCode, resultCode, data)'));
 });
  
+test('Basic Rasi/Nakshatra mode shows all three requested headings without inventing chart scores', async () => {
+  const report = await read(javaDir + 'MarriageReport.java');
+  const engine = await read('public/horoscope/native-marriage-engine.mjs');
+  const starBranch = report.slice(
+    report.indexOf('if ("star".equals(result.optString("mode")))'),
+    report.indexOf('if ("basicBirth".equals(result.optString("mode"))')
+  );
+  assert.ok(starBranch.includes('basicSummaryUnavailableForStarOnly();'));
+  assert.ok(starBranch.includes('Seven Aspect Scores'));
+  assert.ok(starBranch.includes('Overall Summary'));
+  assert.ok(starBranch.includes('Nakshatra Compatibility — 11 Factors'));
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
+
+  const unavailable = report.slice(
+    report.indexOf('private void basicSummaryUnavailableForStarOnly()'),
+    report.indexOf('private void deepBlock(JSONObject deep)')
+  );
+  assert.ok(unavailable.includes('complete planetary positions'));
+  assert.ok(unavailable.includes('birth dates, times and places'));
+  assert.ok(!/pillarBar\(/.test(unavailable),
+    'Star-only mode must not manufacture seven chart-based scores from selected star midpoints.');
+
+  const starEngineBranch = engine.slice(
+    engine.indexOf("if (input.mode === 'star')"),
+    engine.indexOf("if (input.mode === 'basicBirth')")
+  );
+  assert.ok(starEngineBranch.includes('manualMoonLongitude(input.bride.rasi, input.bride.star)'));
+  assert.ok(starEngineBranch.includes('porutham: poruthamReport({'));
+  assert.ok(!starEngineBranch.includes('composeDeep('));
+
+  const deepStart = report.indexOf('private void deepBlock(JSONObject deep)');
+  const deepEnd = report.indexOf('private String splitPartners(', deepStart);
+  const advancedRenderer = report.slice(deepStart, deepEnd);
+  assert.ok(advancedRenderer.includes('deep.optJSONArray("sections")'));
+  assert.ok(advancedRenderer.includes('yearsTable(body, deep.optJSONArray("years15"))'));
+});
+
 test('Basic birth matching can return the seven-pillar compatibility summary on request', async () => {
   const engine = await read('public/horoscope/native-marriage-engine.mjs');
   const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
@@ -222,6 +259,15 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(engine.includes("filter(section => section.id === 'summary')"));
   assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
   assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
+  assert.ok(report.includes('basicSevenAspectBlock(summary);'));
+  assert.ok(report.includes('basicOverallSummaryBlock(summary);'));
+  assert.ok(report.includes('t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores")'));
+  assert.ok(report.includes('t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")'));
+  assert.ok(report.includes('if (pillars.length() != 7)'));
+  assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
+  assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
+  assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
+  assert.ok(report.includes('Nadi is an additional review and is not included in the 10-Porutham /10 score.'));
   assert.doesNotMatch(report, /p\.optJSONObject\("reading"\)/,
     'marriage-life reading is not rendered in Basic, Advanced or Prediction matching output');
   assert.doesNotMatch(report, /p\.optJSONArray\("notes"\)/,
