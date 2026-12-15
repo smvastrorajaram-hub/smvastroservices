@@ -242,7 +242,7 @@ export async function matchMarriage(input, helpers) {
         verdict: report.verdict || null,
         pillars: (report.pillars || []).map(p => ({id: p.id, name: p.name, score: p.score})),
         sections: (report.sections || [])
-          .filter(section => section.id === 'summary')
+          .filter(section => section.id === 'summary' || section.id === 'porutham')
           .map(section => ({
             id: section.id,
             title: section.title,
