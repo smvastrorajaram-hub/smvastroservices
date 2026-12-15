@@ -1156,44 +1156,72 @@ final class HoroscopeAdvancedReport {
     }
 
     private void addCGRajanAyurdaya(LinearLayout card, JSONObject data) {
-        addSubTitle(card, title("சி.ஜி. ராஜன் ஆயுர்த்தாய ஆய்வு", "C.G. Rajan Ayurdaya Research"));
+        addSubTitle(card, title("சி.ஜி. ராஜன் ஆயுர்த்தாயக் கணக்கீடு", "C.G. Rajan Ayurdaya Calculation"));
         JSONObject comparison = data == null ? null : data.optJSONObject("comparison");
         JSONObject selection = data == null ? null : data.optJSONObject("selection");
-        if (comparison == null) {
-            unavailableInside(card, title("சி.ஜி. ராஜன் ஆய்வு தரவு கிடைக்கவில்லை.",
-                    "C.G. Rajan research data is unavailable."));
+        if (comparison == null || selection == null) {
+            unavailableInside(card, title("ஷட்பலத் தேர்வு/ஆயுள் கணக்கீட்டுத் தரவு கிடைக்கவில்லை.",
+                    "Shadbala selection or Ayurdaya calculation data is unavailable."));
             return;
         }
-        String selected = selection == null ? "" : selection.optString("selectedMethod", "");
-        boolean oneMethod = selection != null && selection.optBoolean("available", false)
-                && ("pinda".equals(selected) || "natural".equals(selected) || "amsa".equals(selected));
-        String[] methods = oneMethod ? new String[]{selected} : new String[]{"pinda", "natural", "amsa"};
-        String[] headers = new String[methods.length + 1];
+
+        boolean selected = selection.optBoolean("available", false);
+        boolean tied = "shadbala-tie".equals(selection.optString("reasonCode"));
+        List<String> methods = new ArrayList<>();
+        JSONArray tiedCandidates = selection.optJSONArray("tiedCandidates");
+        if (selected) {
+            String method = selection.optString("selectedMethod", "");
+            if ("pinda".equals(method) || "natural".equals(method) || "amsa".equals(method)) {
+                methods.add(method);
+            }
+        } else if (tied) {
+            for (int i = 0; tiedCandidates != null && i < tiedCandidates.length(); i++) {
+                JSONObject candidate = tiedCandidates.optJSONObject(i);
+                String method = candidate == null ? "" : candidate.optString("method", "");
+                if (("pinda".equals(method) || "natural".equals(method) || "amsa".equals(method))
+                        && !methods.contains(method)) methods.add(method);
+            }
+        }
+        if (methods.isEmpty()) {
+            String reason = selection.optString("reasonCode", "");
+            String message;
+            if ("lagna-unavailable".equals(reason)) {
+                message = title("கணக்கிடப்பட்ட லக்ன நீளம் கிடைக்கவில்லை; லக்னாதிபதியை நிர்ணயிக்க முடியாததால் முறை தேர்வு செய்யப்படவில்லை.",
+                        "Calculated Lagna longitude is unavailable, so the Lagna lord and method cannot be selected.");
+            } else {
+                message = title("சூரியன், சந்திரன், லக்னாதிபதியின் ஷட்பல மதிப்புகள் முழுமையாகக் கிடைக்கவில்லை; ஆயுள் முறைத் தேர்வு செய்யப்படவில்லை.",
+                        "The required Sun, Moon and Lagna-lord Shadbala values are incomplete; no Ayurdaya method was selected.");
+            }
+            unavailableInside(card, message);
+            return;
+        }
+
+        String[] headers = new String[methods.size() + 1];
         headers[0] = title("கிரகம்", "Planet");
-        for (int i = 0; i < methods.length; i++) headers[i + 1] = ayurdayaMethodName(methods[i]);
+        for (int i = 0; i < methods.size(); i++) headers[i + 1] = ayurdayaMethodName(methods.get(i));
         List<String[]> rows = new ArrayList<>();
         rows.add(headers);
         JSONArray entries = comparison.optJSONArray("entries");
         for (int i = 0; entries != null && i < entries.length(); i++) {
             JSONObject entry = entries.optJSONObject(i);
             if (entry == null) continue;
-            String[] row = new String[methods.length + 1];
+            String[] row = new String[methods.size() + 1];
             row[0] = HoroscopeText.word(entry.optString("name"), en);
-            for (int m = 0; m < methods.length; m++) {
-                row[m + 1] = cgRajanGrahaValue(entry, methods[m]);
+            for (int m = 0; m < methods.size(); m++) {
+                row[m + 1] = cgRajanGrahaValue(entry, methods.get(m));
             }
             rows.add(row);
         }
         JSONObject totals = comparison.optJSONObject("totals");
-        String[] totalRow = new String[methods.length + 1];
-        totalRow[0] = title("மொத்தம் (7 கிரகங்கள்)", "Total (7 planets)");
-        for (int m = 0; m < methods.length; m++) {
-            totalRow[m + 1] = cgRajanTotalValue(totals, methods[m]);
+        String[] totalRow = new String[methods.size() + 1];
+        totalRow[0] = title("மொத்தம் (7 கிரகங்கள்)", "Total (7 grahas)");
+        for (int m = 0; m < methods.size(); m++) {
+            totalRow[m + 1] = cgRajanTotalValue(totals, methods.get(m));
         }
         rows.add(totalRow);
         if (rows.size() > 1) addTable(card, rows);
 
-        if (selection != null && selection.optBoolean("available", false)) {
+        if (selected) {
             String ref = selection.optString("referenceRole");
             String refLabel = "sun".equals(ref) ? title("சூரியன்", "Sun")
                     : "moon".equals(ref) ? title("சந்திரன்", "Moon")
@@ -1202,11 +1230,27 @@ final class HoroscopeAdvancedReport {
                     ? selection.optString("scoreVirupa") + " " + title("விரூபம்", "Virupa") : "—";
             addKeyValue(card, title("ஷட்பல அடிப்படையிலான முறைத் தேர்வு",
                     "Method selected from Shadbala"), refLabel + " · " + score
-                    + " · " + ayurdayaMethodName(selected));
+                    + " · " + ayurdayaMethodName(methods.get(0)));
         } else {
-            addKeyValue(card, title("முறைத் தேர்வு", "Method selection"),
-                    title("ஒரே முறையைத் தேர்ந்தெடுக்கத் தேவையான ஷட்பலத் தரவு முழுமையாக இல்லை அல்லது சமநிலை உள்ளது; மூன்று முறைகளும் தனித்தனியாகக் காட்டப்பட்டுள்ளன.",
-                            "A unique method cannot be selected because Shadbala inputs are incomplete or tied; all three tracks are shown separately."));
+            List<String> tieLabels = new ArrayList<>();
+            for (int i = 0; i < tiedCandidates.length(); i++) {
+                JSONObject candidate = tiedCandidates.optJSONObject(i);
+                if (candidate == null) continue;
+                String method = candidate.optString("method", "");
+                if (!methods.contains(method)) continue;
+                String role = candidate.optString("referenceRole", "");
+                String graha = "sun".equals(role) ? title("சூரியன்", "Sun")
+                        : "moon".equals(role) ? title("சந்திரன்", "Moon")
+                        : HoroscopeText.word(candidate.optString("referencePlanet"), en);
+                tieLabels.add(ayurdayaMethodName(method) + " · " + graha + " · "
+                        + candidate.optString("scoreVirupa", "—") + " "
+                        + title("விரூபம்", "Virupa"));
+            }
+            addKeyValue(card, title("ஷட்பலத்தில் சமநிலை", "Shadbala tie"),
+                    join(tieLabels));
+            addKeyValue(card, title("தேர்வு குறிப்பு", "Selection note"),
+                    title("ஷட்பல மதிப்புகள் சமமாக உள்ளதால் ஒரே முறையைத் தேர்ந்தெடுக்கவில்லை; சமநிலையில் உள்ள முறைகள் மட்டும் தனித்தனியாகக் காட்டப்பட்டுள்ளன.",
+                            "Shadbala scores are tied. No single method is selected; only the tied methods are displayed separately."));
         }
         addKeyValue(card, title("ஆய்வு வரம்பு", "Research limitation"),
                 title("ஹரணத் திருத்தம் முடியாத இடங்களில் மூலக் கணக்கீடு என்று குறிக்கப்பட்டுள்ளது. இவை இறுதி ஆயுள் முடிவுகள் அல்ல.",
