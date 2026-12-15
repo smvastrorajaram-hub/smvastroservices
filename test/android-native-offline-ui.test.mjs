@@ -432,12 +432,12 @@ test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/P
   assert.match(activity, /NAKSHATRA_BY_RASI = \{/);
   assert.match(activity, /"மேஷம்", "ரிஷபம்", "மிதுனம்"/);
   assert.match(activity, /"Aries", "Taurus", "Gemini"/);
-  assert.match(activity, /private void addMarriageBirthPerson\(/);
+  assert.match(activity, /private MarriagePersonInput addMarriageBirthPerson\(LinearLayout parent, String title\)/);
   assert.match(activity, /"பிறந்த தேதி \/ Birth Date \(DD\/MM\/YYYY\)"/);
   assert.match(activity, /"பிறந்த நேரம் \/ Birth Time"/);
   assert.match(activity, /"பிறந்த இடம் \/ Birth Place"/);
-  assert.match(activity, /NativeInputParser\.attachDateMask\(birthDate\)/);
-  assert.match(activity, /NativeInputParser\.attachTimeMask\(birthTime\)/);
+  assert.match(activity, /NativeInputParser\.attachDateMask\(person\.date\)/);
+  assert.match(activity, /NativeInputParser\.attachTimeMask\(person\.time\)/);
   assert.match(nativeUi, /public static void styleSpinner\(Spinner spinner\)/);
   assert.match(activity, /private void displayScreen\(int screen\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
