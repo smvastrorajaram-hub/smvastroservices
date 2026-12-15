@@ -182,6 +182,36 @@ test('Advanced Marriage hides partner Life Results while Marriage Predictions re
   assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
   assert.ok(screen.includes('LIFE_CHUNK = 5'));
 });
+test('Marriage Matching uses one combined PDF for Basic/Advanced and separate partner PDFs only for Predictions', async () => {
+  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
+  const activity = await read(javaDir + 'NativeHoroscopeActivity.java');
+
+  assert.ok(screen.includes('REQUEST_CREATE_BRIDE_MARRIAGE_PDF = 7422'));
+  assert.ok(screen.includes('REQUEST_CREATE_GROOM_MARRIAGE_PDF = 7423'));
+  assert.ok(screen.includes('REQUEST_CREATE_MARRIAGE_PDF = 7424'));
+  assert.ok(screen.includes('private Button bridePdfButton, groomPdfButton, singlePdfButton;'));
+  assert.ok(screen.includes('singlePdfButton.setOnClickListener(view -> requestSinglePdf())'));
+  assert.ok(screen.includes('"Marriage Matching PDF"'));
+  assert.ok(screen.includes('"Bride PDF"') && screen.includes('"Groom PDF"'));
+
+  assert.ok(screen.includes('boolean partnerReports = includeLifeResults && lastResult != null'));
+  assert.ok(screen.includes('"full".equals(lastResult.optString("mode"))'));
+  assert.ok(screen.includes('singlePdfActions.setVisibility(partnerReports ? View.GONE : View.VISIBLE)'));
+  assert.ok(screen.includes('pdfActions.setVisibility(partnerReports ? View.VISIBLE : View.GONE)'));
+
+  assert.ok(screen.includes('private void requestSinglePdf()'));
+  assert.ok(screen.includes('activity.startActivityForResult(create, REQUEST_CREATE_MARRIAGE_PDF)'));
+  assert.ok(screen.includes('private void requestPdf(boolean brideSide)'));
+  assert.ok(screen.includes('!includeLifeResults || !"full".equals(lastResult.optString("mode"))'));
+  assert.ok(screen.includes('Partner-specific PDFs are available only in Marriage Predictions.'));
+  assert.ok(screen.includes('writePdf(data.getData(), (Boolean) null)'));
+  assert.ok(screen.includes('String partner = brideSide == null ? null'));
+  assert.ok(screen.includes('boolean includeSelectedLife = includeLifeResults && partner != null'));
+  assert.ok(screen.includes('exportReport.render(lastResult, english, true, includeSelectedLife, partner)'));
+  assert.ok(screen.includes('safePdfName("SMVMM-Matching-" + names)'));
+  assert.ok(activity.includes('marriageScreen.handleActivityResult(requestCode, resultCode, data)'));
+});
+ 
 test('Basic birth matching can return the seven-pillar compatibility summary on request', async () => {
   const engine = await read('public/horoscope/native-marriage-engine.mjs');
   const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
