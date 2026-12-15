@@ -1150,7 +1150,7 @@ final class HoroscopeAdvancedReport {
     }
 
     private void addCGRajanAyurdaya(LinearLayout card, JSONObject data) {
-        addSubTitle(card, title("C.G. ராஜன் ஆயுர்த்தாய ஆய்வு", "C.G. Rajan Ayurdaya Research"));
+        addSubTitle(card, title("சி.ஜி. ராஜன் ஆயுர்த்தாய ஆய்வு", "C.G. Rajan Ayurdaya Research"));
         JSONObject comparison = data == null ? null : data.optJSONObject("comparison");
         JSONObject selection = data == null ? null : data.optJSONObject("selection");
         if (comparison == null) {
@@ -1252,7 +1252,7 @@ final class HoroscopeAdvancedReport {
     }
 
     private void addBVRamanAyurdaya(LinearLayout card, JSONObject data) {
-        addSubTitle(card, title("B.V. ராமன் அஷ்டகவர்க்க ஆயுர்த்தாய ஆய்வு",
+        addSubTitle(card, title("பி.வி. ராமன் அஷ்டகவர்க்க ஆயுர்த்தாய ஆய்வு",
                 "B.V. Raman Ashtakavarga Ayurdaya Research"));
         if (data == null || !data.has("chapterXXVI")) {
             unavailableInside(card, title("B.V. ராமன் ஆய்வு தரவு கிடைக்கவில்லை.",
