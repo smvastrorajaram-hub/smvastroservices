@@ -96,11 +96,6 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   const bridge = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
   assert.match(bridge, /CompletableFuture<JSONObject> calculate[(]JSONObject input[)]/);
-  assert.match(bridge, /CompletableFuture<JSONObject> calculateMatching[(]JSONObject input[)]/);
-  assert.match(bridge, /CompletableFuture<JSONObject> transit[(]JSONObject input[)]/);
-  const nativeHoroscope = await read('public/horoscope/native-horoscope-engine.mjs');
-  assert.match(nativeHoroscope, /export async function transit[(]input[)]/);
-  assert.match(nativeHoroscope, /globalThis[.]SMVNativeHoroscope = Object[.]freeze[(][{]initialize, calculate, resolveBirthTime, transit, gochara[}][)]/);
   assert.match(bridge, /JS_FEATURE_WASM_COMPILATION/);
   assert.match(bridge, /JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER/);
   assert.match(bridge, /provideNamedData/);

@@ -4,7 +4,6 @@ import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
-import {transit as calculateTransit} from './offline/transit_panchang.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
 
 // The Android JavaScriptSandbox isolate is a bare V8 context. The shared
@@ -110,19 +109,6 @@ export async function calculate(input) {
 // Birth-chart Gochara periods used by the native Basic Calculation report:
 // Saturn special periods (Sade Sati / Ashtama / Ardhashtama / Kantaka) from
 // the natal Moon Rasi, plus the next favourable Jupiter transit period.
-// Selected-date transit snapshot used by native comparison reports. It reuses
-// the existing offline Swiss Ephemeris transit calculation; no second engine.
-export async function transit(input) {
-  await initialize();
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new TypeError('Transit input must be a JSON object.');
-  }
-  const normalized = {...input};
-  const utcContext = resolveBirthTime(normalized);
-  normalized.utcOffsetMinutes = utcContext.utcOffsetMinutes;
-  return calculateTransit(normalized);
-}
-
 export async function gochara(input) {
   await initialize();
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -160,4 +146,4 @@ export async function gochara(input) {
   };
 }
 
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, transit, gochara});
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara});
