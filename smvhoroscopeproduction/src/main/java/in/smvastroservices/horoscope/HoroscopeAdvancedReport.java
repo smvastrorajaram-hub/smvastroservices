@@ -1480,8 +1480,8 @@ final class HoroscopeAdvancedReport {
                 title("முழுத் தசை அட்டவணை II. தசா பகுப்பாய்வில் ஒரே இடத்தில் காட்டப்படுகிறது.",
                         "The complete Dasa sequence is shown once in section II. Dasa Analysis."));
         addKeyValue(card, title("அஷ்டகவர்க்க ஆயுர்த்தாயம்", "Ashtakavarga Ayurdaya"),
-                title("B.V. ராமன் அஷ்டகவர்க்க ஆயுர்த்தாய ஆய்வு இந்தப் பகுதியில் தனியாகக் காட்டப்படுகிறது.",
-                        "B.V. Raman Ashtakavarga Ayurdaya research is displayed separately in this section."));
+                title("B.V. ராமன் ஆய்வு module customerDisplayAllowed: false எனக் குறிக்கப்பட்டுள்ளதால், அதன் ஆய்வு வேட்பாளர் எண்கள் customer Horoscope முடிவில் வெளியிடப்படவில்லை.",
+                        "The B.V. Raman research module is marked customerDisplayAllowed: false, so its research-candidate numbers are not published in customer Horoscope results."));
         String caution = longevity.optString("caution",
                 "These classical research methods are not infallible and do not produce a certain lifespan or death date.");
         addKeyValue(card, title("ஆய்வு எச்சரிக்கை", "Research Caution"),
