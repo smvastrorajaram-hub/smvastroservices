@@ -220,8 +220,8 @@ test('Basic Rasi/Nakshatra mode shows all three requested headings without inven
     report.indexOf('if ("basicBirth".equals(result.optString("mode"))')
   );
   assert.ok(starBranch.includes('basicSummaryUnavailableForStarOnly();'));
-  assert.ok(starBranch.includes('Seven Aspect Scores'));
-  assert.ok(starBranch.includes('Overall Summary'));
+  assert.ok(report.includes('t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores")'));
+  assert.ok(report.includes('t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")'));
   assert.ok(starBranch.includes('Nakshatra Compatibility — 11 Factors'));
   assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
 
