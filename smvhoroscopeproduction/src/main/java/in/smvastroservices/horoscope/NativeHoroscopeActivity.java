@@ -2,10 +2,7 @@ package in.smvastroservices.horoscope;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.view.View;
 import android.graphics.Typeface;
@@ -54,7 +51,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
-import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -103,11 +99,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private boolean predictionCalculationBusy;
     private int predictionRequestToken;
     private static final int REQUEST_CREATE_HOROSCOPE_PDF = 7421;
-    private static final int PDF_PAGE_WIDTH = 595;
-    private static final int PDF_PAGE_HEIGHT = 842;
-    private static final int PDF_MARGIN = 30;
-    // Vector PDF pages are generated one at a time to keep peak export memory bounded.
-    private static final int MAX_NATIVE_PDF_PAGES = 500;
     private String selectedPlace = "";
 
     private ScrollView homeScreen;
@@ -992,7 +983,7 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    private LinearLayout createCompletePdfReportView(int sourceWidth) throws IOException {
+    private LinearLayout createCompletePdfReportView() {
         LinearLayout exportHost = new LinearLayout(this);
         exportHost.setOrientation(LinearLayout.VERTICAL);
         exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
@@ -1001,160 +992,12 @@ public final class NativeHoroscopeActivity extends Activity {
         // Export mode opens every Mahadasha, Bhukti and Antaram level.
         exportReport.render(lastResult, lastGochara, englishResult, chartStyle,
                 selectedPlace, name.getText().toString(), true, true);
-        exportHost.measure(
-                View.MeasureSpec.makeMeasureSpec(sourceWidth, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        int measuredHeight = exportHost.getMeasuredHeight();
-        if (measuredHeight <= 0) throw new IOException("Horoscope report content could not be measured.");
-        exportHost.layout(0, 0, sourceWidth, measuredHeight);
         return exportHost;
     }
 
-    /** Collect safe boundaries without permitting a break through a horizontal row of cells. */
-    private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries) {
-        collectPdfSafeBoundaries(view, absoluteTop, boundaries, false);
-    }
-
-    private void collectPdfSafeBoundaries(View view, int absoluteTop,
-                                          TreeSet<Integer> boundaries, boolean insideHorizontalRow) {
-        if (!(view instanceof ViewGroup)) return;
-        ViewGroup group = (ViewGroup) view;
-        boolean horizontal = view instanceof LinearLayout
-                && ((LinearLayout) view).getOrientation() == LinearLayout.HORIZONTAL;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            int childTop = absoluteTop + child.getTop();
-            if (child instanceof ViewGroup) {
-                collectPdfSafeBoundaries(child, childTop, boundaries,
-                        insideHorizontalRow || horizontal);
-                // Only complete child containers (tables, grid rows and sections) are safe.
-                if (!insideHorizontalRow && !horizontal) {
-                    int childBottom = childTop + child.getHeight();
-                    if (childBottom > 0) boundaries.add(childBottom);
-                }
-            } else if (!insideHorizontalRow && !horizontal
-                    && child instanceof android.widget.TextView) {
-                // A paragraph taller than one PDF page may split only between complete text lines.
-                android.widget.TextView textView = (android.widget.TextView) child;
-                android.text.Layout textLayout = textView.getLayout();
-                if (textLayout != null && textLayout.getLineCount() > 1) {
-                    int textTop = childTop + textView.getCompoundPaddingTop();
-                    for (int line = 0; line < textLayout.getLineCount() - 1; line++) {
-                        int lineBottom = textTop + textLayout.getLineBottom(line);
-                        if (lineBottom > childTop && lineBottom < childTop + child.getHeight()) {
-                            boundaries.add(lineBottom);
-                        }
-                    }
-                }
-            }
-        }
-        // A horizontal row is one indivisible block: break only after all of its cells finish.
-        int bottom = absoluteTop + view.getHeight();
-        if (!insideHorizontalRow && bottom > 0) boundaries.add(bottom);
-    }
-
-    /**
-     * Pack the report into A4 slices at real layout boundaries. A page ends after a complete
-     * table row, grid row or section whenever possible, never halfway through a row or heading.
-     */
-    private List<int[]> buildPdfPageSlices(View report, int sourceHeight, float sourcePageHeight) throws IOException {
-        TreeSet<Integer> boundaries = new TreeSet<>();
-        boundaries.add(0);
-        boundaries.add(sourceHeight);
-        collectPdfSafeBoundaries(report, 0, boundaries);
-
-        List<int[]> slices = new ArrayList<>();
-        int sourceTop = 0;
-        while (sourceTop < sourceHeight) {
-            int maxBottom = (int) Math.min(sourceHeight,
-                    Math.floor(sourceTop + sourcePageHeight));
-            Integer sourceBottom = boundaries.floor(maxBottom);
-            if (sourceBottom == null || sourceBottom <= sourceTop) {
-                sourceBottom = boundaries.higher(sourceTop);
-            }
-            if (sourceBottom == null || sourceBottom <= sourceTop || sourceBottom > sourceHeight) {
-                sourceBottom = Math.min(sourceHeight, Math.max(sourceTop + 1, maxBottom));
-            }
-            if (sourceBottom <= sourceTop) {
-                throw new IOException("PDF page layout could not advance past source pixel " + sourceTop + ".");
-            }
-            slices.add(new int[]{sourceTop, sourceBottom});
-            sourceTop = sourceBottom;
-            if (slices.size() > MAX_NATIVE_PDF_PAGES) break;
-        }
-        return slices;
-    }
-
     private void writeNativeHoroscopePdf(File outputFile) throws IOException {
-        // Match Marriage Matching: build the off-screen report at the shared A4 print width,
-        // never at the narrower handset viewport width.
-        int sourceWidth = NativePdfExport.a4PrintLayoutWidthPx(this);
-
-        // Use a dedicated off-screen report so PDF layout never re-measures the visible screen.
-        LinearLayout exportHost = createCompletePdfReportView(sourceWidth);
-        int sourceHeight = exportHost.getMeasuredHeight();
-
-        float contentWidth = PDF_PAGE_WIDTH - (PDF_MARGIN * 2f);
-        float contentHeight = PDF_PAGE_HEIGHT - (PDF_MARGIN * 2f);
-        float scale = contentWidth / sourceWidth;
-        float sourcePageHeight = contentHeight / scale;
-        List<int[]> pageSlices = buildPdfPageSlices(exportHost, sourceHeight, sourcePageHeight);
-        int pageCount = pageSlices.size();
-        if (pageCount < 1 || pageCount > MAX_NATIVE_PDF_PAGES) {
-            throw new IOException("Horoscope PDF contains " + pageCount
-                    + " pages. The safety limit is " + MAX_NATIVE_PDF_PAGES + " pages.");
-        }
-
-        PdfDocument document = new PdfDocument();
-        Paint footer = new Paint(Paint.ANTI_ALIAS_FLAG);
-        footer.setColor(Color.DKGRAY);
-        footer.setTextSize(9f);
-        try {
-            for (int index = 0; index < pageCount; index++) {
-                PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(
-                        PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
-                PdfDocument.Page pdfPage = document.startPage(info);
-                try {
-                    // Draw the native View tree directly onto Android's PDF canvas.
-                    // Text, table borders, horoscope-chart lines and labels stay vector-based
-                    // and remain sharp when zoomed; no page-sized bitmap is embedded.
-                    Canvas pdfCanvas = pdfPage.getCanvas();
-                    pdfCanvas.drawColor(Color.WHITE);
-                    int sourceTop = pageSlices.get(index)[0];
-                    int sourceBottom = pageSlices.get(index)[1];
-                    float sliceHeight = sourceBottom - sourceTop;
-                    int canvasSave = pdfCanvas.save();
-                    pdfCanvas.translate(PDF_MARGIN, PDF_MARGIN);
-                    pdfCanvas.scale(scale, scale);
-                    // Keep the page window fixed, then translate the selected report slice into it.
-                    pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight);
-                    pdfCanvas.translate(0f, -sourceTop);
-                    exportHost.draw(pdfCanvas);
-                    pdfCanvas.restoreToCount(canvasSave);
-
-                    pdfCanvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
-                            PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
-                } finally {
-                    document.finishPage(pdfPage);
-                }
-            }
-            try (FileOutputStream outputStream = new FileOutputStream(outputFile)) {
-                document.writeTo(outputStream);
-                outputStream.getFD().sync();
-            }
-            if (!outputFile.isFile() || outputFile.length() < 1024) {
-                throw new IOException("The generated Horoscope PDF is unexpectedly small.");
-            }
-            byte[] pdfSignature = new byte[5];
-            try (InputStream verificationStream = new FileInputStream(outputFile)) {
-                if (verificationStream.read(pdfSignature) != pdfSignature.length
-                        || !"%PDF-".equals(new String(pdfSignature, StandardCharsets.US_ASCII))) {
-                    throw new IOException("The generated file does not have a valid PDF signature.");
-                }
-            }
-        } finally {
-            document.close();
-        }
+        LinearLayout exportHost = createCompletePdfReportView();
+        NativePdfExport.write(this, exportHost, outputFile, "SMV HOROSCOPE");
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
