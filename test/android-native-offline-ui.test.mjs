@@ -440,8 +440,8 @@ test('SMV HOROSCOPE Basic Marriage methods keep both inputs and remove obsolete 
   assert.ok(methods.includes('"பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place"'));
   assert.ok(methods.includes('() -> openMarriageRasiInput()'));
   assert.ok(methods.includes('() -> openMarriageBirthInput()'));
-  assert.ok(activity.includes('private void openMarriageRasiInput() {\\n        openBasicMarriageMatching(true);'));
-  assert.ok(activity.includes('private void openMarriageBirthInput() {\\n        openBasicMarriageMatching(false);'));
+  assert.match(activity, /private void openMarriageRasiInput\(\) \{\s+openBasicMarriageMatching\(true\);/);
+  assert.match(activity, /private void openMarriageBirthInput\(\) \{\s+openBasicMarriageMatching\(false\);/);
   assert.ok(activity.includes('case SCREEN_MARRIAGE_METHODS: target = marriageMethodScreen; break;'));
   assert.ok(activity.includes('case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen; break;'));
   for (const obsolete of [
