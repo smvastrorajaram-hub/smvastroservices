@@ -328,3 +328,24 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
   assert.match(screen, /if \(startMs < todayMs\)/);
   assert.match(screen, /No forecast was generated for a past date/);
 });
+
+test('Marriage Matching PDF uses the same A4 print width without changing included report results', async () => {
+  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
+  const exporter = await read(javaDir + 'NativePdfExport.java');
+  const activity = await read(javaDir + 'NativeHoroscopeActivity.java');
+  const start = screen.indexOf('private void writePdf(Uri destination, Boolean brideSide)');
+  const end = screen.indexOf('// ------------------------------------------------------------------ helpers', start);
+  assert.ok(start >= 0 && end > start);
+  const writer = screen.slice(start, end);
+
+  assert.ok(writer.includes('NativePdfExport.write(activity, exportHost, temporary,'));
+  assert.doesNotMatch(writer, /host\.getWidth\(\)|widthPixels|int width =/,
+    'Marriage Matching PDF must not inherit the phone screen width.');
+  assert.ok(exporter.includes('a4PrintLayoutWidthPx(Context context)'));
+  assert.ok(exporter.includes('layout(exportHost, sourceWidth)'));
+  assert.ok(exporter.includes('(PAGE_WIDTH - (MARGIN * 2f)) * PDF_LAYOUT_DPI / 72f'));
+  assert.ok(writer.includes('exportReport.render(lastResult, english, true, includeSelectedLife, partner)'));
+  assert.ok(writer.includes('exportReport.fillLife(true, lastBrideLife, null)'));
+  assert.ok(writer.includes('exportReport.fillLife(false, lastGroomLife, null)'),
+    'Basic, Advanced and selected partner Life Results remain in the PDF.');
+});

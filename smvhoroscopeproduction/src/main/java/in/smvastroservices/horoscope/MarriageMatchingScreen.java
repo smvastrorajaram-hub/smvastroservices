@@ -791,8 +791,6 @@ final class MarriageMatchingScreen {
     private void writePdf(Uri destination, Boolean brideSide) {
         File temporary = new File(activity.getCacheDir(), "smv-marriage-" + UUID.randomUUID() + ".pdf");
         try {
-            int width = host.getWidth() - host.getPaddingLeft() - host.getPaddingRight();
-            if (width <= 0) width = activity.getResources().getDisplayMetrics().widthPixels - dp(36);
             LinearLayout exportHost = new LinearLayout(activity);
             exportHost.setOrientation(LinearLayout.VERTICAL);
             exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
@@ -808,7 +806,7 @@ final class MarriageMatchingScreen {
             }
             String side = brideSide == null ? "Marriage Matching"
                     : (brideSide.booleanValue() ? "Bride" : "Groom");
-            NativePdfExport.write(activity, exportHost, width, temporary,
+            NativePdfExport.write(activity, exportHost, temporary,
                     "SMV HOROSCOPE • Marriage Matching • " + side);
             OutputStream out = activity.getContentResolver().openOutputStream(destination, "w");
             if (out == null) throw new IOException("PDF destination is not writable.");

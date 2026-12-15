@@ -20,16 +20,35 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Writes an off-screen native View report to an A4 PDF with the same page-break rules the Horoscope report
- * uses: text and table borders stay vector-based and a page never ends in the middle of a row or heading.
+ * Writes off-screen Horoscope and Marriage Matching reports through one shared A4 vector-PDF
+ * layout and pagination engine. Text and table borders remain vector-based, and pages end at
+ * safe row, section or rendered-text-line boundaries rather than splitting table rows.
  */
 final class NativePdfExport {
     private static final int PAGE_WIDTH = 595;
     private static final int PAGE_HEIGHT = 842;
     private static final int MARGIN = 30;
     private static final int MAX_PAGES = 500;
+    private static final float PDF_LAYOUT_DPI = 96f;
 
     private NativePdfExport() {}
+
+    /**
+     * Returns the shared A4 print-layout width in Android pixels.
+     *
+     * The 535pt printable width is first represented at 96 layout pixels per inch,
+     * then converted from dp to device pixels. This keeps the final PDF font size
+     * independent of the phone's screen density while allowing the report to wrap
+     * at the wider A4 print width instead of the handset width.
+     */
+    static int a4PrintLayoutWidthPx(Context context) {
+        float density = context.getResources().getDisplayMetrics().density;
+        if (Float.isNaN(density) || Float.isInfinite(density) || density <= 0f) {
+            throw new IllegalArgumentException("Android display density is unavailable.");
+        }
+        float sourceWidthDp = (PAGE_WIDTH - (MARGIN * 2f)) * PDF_LAYOUT_DPI / 72f;
+        return Math.max(1, Math.round(sourceWidthDp * density));
+    }
 
     /** Measures and lays out {@code exportHost} at {@code sourceWidth} pixels, ready to be drawn. */
     static void layout(LinearLayout exportHost, int sourceWidth) throws IOException {
@@ -41,8 +60,9 @@ final class NativePdfExport {
         exportHost.layout(0, 0, sourceWidth, measuredHeight);
     }
 
-    static void write(Context context, LinearLayout exportHost, int sourceWidth, File outputFile, String footerLabel)
+    static void write(Context context, LinearLayout exportHost, File outputFile, String footerLabel)
             throws IOException {
+        int sourceWidth = a4PrintLayoutWidthPx(context);
         layout(exportHost, sourceWidth);
         int sourceHeight = exportHost.getMeasuredHeight();
         float contentWidth = PAGE_WIDTH - (MARGIN * 2f);
