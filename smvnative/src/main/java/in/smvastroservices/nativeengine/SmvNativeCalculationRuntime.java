@@ -169,6 +169,40 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }, worker);
     }
 
+    /**
+     * Run the shared 43-area narrative prediction engine against a previously calculated
+     * natal chart. It is intentionally a separate on-demand call so Basic and Advanced
+     * calculations do not pay the cost of generating all 43 predictions.
+     */
+    public CompletableFuture<JSONObject> predictAll(JSONObject chart, JSONObject options) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException("Life-area predictions are available only for the Horoscope engine.");
+        }
+        if (chart == null || chart.optJSONObject("lagna") == null || chart.optJSONArray("planets") == null) {
+            throw new IllegalArgumentException("A complete natal chart is required for Predictions.");
+        }
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        final JSONObject safeOptions = options == null ? new JSONObject() : options;
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "JSON.stringify(globalThis.SMVNativeHoroscope.predictAll(JSON.parse(" +
+                        JSONObject.quote(chart.toString()) + "),JSON.parse(" +
+                        JSONObject.quote(safeOptions.toString()) + ")))";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException("Native Prediction Engine returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV HOROSCOPE 43-domain Prediction calculation failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
     /** Resolve the selected birth wall-clock time to its exact IANA UTC offset and UTC instant. */
     public CompletableFuture<JSONObject> resolveBirthTime(JSONObject input) {
         if (engine != Engine.HOROSCOPE) {
