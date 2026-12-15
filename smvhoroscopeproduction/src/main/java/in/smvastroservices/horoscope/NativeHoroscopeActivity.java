@@ -1020,11 +1020,24 @@ public final class NativeHoroscopeActivity extends Activity {
             if (child instanceof ViewGroup) {
                 collectPdfSafeBoundaries(child, childTop, boundaries,
                         insideHorizontalRow || horizontal);
-                // Do not page-break after a standalone heading TextView or decorative line.
                 // Only complete child containers (tables, grid rows and sections) are safe.
                 if (!insideHorizontalRow && !horizontal) {
                     int childBottom = childTop + child.getHeight();
                     if (childBottom > 0) boundaries.add(childBottom);
+                }
+            } else if (!insideHorizontalRow && !horizontal
+                    && child instanceof android.widget.TextView) {
+                // A paragraph taller than one PDF page may split only between complete text lines.
+                android.widget.TextView textView = (android.widget.TextView) child;
+                android.text.Layout textLayout = textView.getLayout();
+                if (textLayout != null && textLayout.getLineCount() > 1) {
+                    int textTop = childTop + textView.getCompoundPaddingTop();
+                    for (int line = 0; line < textLayout.getLineCount() - 1; line++) {
+                        int lineBottom = textTop + textLayout.getLineBottom(line);
+                        if (lineBottom > childTop && lineBottom < childTop + child.getHeight()) {
+                            boundaries.add(lineBottom);
+                        }
+                    }
                 }
             }
         }

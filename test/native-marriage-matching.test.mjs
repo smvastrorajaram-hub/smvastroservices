@@ -182,4 +182,16 @@ test('Advanced Marriage hides partner Life Results while Marriage Predictions re
   assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
   assert.ok(screen.includes('LIFE_CHUNK = 5'));
 });
-
+test('Basic birth matching can return the seven-pillar compatibility summary on request', async () => {
+  const engine = await read('public/horoscope/native-marriage-engine.mjs');
+  const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageReport.java');
+  assert.ok(engine.includes('if (input.includeDeepSummary === true)'));
+  assert.ok(engine.includes('deepSummary = {'));
+  assert.ok(engine.includes('pillars: (report.pillars || []).map'));
+  assert.ok(engine.includes("filter(section => section.id === 'summary')"));
+  assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
+  assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
+  assert.ok(report.includes('JSONObject reading = p.optJSONObject("reading")'));
+  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
+});

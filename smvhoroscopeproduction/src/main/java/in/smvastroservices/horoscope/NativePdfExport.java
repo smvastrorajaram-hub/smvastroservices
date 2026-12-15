@@ -115,7 +115,18 @@ final class NativePdfExport {
                     if (childBottom > 0) boundaries.add(childBottom);
                 }
             } else if (!insideHorizontalRow && !horizontal && child instanceof android.widget.TextView) {
-                // Long analysis paragraphs are their own safe break points.
+                // A long paragraph may exceed a page: add breaks only between complete rendered lines.
+                android.widget.TextView textView = (android.widget.TextView) child;
+                android.text.Layout textLayout = textView.getLayout();
+                if (textLayout != null && textLayout.getLineCount() > 1) {
+                    int textTop = childTop + textView.getCompoundPaddingTop();
+                    for (int line = 0; line < textLayout.getLineCount() - 1; line++) {
+                        int lineBottom = textTop + textLayout.getLineBottom(line);
+                        if (lineBottom > childTop && lineBottom < childTop + child.getHeight()) {
+                            boundaries.add(lineBottom);
+                        }
+                    }
+                }
                 int childBottom = childTop + child.getHeight();
                 if (childBottom > 0) boundaries.add(childBottom);
             }

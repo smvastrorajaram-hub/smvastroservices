@@ -37,6 +37,7 @@ final class MarriageReport {
     private final LinearLayout host;
     private boolean en;
     private boolean pdfLayout;
+    private String pdfPartner;
     private LinearLayout brideLifeHost;
     private LinearLayout groomLifeHost;
     private final String[] partnerNames = {"", ""};
@@ -54,13 +55,19 @@ final class MarriageReport {
 
     /** Compatibility overload: the Predictions flow includes both partners' life results. */
     void render(JSONObject result, boolean english, boolean expandAll) {
-        render(result, english, expandAll, true);
+        render(result, english, expandAll, true, null);
     }
 
-    /** Draws the matching report, optionally including the separate partner life-results section. */
+    /** Draws the matching report; pdfPartner limits a PDF to one partner's life-results section. */
     void render(JSONObject result, boolean english, boolean expandAll, boolean includeLifeResults) {
+        render(result, english, expandAll, includeLifeResults, null);
+    }
+
+    void render(JSONObject result, boolean english, boolean expandAll,
+                boolean includeLifeResults, String pdfPartner) {
         en = english;
         pdfLayout = expandAll;
+        this.pdfPartner = pdfPartner;
         host.removeAllViews();
         brideLifeHost = null;
         groomLifeHost = null;
@@ -71,7 +78,7 @@ final class MarriageReport {
         JSONObject porutham = result.optJSONObject("porutham");
         if ("star".equals(result.optString("mode"))) {
             LinearLayout card = NativeUi.addSectionCard(host, context,
-                    t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
+                    t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Poruthams"));
             note(card, t("இது தேர்ந்தெடுத்த ராசி + நட்சத்திரத்தை மட்டும் கொண்ட பொருத்தம். பிறந்த விவரங்களுடன் கணக்கிட்டால் ஆழ்ந்த திருமணப் பொருத்த ஆய்வும் 15 ஆண்டுக் கணிப்பும் கிடைக்கும்.",
                     "This match uses only the selected Rasi and Nakshatra. Enter both birth details to get the Deep Marriage Matching Analysis and the 15-year forecast."));
             if (porutham != null) poruthamBlock(card, porutham, null, null);
@@ -84,8 +91,9 @@ final class MarriageReport {
             partnerNames[1] = groom == null ? "" : groom.optString("name");
             couple(bride, groom);
             LinearLayout basic = NativeUi.addSectionCard(host, context,
-                    t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
+                    t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Poruthams"));
             if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
+            basicSummaryBlock(result.optJSONObject("deepSummary"));
             return;
         }
         JSONObject bride = result.optJSONObject("bride");
@@ -142,7 +150,8 @@ final class MarriageReport {
             JSONObject row = list.optJSONObject(i);
             if (row == null) continue;
             boolean ok = row.optBoolean("ok");
-            rows.add(new String[]{row.optString("name"), ok ? t("பொருத்தம்", "MATCH") : t("பொருத்தமில்லை", "NO MATCH"),
+            rows.add(new String[]{row.optString("name"),
+                    ok ? t("பொருத்தம்", "MATCH") : t("பொருத்தமில்லை", "NO MATCH"),
                     row.optString("detail")});
             flags.add(ok);
         }
@@ -157,13 +166,17 @@ final class MarriageReport {
 
         JSONObject reading = p.optJSONObject("reading");
         if (reading != null) {
-            subTitle(card, reading.optString("title", t("நட்சத்திரப் பொருத்தத்தின் பலன்கள்", "Implications for married life")));
+            subTitle(card, reading.optString("title",
+                    t("நட்சத்திரப் பொருத்தத்தின் பலன்கள்", "Implications for married life")));
             JSONArray lines = reading.optJSONArray("lines");
-            for (int i = 0; lines != null && i < lines.length(); i++) paragraph(card, lines.optString(i));
+            for (int i = 0; lines != null && i < lines.length(); i++) {
+                paragraph(card, lines.optString(i));
+            }
         }
         JSONArray notes = p.optJSONArray("notes");
         if (notes != null && notes.length() > 0) {
-            LinearLayout body = collapsible(card, t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Explanation of each Porutham"), true, false);
+            LinearLayout body = collapsible(card,
+                    t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Explanation of each Porutham"), true, false);
             for (int i = 0; i < notes.length(); i++) {
                 JSONObject n = notes.optJSONObject(i);
                 if (n == null) continue;
@@ -181,6 +194,42 @@ final class MarriageReport {
     }
 
     // ---------------------------------------------------------------- deep analysis
+
+    private void basicSummaryBlock(JSONObject summary) {
+        if (summary == null) return;
+        LinearLayout card = NativeUi.addSectionCard(host, context,
+                t("திருமணப் பொருத்த மதிப்பீடு", "Marriage Compatibility Assessment"));
+        JSONObject verdict = summary.optJSONObject("verdict");
+        if (verdict != null) {
+            double score = verdict.optDouble("score", 0);
+            verdictLine(card, verdict.optString("name") + "  (" + oneDecimal(score) + " / 10)",
+                    score >= 7 ? GREEN : (score >= 5 ? AMBER : RED));
+        }
+        JSONArray pillars = summary.optJSONArray("pillars");
+        if (pillars != null && pillars.length() > 0) {
+            subTitle(card, t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores"));
+            for (int i = 0; i < pillars.length(); i++) {
+                JSONObject pillar = pillars.optJSONObject(i);
+                if (pillar != null) pillarBar(card, pillar.optString("name"), pillar.optDouble("score", 0));
+            }
+        }
+        JSONArray sections = summary.optJSONArray("sections");
+        boolean foundSummary = false;
+        for (int i = 0; sections != null && i < sections.length(); i++) {
+            JSONObject section = sections.optJSONObject(i);
+            if (section == null || !"summary".equals(section.optString("id"))) continue;
+            foundSummary = true;
+            LinearLayout body = collapsible(card,
+                    section.optString("title", t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")),
+                    false, true);
+            JSONArray paragraphs = section.optJSONArray("paragraphs");
+            for (int k = 0; paragraphs != null && k < paragraphs.length(); k++) {
+                paragraph(body, paragraphs.optString(k));
+            }
+        }
+        if (!foundSummary) note(card, t("ஒட்டுமொத்த சுருக்கத் தகவல் கிடைக்கவில்லை.",
+                "The overall summary is not available for this chart pair."));
+    }
 
     private void deepBlock(JSONObject deep) {
         LinearLayout card = NativeUi.addSectionCard(host, context,
@@ -269,10 +318,18 @@ final class MarriageReport {
         LinearLayout card = NativeUi.addSectionCard(host, context, t("வாழ்க்கைப் பலன்கள்", "Life Results"));
         note(card, t("திருமண வாழ்வுடன் தொடர்புடைய பகுதிகளுக்கு இருவரின் ஜாதகத்திலிருந்து தனித்தனியாகக் கணக்கிடப்பட்ட பலன்கள்.",
                 "Results for the life areas related to married life, calculated separately from each partner's own chart."));
-        brideLifeHost = collapsible(card, t("மணமகள் — ", "Bride — ") + (bride == null ? "" : bride.optString("name")), false, false);
-        groomLifeHost = collapsible(card, t("மணமகன் — ", "Groom — ") + (groom == null ? "" : groom.optString("name")), false, false);
-        note(brideLifeHost, t("வாழ்க்கைப் பலன்கள் கணக்கிடப்படுகின்றன…", "Calculating life results…"));
-        note(groomLifeHost, t("வாழ்க்கைப் பலன்கள் கணக்கிடப்படுகின்றன…", "Calculating life results…"));
+        boolean showBride = pdfPartner == null || "bride".equalsIgnoreCase(pdfPartner);
+        boolean showGroom = pdfPartner == null || "groom".equalsIgnoreCase(pdfPartner);
+        if (showBride) {
+            brideLifeHost = collapsible(card, t("மணமகள் — ", "Bride — ")
+                    + (bride == null ? "" : bride.optString("name")), false, false);
+            note(brideLifeHost, t("வாழ்க்கைப் பலன்கள் கணக்கிடப்படுகின்றன…", "Calculating life results…"));
+        }
+        if (showGroom) {
+            groomLifeHost = collapsible(card, t("மணமகன் — ", "Groom — ")
+                    + (groom == null ? "" : groom.optString("name")), false, false);
+            note(groomLifeHost, t("வாழ்க்கைப் பலன்கள் கணக்கிடப்படுகின்றன…", "Calculating life results…"));
+        }
     }
 
     /** Fills one partner's life-result block. {@code life} holds {areas:[...]}; {@code error} replaces it on failure. */
@@ -394,9 +451,11 @@ final class MarriageReport {
      * {@code resultFlags} (optional) colours the cells of column {@code flagColumn}: true = green, false = red.
      */
     private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn) {
+        if (rows == null || rows.isEmpty()) return;
         TableLayout table = new TableLayout(context);
-        table.setStretchAllColumns(true);
-        table.setShrinkAllColumns(true);
+        table.setStretchAllColumns(false);
+        table.setShrinkAllColumns(false);
+        float[] weights = tableWeights(rows.get(0));
         for (int r = 0; r < rows.size(); r++) {
             TableRow tr = new TableRow(context);
             String[] values = rows.get(r);
@@ -409,14 +468,30 @@ final class MarriageReport {
                         cell.setTypeface(Typeface.create("serif", Typeface.BOLD));
                     }
                 }
-                tr.addView(cell, new TableRow.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                float weight = c < weights.length ? weights[c] : 1f;
+                tr.addView(cell, new TableRow.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, weight));
             }
-            table.addView(tr, new TableLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            table.addView(tr, new TableLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(6);
         lp.bottomMargin = dp(6);
         card.addView(table, lp);
+    }
+
+    private float[] tableWeights(String[] header) {
+        int columns = header == null ? 0 : header.length;
+        if (columns == 3) {
+            if (header[0] == null || header[0].trim().isEmpty()) return new float[]{0.22f, 0.39f, 0.39f};
+            return new float[]{0.25f, 0.23f, 0.52f};
+        }
+        if (columns == 4) return new float[]{0.11f, 0.43f, 0.16f, 0.30f};
+        if (columns == 2) return new float[]{0.30f, 0.70f};
+        float[] equal = new float[Math.max(1, columns)];
+        for (int i = 0; i < equal.length; i++) equal[i] = 1f;
+        return equal;
     }
 
     private void subTitle(LinearLayout card, String value) {

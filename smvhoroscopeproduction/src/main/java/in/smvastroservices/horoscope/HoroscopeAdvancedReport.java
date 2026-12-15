@@ -516,7 +516,7 @@ final class HoroscopeAdvancedReport {
         card = section(title("சுதர்சன சக்கரம்", "Sudarshana Chakra"));
         if (sudarshana != null) {
             SudarshanaChakraView view = new SudarshanaChakraView(context);
-            view.setData(sudarshana.optJSONArray("rings"));
+            view.setData(sudarshana.optJSONArray("rings"), en);
             card.addView(view, matchWrap());
             JSONArray rings = sudarshana.optJSONArray("rings");
             for (int r = 0; rings != null && r < rings.length(); r++) {
@@ -524,14 +524,33 @@ final class HoroscopeAdvancedReport {
                 if (ring == null) continue;
                 addSubTitle(card, ring.optString("name"));
                 addItemsTable(card, ring.optJSONArray("houses"),
-                        new String[]{title("பாவம்", "House"), title("ராசி", "Rasi"),
+                        new String[]{title("பாவம்", "House"), title("ராசி எண்", "Rasi No."),
                                 title("கிரகங்கள்", "Planets")},
-                        new String[]{"house", "rasi", "planets"});
+                        new String[]{"house", "rasiNumber", "planets"});
             }
         }
 
         card = section(title("சர்வதோபத்ர சக்கரம்", "Sarvatobhadra Chakra"));
-        if (sbc != null) addSarvatobhadraGrid(card, sbc.optJSONArray("grid"));
+        JSONArray sbcGrid = sbc == null ? null : sbc.optJSONArray("grid");
+        if (sbcGrid == null || sbcGrid.length() != 9) {
+            unavailableInside(card, title("சர்வதோபத்ர 81 கட்டத் தரவு கிடைக்கவில்லை.",
+                    "Sarvatobhadra 81-cell grid data is unavailable."));
+        } else {
+            SarvatobhadraChakraView sbcView = new SarvatobhadraChakraView(context);
+            sbcView.setData(sbc, en);
+            card.addView(sbcView, matchWrap());
+            addSubTitle(card, title("கிரகங்களின் நட்சத்திர அமைப்பு", "Planet Nakshatra Placements"));
+            addItemsTable(card, sbc.optJSONArray("planetMarks"),
+                    new String[]{title("கிரகம்", "Planet"), title("நட்சத்திரம்", "Nakshatra"),
+                            title("பாதம்", "Pada"), title("ராசி", "Rasi"), title("பாகை", "Degree"),
+                            title("வக்கிரம்", "Retrograde")},
+                    new String[]{"planet", "nakshatra", "pada", "rasi", "degree", "retrograde"});
+            addSubTitle(card, title("திதி / கிழமை குழுக்கள்", "Tithi / Weekday Groups"));
+            addItemsTable(card, sbc.optJSONArray("tithiGroups"),
+                    new String[]{title("குழு", "Group"), title("திதிகள்", "Tithis"),
+                            title("கிழமைகள்", "Weekdays")},
+                    new String[]{"name", "tithis", "weekdays"});
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1095,28 +1114,6 @@ final class HoroscopeAdvancedReport {
     private boolean isCurrentPeriod(String start, String end, String today) {
         return start != null && end != null && !start.isEmpty() && !end.isEmpty()
                 && start.compareTo(today) <= 0 && today.compareTo(end) < 0;
-    }
-
-    private void addSarvatobhadraGrid(LinearLayout card, JSONArray grid) {
-        if (grid == null || grid.length() == 0) return;
-        TableLayout table = new TableLayout(context);
-        for (int r = 0; r < grid.length(); r++) {
-            JSONArray cells = grid.optJSONArray(r);
-            if (cells == null) continue;
-            TableRow row = new TableRow(context);
-            for (int c = 0; c < cells.length(); c++) {
-                JSONObject cell = cells.optJSONObject(c);
-                String value = cell == null ? "" : cell.optString("label");
-                JSONArray marks = cell == null ? null : cell.optJSONArray("planets");
-                if (marks != null && marks.length() > 0) value += "\n" + jsonStrings(marks);
-                TextView v = NativeUi.compactTableCell(context, value, false, pdfLayout ? 6.5f : 8f);
-                row.addView(v, new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            }
-            table.addView(row);
-        }
-        HorizontalScrollView scroll = new HorizontalScrollView(context);
-        scroll.addView(table);
-        card.addView(scroll, matchWrap());
     }
 
     private void addItemsTable(LinearLayout card, JSONArray items, String[] headers, String[] fields) {
