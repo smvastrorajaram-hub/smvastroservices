@@ -566,8 +566,17 @@ final class MarriageMatchingScreen {
         utc.setLenient(false);
         utc.set(year, month - 1, day, 12, 0, 0);
         try {
-            return utc.getTimeInMillis();
+            long startMs = utc.getTimeInMillis();
+            long todayMs = localNoonUtc(System.currentTimeMillis());
+            if (startMs < todayMs) {
+                throw new IllegalArgumentException(t(
+                        "15 ஆண்டு கணிப்புத் தொடக்கத் தேதி இன்று அல்லது எதிர்காலத் தேதியாக இருக்க வேண்டும். கடந்த தேதியை உள்ளிட்டதால் கணிப்பு உருவாக்கப்படவில்லை.",
+                        "The 15-year forecast must start today or in the future. No forecast was generated for a past date."));
+            }
+            return startMs;
         } catch (IllegalArgumentException error) {
+            if (error.getMessage() != null && (error.getMessage().contains("15 ஆண்டு")
+                    || error.getMessage().contains("15-year forecast"))) throw error;
             throw new IllegalArgumentException(t("தொடக்கத் தேதி சரியில்லை.", "The forecast start date is not valid."));
         }
     }
