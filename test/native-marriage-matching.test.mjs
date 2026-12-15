@@ -223,3 +223,33 @@ test('Android Marriage Matching shows only Basic Porutham, Deep Matching and lif
   assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
   assert.match(screen, /LIFE_CHUNK = 5/);
 });
+
+test('Both Basic input modes share the concise pair, overall summary and Nakshatra table without per-factor explanations', async () => {
+  const report = await read(javaDir + 'MarriageReport.java');
+  assert.match(report, /if \("star"\.equals\(result\.optString\("mode"\)\)\)[\s\S]*?poruthamBlock\(card, porutham, null, null, null\)/);
+  assert.match(report, /if \(porutham != null\) poruthamBlock\(basic, porutham, bride, groom, deep\)/);
+  assert.match(report, /பொருத்தமான இணை/);
+  assert.match(report, /ஒட்டுமொத்தச் சுருக்கம்/);
+  assert.match(report, /நட்சத்திரப் பொருத்தங்கள்/);
+  assert.match(report, /Nakshatra Compatibility/);
+  assert.doesNotMatch(report, /ஒவ்வொரு பொருத்தத்தின் விளக்கம்|Explanation of each Porutham/);
+  assert.doesNotMatch(report, /row\.optString\("detail"\)/,
+    'Individual Porutham detail text is no longer displayed in the Basic table.');
+  assert.doesNotMatch(report, /p\.optJSONArray\("notes"\)/,
+    'The per-Porutham explanation list is removed from both Basic input modes.');
+  assert.match(report, /"porutham"\.equals\(id\)\) continue/,
+    'The same per-Porutham narrative section is omitted from Deep Analysis.');
+  assert.match(report, /section\.optString\("id"\).*?summary/s);
+});
+
+test('Couple Details, Basic Nakshatra Porutham and 15-year Overview use aligned horizontal-scroll table widths', async () => {
+  const report = await read(javaDir + 'MarriageReport.java');
+  assert.match(report, /table\(card, rows, null, -1, new int\[\]\{145, 235, 235\}\)/);
+  assert.match(report, /table\(card, rows, flags, 1, new int\[\]\{220, 155\}\)/);
+  assert.match(report, /table\(body, rows, flags, 3, new int\[\]\{76, 225, 120, 165\}\)/);
+  assert.match(report, /new HorizontalScrollView\(context\)/);
+  assert.match(report, /horizontal\.addView\(table, new HorizontalScrollView\.LayoutParams\(/);
+  assert.match(report, /setStretchAllColumns\(pdfLayout\)/);
+  assert.match(report, /setShrinkAllColumns\(pdfLayout\)/);
+});
+

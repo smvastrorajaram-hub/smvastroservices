@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TableLayout;
 import android.widget.TableRow;
@@ -101,7 +102,7 @@ final class MarriageReport {
         rows.add(new String[]{t("நட்சத்திரம் / பாதம்", "Nakshatra / Pada"),
                 bride.optString("nakshatra") + " / " + bride.optInt("pada"),
                 groom.optString("nakshatra") + " / " + groom.optInt("pada")});
-        table(card, rows, null, -1);
+        table(card, rows, null, -1, new int[]{145, 235, 235});
     }
 
     private static String shownDate(String iso) {
@@ -112,15 +113,17 @@ final class MarriageReport {
     // ---------------------------------------------------------------- basic porutham
 
     private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom, JSONObject deep) {
-        // The Basic South-Indian matching score is strictly the 10 Poruthams.
-        // Nadi remains a separately displayed review item and is not an 11th point.
+        subTitle(card, t("பொருத்தமான இணை", "Compatible Pair"));
+
+        // Basic score is strictly the 10 Poruthams. Nadi is shown as a separate review row.
         int total = p.optInt("total", 10);
         int score = p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
                 score >= 7 ? GREEN : (score >= 5 ? AMBER : RED));
 
+        subTitle(card, t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Compatibility"));
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{t("பொருத்தம்", "Porutham"), t("முடிவு", "Result"), t("விவரம்", "Detail")});
+        rows.add(new String[]{t("பொருத்தம்", "Porutham"), t("முடிவு", "Result")});
         List<Boolean> flags = new ArrayList<>();
         flags.add(null);
         JSONArray list = p.optJSONArray("rows");
@@ -128,64 +131,54 @@ final class MarriageReport {
             JSONObject row = list.optJSONObject(i);
             if (row == null) continue;
             boolean ok = row.optBoolean("ok");
-            rows.add(new String[]{row.optString("name"), ok ? t("பொருத்தம்", "MATCH") : t("பொருத்தமில்லை", "NO MATCH"),
-                    row.optString("detail")});
+            rows.add(new String[]{row.optString("name"),
+                    ok ? t("பொருத்தம்", "MATCH") : t("பொருத்தமில்லை", "NO MATCH")});
             flags.add(ok);
         }
         JSONObject nadi = p.optJSONObject("nadi");
         if (nadi != null) {
             rows.add(new String[]{nadi.optString("label", t("நாடி", "Nadi")),
-                    nadi.optBoolean("ok") ? t("பொருத்தம்", "MATCH") : t("ஆய்வு தேவை", "REVIEW"),
-                    nadi.optString("detail") + (nadi.optString("verdict").isEmpty() ? "" : "\n" + nadi.optString("verdict"))});
+                    nadi.optBoolean("ok") ? t("பொருத்தம்", "MATCH") : t("ஆய்வு தேவை", "REVIEW")});
             flags.add(nadi.optBoolean("ok"));
         }
-        table(card, rows, flags, 1);
+        table(card, rows, flags, 1, new int[]{220, 155});
 
-        // Replace the legacy married-life narrative with the same two Deep Matching sections
-        // that explain its 11-factor result: the factor list first, then the overall summary.
-        deepBasicSections(card, deep);
-        JSONArray notes = p.optJSONArray("notes");
-        if (notes != null && notes.length() > 0) {
-            LinearLayout body = collapsible(card, t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Explanation of each Porutham"), true, false);
-            for (int i = 0; i < notes.length(); i++) {
-                JSONObject n = notes.optJSONObject(i);
-                if (n == null) continue;
-                TextView name = new TextView(context);
-                name.setText((n.optBoolean("ok") ? "✔ " : "✖ ") + n.optString("name"));
-                name.setTextColor(n.optBoolean("ok") ? GREEN : RED);
-                name.setTextSize(15);
-                name.setTypeface(Typeface.create("serif", Typeface.BOLD));
-                name.setPadding(0, dp(10), 0, dp(2));
-                body.addView(name, matchWrap());
-                paragraph(body, n.optString("text"));
-                if (!n.optString("detail").isEmpty()) note(body, n.optString("detail"));
-            }
-        }
+        overallSummary(card, p, deep);
     }
 
-    /** Copies only the two requested Deep Matching sections into the Basic result. */
-    private void deepBasicSections(LinearLayout card, JSONObject deep) {
-        if (deep == null) return;
-        JSONArray sections = deep.optJSONArray("sections");
-        if (sections == null) return;
-        String[] wanted = {"porutham", "summary"};
-        for (String wantedId : wanted) {
-            JSONObject selected = null;
-            for (int i = 0; i < sections.length(); i++) {
-                JSONObject candidate = sections.optJSONObject(i);
-                if (candidate != null && wantedId.equals(candidate.optString("id"))) {
-                    selected = candidate;
-                    break;
-                }
-            }
-            if (selected == null) continue;
-            String title = selected.optString("title", "").trim();
-            if (!title.isEmpty()) subTitle(card, title);
-            JSONArray paragraphs = selected.optJSONArray("paragraphs");
-            for (int i = 0; paragraphs != null && i < paragraphs.length(); i++) {
-                paragraph(card, paragraphs.optString(i));
+    /** Uses Deep Matching's overall summary when birth details exist; otherwise gives a factual
+     *  Rasi/Nakshatra-only summary without restoring the removed individual Porutham explanations. */
+    private void overallSummary(LinearLayout card, JSONObject porutham, JSONObject deep) {
+        subTitle(card, t("ஒட்டுமொத்தச் சுருக்கம்", "Overall Summary"));
+        JSONArray paragraphs = null;
+        JSONArray sections = deep == null ? null : deep.optJSONArray("sections");
+        for (int i = 0; sections != null && i < sections.length(); i++) {
+            JSONObject section = sections.optJSONObject(i);
+            if (section != null && "summary".equals(section.optString("id"))) {
+                paragraphs = section.optJSONArray("paragraphs");
+                break;
             }
         }
+        if (paragraphs != null && paragraphs.length() > 0) {
+            for (int i = 0; i < paragraphs.length(); i++) paragraph(card, paragraphs.optString(i));
+            return;
+        }
+
+        int score = porutham == null ? 0 : porutham.optInt("score", 0);
+        int total = porutham == null ? 10 : porutham.optInt("total", 10);
+        JSONObject nadi = porutham == null ? null : porutham.optJSONObject("nadi");
+        String nadiText = nadi == null ? "" : (nadi.optBoolean("ok")
+                ? t(" நாடி தனியாகக் காட்டப்படும் கூடுதல் ஆய்வாகும்.",
+                    " Nadi is shown separately as an additional review.")
+                : t(" நாடி நிலை கூடுதல் ஆய்வுக்குரியது.",
+                    " Nadi requires separate review."));
+        paragraph(card, t(
+                "தேர்ந்தெடுத்த ராசி மற்றும் நட்சத்திரங்களின் அடிப்படையில் " + total + " பாரம்பரியப் பொருத்தங்களில் " + score
+                        + " பொருந்துகின்றன." + nadiText
+                        + " இது ராசி–நட்சத்திர அடிப்படையிலான அடிப்படை ஒப்பீடு மட்டுமே; முழு ஜாதக ஆய்வுக்குப் பிறகே விரிவான முடிவை மதிப்பிட வேண்டும்.",
+                "Based on the selected Rasi and Nakshatras, " + score + " of " + total
+                        + " traditional Poruthams match." + nadiText
+                        + " This is a basic Rasi–Nakshatra comparison only; a full-chart review is needed for a broader assessment."));
     }
 
     // ---------------------------------------------------------------- deep analysis
@@ -212,6 +205,7 @@ final class MarriageReport {
             JSONObject section = sections.optJSONObject(i);
             if (section == null) continue;
             String id = section.optString("id");
+            if ("porutham".equals(id)) continue;
             LinearLayout body = collapsible(card, section.optString("title"), false, "summary".equals(id));
             JSONArray paragraphs = section.optJSONArray("paragraphs");
             boolean yearsSection = "f15_years".equals(id);
@@ -259,7 +253,7 @@ final class MarriageReport {
             flags.add("hi".equals(level) ? Boolean.TRUE : ("lo".equals(level) ? Boolean.FALSE : null));
         }
         subTitle(body, t("15 ஆண்டுக் கண்ணோட்டம்", "15-year overview"));
-        table(body, rows, flags, 3);
+        table(body, rows, flags, 3, new int[]{76, 225, 120, 165});
         subTitle(body, t("ஆண்டு வாரிப் பலன்கள்", "Year-by-year readings"));
     }
 
@@ -398,15 +392,23 @@ final class MarriageReport {
     }
 
     /**
-     * Table that wraps inside the screen width (no sideways scrolling), used on screen and in the PDF.
-     * {@code resultFlags} (optional) colours the cells of column {@code flagColumn}: true = green, false = red.
+     * Screen tables use a fixed, readable column grid inside a horizontal scroller.
+     * PDF layout keeps the previous fit-to-page behaviour.
      */
-    private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn) {
+    private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags,
+                      int flagColumn, int[] columnWidthsDp) {
         TableLayout table = new TableLayout(context);
-        table.setStretchAllColumns(true);
-        table.setShrinkAllColumns(true);
+        table.setStretchAllColumns(pdfLayout);
+        table.setShrinkAllColumns(pdfLayout);
+        int columns = columnWidthsDp == null ? 0 : columnWidthsDp.length;
+        int tableWidthDp = 0;
+        if (!pdfLayout && columnWidthsDp != null) {
+            for (int width : columnWidthsDp) tableWidthDp += width;
+        }
+
         for (int r = 0; r < rows.size(); r++) {
             TableRow tr = new TableRow(context);
+            tr.setGravity(Gravity.TOP);
             String[] values = rows.get(r);
             for (int c = 0; c < values.length; c++) {
                 TextView cell = NativeUi.tableCell(context, values[c], r == 0);
@@ -417,14 +419,39 @@ final class MarriageReport {
                         cell.setTypeface(Typeface.create("serif", Typeface.BOLD));
                     }
                 }
-                tr.addView(cell, new TableRow.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                TableRow.LayoutParams cellParams;
+                if (pdfLayout) {
+                    cellParams = new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                } else if (columnWidthsDp != null && c < columns) {
+                    cellParams = new TableRow.LayoutParams(dp(columnWidthsDp[c]), ViewGroup.LayoutParams.WRAP_CONTENT);
+                } else {
+                    cellParams = new TableRow.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                }
+                tr.addView(cell, cellParams);
             }
-            table.addView(tr, new TableLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TableLayout.LayoutParams rowParams = new TableLayout.LayoutParams(
+                    pdfLayout ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            table.addView(tr, rowParams);
         }
+
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(6);
         lp.bottomMargin = dp(6);
-        card.addView(table, lp);
+        if (pdfLayout || columnWidthsDp == null) {
+            card.addView(table, lp);
+            return;
+        }
+
+        HorizontalScrollView horizontal = new HorizontalScrollView(context);
+        horizontal.setFillViewport(false);
+        horizontal.setHorizontalScrollBarEnabled(true);
+        horizontal.setSmoothScrollingEnabled(true);
+        horizontal.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        int width = Math.max(dp(tableWidthDp), dp(1));
+        horizontal.addView(table, new HorizontalScrollView.LayoutParams(
+                width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(horizontal, lp);
     }
 
     private void subTitle(LinearLayout card, String value) {
