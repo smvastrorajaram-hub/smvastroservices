@@ -33,8 +33,9 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
   for (const product of products) {
     const gradle = read(product.module + '/build.gradle');
     const manifest = read(product.module + '/src/main/AndroidManifest.xml');
-    const activityPath = product.module === 'smvhoroscopeproduction'
-      ? 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
+    const isNativeHoroscope = product.module === 'smvhoroscopeproduction';
+    const activityPath = isNativeHoroscope
+      ? 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java'
       : 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java';
     const activity = read(activityPath);
     const strings = read(product.module + '/src/main/res/values/strings.xml');
@@ -48,22 +49,31 @@ test('Production Horoscope and Calendar use their own stable Play Store applicat
     assert.match(gradle, /versionCode appVersionCode/);
     assert.ok(manifest.includes('android:icon="@mipmap/' + product.launcherPrefix + '_launcher"'));
     assert.ok(manifest.includes('android:roundIcon="@mipmap/' + product.launcherPrefix + '_launcher_round"'));
-    assert.match(manifest, /android:name=".MainActivity"/);
+    assert.ok(manifest.includes('android:name="' + (isNativeHoroscope ? '.NativeHoroscopeActivity' : '.MainActivity') + '"'));
     assert.match(activity, new RegExp('package ' + product.packageName.replaceAll('.', '\\.') + ';'));
-    assert.ok(activity.includes('private static final String APP_ENTRY_PATH = "' + product.entryPath + '";'));
-    assert.ok(activity.includes('https://' + product.host + product.entryPath + '?lang=en&source=android-production'));
-    assert.ok(activity.includes('&& isSmvHost(host)) {\n                    return normalizeOwnHostEntryUrl(candidate);'));
-    assert.ok(activity.includes(product.host), 'The production Activity must allow its dedicated product host.');
+    if (isNativeHoroscope) {
+      assert.doesNotMatch(activity, /android[.]webkit|new WebView|WebViewClient/);
+      assert.doesNotMatch(gradle, /exclude "\*\*\/MainActivity\.java"/);
+      assert.equal(
+        fs.existsSync(path.join(root, 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java')),
+        false,
+        'The obsolete production Horoscope WebView Activity must not remain in source.'
+      );
+    } else {
+      assert.ok(activity.includes('private static final String APP_ENTRY_PATH = "' + product.entryPath + '";'));
+      assert.ok(activity.includes('https://' + product.host + product.entryPath + '?lang=en&source=android-production'));
+      assert.ok(activity.includes('&& isSmvHost(host)) {\n                    return normalizeOwnHostEntryUrl(candidate);'));
+      assert.ok(activity.includes(product.host), 'The production Activity must allow its dedicated product host.');
+    }
     assert.ok(strings.includes('<string name="app_name">' + product.label + '</string>'));
     assert.doesNotMatch(activity, /android-test-standalone/);
   }
 });
 
-test('All three production Android apps keep every first-party SMV destination inside the current WebView', () => {
+test('SMV ASTRO and SMV CALENDAR production WebViews keep first-party SMV links in the current app', () => {
   const activities = [
     read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'),
-    read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'),
-    read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java')
+    read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java')
   ];
   const hosts = [
     'smvastroservices.in',
@@ -120,9 +130,9 @@ test('SMV ASTRO and SMV CALENDAR production APKs keep cross-product buttons insi
     }
   }
 
-  const horoscopeActivity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
-  assert.equal(horoscopeActivity.includes('keepSmvProductNavigationInCurrentWebView'), false,
-    'The requested in-app navigation change is limited to SMV ASTRO and SMV CALENDAR APKs.');
+  const horoscopeActivity = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  assert.doesNotMatch(horoscopeActivity, /keepSmvProductNavigationInCurrentWebView|android[.]webkit|new WebView/,
+    'SMV HOROSCOPE uses its native screen rather than the WebView navigation helper.');
 
   const astroHtml = read('public/index.html');
   const calendarHtml = read('public/horoscope/calendar/index.html');
@@ -322,10 +332,9 @@ test('Public APK download controller accepts only signed metadata from the dedic
 });
 
 
-test('All three production Android WebViews preserve browser-managed Service Worker storage without clearing user data', () => {
+test('SMV ASTRO and SMV CALENDAR production WebViews preserve browser-managed storage without clearing user data', () => {
   const products = [
     'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java',
-    'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java',
     'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java'
   ];
   for (const path of products) {
@@ -368,7 +377,7 @@ test('SMV CALENDAR Android alone requests device location and grants WebView geo
   }
   const otherActivities = [
     read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java'),
-    read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java')
+    read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java')
   ];
   for (const activity of otherActivities) {
     assert.doesNotMatch(activity, /setGeolocationEnabled|onGeolocationPermissionsShowPrompt/,
@@ -511,7 +520,6 @@ test('Every Android app opens the SMV Shoopy store inside its own WebView', () =
     'smvhoroscope/src/main/java/in/smvastroservices/horoscope/test/MainActivity.java',
     'smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java',
     'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/MainActivity.java',
-    'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'
   ].map(read);
 
   for (const activity of activities) {
