@@ -146,7 +146,7 @@ final class HoroscopeAdvancedReport {
         try {
             if ("chart".equals(key)) chartAnalysis(advanced, chart, phase4);
             else if ("dasa".equals(key)) dasaAnalysis(phase4);
-            else if ("tajaka".equals(key)) tajakaAnalysis(advanced, phase4);
+            else if ("tajaka".equals(key)) tajakaAnalysis(advanced);
             else if ("transit".equals(key)) transitAnalysis(advanced);
         } finally {
             captureSections = false;
@@ -439,15 +439,11 @@ final class HoroscopeAdvancedReport {
         }
     }
 
-    private void tajakaAnalysis(JSONObject advanced, JSONObject phase4) {
+    private void tajakaAnalysis(JSONObject advanced) {
         JSONObject tajaka = advanced.optJSONObject("tajaka");
         JSONObject v5 = advanced.optJSONObject("v5");
         JSONObject sahams = v5 == null ? null : v5.optJSONObject("sahams");
-        JSONObject mudda = phase4 == null ? null : phase4.optJSONObject("varshaVimsottari");
-        JSONObject varshaNarayana = phase4 == null ? null : phase4.optJSONObject("varshaNarayana");
-        JSONObject sudarshanaDasa = phase4 == null ? null : phase4.optJSONObject("sudarshanaChakra");
-        if (tajaka == null && sahams == null && mudda == null
-                && varshaNarayana == null && sudarshanaDasa == null) return;
+        if (tajaka == null && sahams == null) return;
         heading(title("III. தாஜகப் பகுப்பாய்வு", "III. Tajaka Analysis"));
         if (tajaka != null) {
             LinearLayout card = section(title("வருடாந்திர ஜாதகம் & முன்தா", "Solar Return & Muntha"));
@@ -484,77 +480,6 @@ final class HoroscopeAdvancedReport {
                             title("தொடக்கம்", "Start"), title("முடிவு", "End")},
                     new String[]{"name", "krisamsa", "patyamsa", "days", "start", "end"});
         }
-        if (mudda != null && mudda.optBoolean("available")) {
-            LinearLayout card = section(title("முத்தா தசை / வருட விம்சோத்தரி தசை",
-                    "Mudda Dasa / Varsha Vimsottari Dasa"));
-            addKeyValue(card, title("வருடாந்திர தொடக்கம்", "Annual Chart Start"),
-                    mudda.optString("returnDate", "—"));
-            addKeyValue(card, title("தொடக்க நட்சத்திரம்", "Natal Moon Nakshatra"),
-                    mudda.optString("natalNakshatra", "—"));
-            addKeyValue(card, title("முதல் தசை", "Starting Dasa"),
-                    mudda.optString("startingPlanet", "—"));
-            addKeyValue(card, title("தசை இருப்பு", "Balance of First Dasa"),
-                    mudda.optString("firstBalanceSolarDays", "—") + " " + title("சூரிய நாட்கள்", "solar days"));
-            addSubTitle(card, title("ஒன்பது தசைகளின் வரிசை", "Nine Dasa Periods"));
-            addItemsTable(card, mudda.optJSONArray("sequence"),
-                    new String[]{title("கிரகம்", "Planet"), title("சூரிய நாட்கள்", "Solar Days"),
-                            title("நிலை", "Period Type")},
-                    new String[]{"planet", "solarDays", "periodType"});
-            addKeyValue(card, title("கணக்கீட்டு முறை", "Calculation Method"), mudda.optString("method"));
-        }
-
-        if (varshaNarayana != null && varshaNarayana.optBoolean("available")) {
-            LinearLayout card = section(title("வருட நாராயண தசை", "Varsha Narayana Dasa"));
-            addKeyValue(card, title("முன்தா / முன்னேற்ற லக்னம்", "Muntha / Progressed Lagna"),
-                    varshaNarayana.optString("munthaRasi", "—"));
-            addKeyValue(card, title("மொத்த சூரிய நாட்கள்", "Total Solar Days"),
-                    varshaNarayana.optString("totalSolarDays", "—"));
-            addItemsTable(card, varshaNarayana.optJSONArray("sequence"),
-                    new String[]{title("ராசி", "Rasi"), title("ஆண்டுகள்", "Years"),
-                            title("சூரிய நாட்கள்", "Solar Days"), title("சுழற்சி", "Cycle")},
-                    new String[]{"rasi", "years", "solarDays", "cycle"});
-            addKeyValue(card, title("கணக்கீட்டு முறை", "Calculation Method"), varshaNarayana.optString("method"));
-        }
-
-        if (sudarshanaDasa != null && sudarshanaDasa.optBoolean("available")) {
-            LinearLayout card = section(title("சுதர்சன சக்கர தசை",
-                    "Sudarsana Chakra Dasa"));
-            addKeyValue(card, title("தொடங்கும் சூரிய வருடம்", "Solar Year Number"),
-                    sudarshanaDasa.optString("yearNumber", "—"));
-            addKeyValue(card, title("தசா பாவ எண்", "Dasa House Number"),
-                    sudarshanaDasa.optString("dasaHouse", "—"));
-            addKeyValue(card, title("தேர்ந்தெடுக்கப்பட்ட வலுவான குறிப்பு", "Selected Strongest Reference"),
-                    sudarshanaDasa.optString("selectedReference", "—"));
-            addKeyValue(card, title("தற்போதைய தசா ராசி", "Current Dasa Rasi"),
-                    sudarshanaDasa.optString("selectedDasaRasi", "—"));
-            addKeyValue(card, title("வருடாந்திர தொடக்கம்", "Annual Chart Start"),
-                    sudarshanaDasa.optString("returnDate", "—"));
-            addSubTitle(card, title("லக்னம் / சந்திரன் / சூரியன் தசா ராசிகள்",
-                    "Dasa Rasis from Lagna / Moon / Sun"));
-            addItemsTable(card, sudarshanaDasa.optJSONArray("references"),
-                    new String[]{title("குறிப்பு", "Reference"), title("பாவ எண்", "House"),
-                            title("அடிப்படை ராசி", "Base Rasi"), title("தசா ராசி", "Dasa Rasi")},
-                    new String[]{"reference", "house", "rasi", "dasaRasi"});
-            addSubTitle(card, title("அடுத்த 15 சூரிய வருடங்களின் தசா வரிசை",
-                    "15-Year Sudarsana Dasa Sequence"));
-            addItemsTable(card, sudarshanaDasa.optJSONArray("yearSequence"),
-                    new String[]{title("வருடம்", "Calendar Year"), title("வாழ்க்கை வருடம்", "Life Year"),
-                            title("பாவ எண்", "House"), title("தசா ராசி", "Dasa Rasi")},
-                    new String[]{"calendarYear", "yearNumber", "house", "rasi"});
-            JSONArray antardasas = sudarshanaDasa.optJSONArray("antardasas");
-            for (int i = 0; antardasas != null && i < antardasas.length(); i++) {
-                JSONObject ad = antardasas.optJSONObject(i);
-                if (ad == null) continue;
-                addSubTitle(card, title("அந்தர்தசை ", "Antardasa ")
-                        + ad.optInt("house") + " • " + ad.optString("rasi"));
-                addItemsTable(card, ad.optJSONArray("pratyantardasas"),
-                        new String[]{title("பிரத்யந்தர பாவம்", "Pratyantardasa House"),
-                                title("ராசி", "Rasi")},
-                        new String[]{"house", "rasi"});
-            }
-            addKeyValue(card, title("கணக்கீட்டு முறை", "Calculation Method"), sudarshanaDasa.optString("method"));
-        }
-
         LinearLayout card = section(title("சஹம்கள்", "Sahams"));
         addItemsTable(card, sahams == null ? null : sahams.optJSONArray("items"),
                 new String[]{title("சஹம்", "Saham"), title("ராசி", "Rasi"),

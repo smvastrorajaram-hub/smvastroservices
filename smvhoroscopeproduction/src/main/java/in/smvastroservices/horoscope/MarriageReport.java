@@ -163,6 +163,34 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
+
+        JSONObject reading = p.optJSONObject("reading");
+        if (reading != null) {
+            subTitle(card, reading.optString("title",
+                    t("நட்சத்திரப் பொருத்தத்தின் பலன்கள்", "Implications for married life")));
+            JSONArray lines = reading.optJSONArray("lines");
+            for (int i = 0; lines != null && i < lines.length(); i++) {
+                paragraph(card, lines.optString(i));
+            }
+        }
+        JSONArray notes = p.optJSONArray("notes");
+        if (notes != null && notes.length() > 0) {
+            LinearLayout body = collapsible(card,
+                    t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Explanation of each Porutham"), true, false);
+            for (int i = 0; i < notes.length(); i++) {
+                JSONObject n = notes.optJSONObject(i);
+                if (n == null) continue;
+                TextView name = new TextView(context);
+                name.setText((n.optBoolean("ok") ? "✔ " : "✖ ") + n.optString("name"));
+                name.setTextColor(n.optBoolean("ok") ? GREEN : RED);
+                name.setTextSize(15);
+                name.setTypeface(Typeface.create("serif", Typeface.BOLD));
+                name.setPadding(0, dp(10), 0, dp(2));
+                body.addView(name, matchWrap());
+                paragraph(body, n.optString("text"));
+                if (!n.optString("detail").isEmpty()) note(body, n.optString("detail"));
+            }
+        }
     }
 
     // ---------------------------------------------------------------- deep analysis

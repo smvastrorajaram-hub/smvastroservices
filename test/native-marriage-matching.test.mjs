@@ -192,4 +192,6 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(engine.includes("filter(section => section.id === 'summary')"));
   assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
   assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
+  assert.ok(report.includes('JSONObject reading = p.optJSONObject("reading")'));
+  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
 });
