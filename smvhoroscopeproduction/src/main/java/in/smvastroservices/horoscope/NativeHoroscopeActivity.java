@@ -112,7 +112,10 @@ public final class NativeHoroscopeActivity extends Activity {
     private String selectedPlace = "";
 
     private ScrollView homeScreen;
+    private ScrollView horoscopeMenuScreen;
+    private ScrollView marriageMenuScreen;
     private ScrollView horoscopeFormScreen;
+    private TextView horoscopeTierHeading;
     private ScrollView marriageMethodScreen;
     private ScrollView marriageRasiScreen;
     private ScrollView marriageBirthScreen;
@@ -130,6 +133,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private static final int SCREEN_MARRIAGE_RASI = 3;
     private static final int SCREEN_MARRIAGE_BIRTH = 4;
     private static final int SCREEN_MARRIAGE_MATCHING = 5;
+    private static final int SCREEN_HOROSCOPE_MENU = 6;
+    private static final int SCREEN_MARRIAGE_MENU = 7;
 
     private static final String[] RASI_TA = {
             "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
@@ -213,6 +218,8 @@ public final class NativeHoroscopeActivity extends Activity {
         deleteSharedPreferences("smv-horoscope-native-auth");
         buildUi();
         homeScreen = buildHomeScreen();
+        horoscopeMenuScreen = buildHoroscopeMenuScreen();
+        marriageMenuScreen = buildMarriageMenuScreen();
         displayScreen(SCREEN_HOME);
         // Map the single India + worldwide offline place index in the background so the
         // very first location keystroke is answered immediately.
@@ -242,7 +249,11 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
         NativeUi.addGap(page, this, 4);
-        NativeUi.addCreamTitleBox(page, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
+        horoscopeTierHeading = text("ஜாதகக் கணிப்பு\\nCreate Horoscope", 20, true);
+        horoscopeTierHeading.setGravity(android.view.Gravity.CENTER);
+        horoscopeTierHeading.setTextColor(NativeUi.BRIGHT_BOLD_GOLD);
+        horoscopeTierHeading.setPadding(0, dp(10), 0, dp(12));
+        page.addView(horoscopeTierHeading, params());
 
         name = field(page, "ஜாதகப் பெயர் / Native Name", "");
 
@@ -440,28 +451,58 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(home);
         NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
 
-        NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
-        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
-        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));
-        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> openHoroscopeTier(2));
+        // Home contains only the two main headings. The next level is shown on a
+        // separate screen after the user selects one of these headings.
+        addHomeAction(home, "ஜாதகக் கணிப்பு\\nCreate Horoscope", () -> navigateTo(SCREEN_HOROSCOPE_MENU));
+        addHomeAction(home, "திருமணப் பொருத்தம்\\nMarriage Compatibility", () -> navigateTo(SCREEN_MARRIAGE_MENU));
+        return scroll;
+    }
 
-        NativeUi.addGap(home, this, 14);
-        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
-        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
+    private ScrollView buildHoroscopeMenuScreen() {
+        ScrollView scroll = createScrollPage();
+        LinearLayout body = scrollContent(scroll);
+        NativeUi.addHeader(body, this, "SMV HOROSCOPE", "ஜாதகக் கணிப்பு / Create Horoscope");
+        NativeUi.addCreamTitleBox(body, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
+        addHomeAction(body, "அடிப்படை ஜாதகம்\\nBasic Horoscope", () -> openHoroscopeTier(0));
+        addHomeAction(body, "மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope", () -> openHoroscopeTier(1));
+        addHomeAction(body, "ஜாதக பலன்கள்\\nHoroscope Results", () -> openHoroscopeTier(2));
+        return scroll;
+    }
+
+    private ScrollView buildMarriageMenuScreen() {
+        ScrollView scroll = createScrollPage();
+        LinearLayout body = scrollContent(scroll);
+        NativeUi.addHeader(body, this, "SMV HOROSCOPE", "திருமணப் பொருத்தம் / Marriage Compatibility");
+        NativeUi.addCreamTitleBox(body, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
+        addHomeAction(body, "அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility",
                 () -> openMarriageMethods(false));
-        addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
-                () -> openDeepMarriageMatching());
-
-        NativeUi.addGap(home, this, 8);
-        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions");
-        addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
-                () -> openDeepMarriageMatching());
+        addHomeAction(body, "மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility",
+                () -> openDeepMarriageMatching(false));
+        addHomeAction(body, "திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions",
+                () -> openDeepMarriageMatching(true));
         return scroll;
     }
 
     private void openHoroscopeTier(int tier) {
         selectedHoroscopeTier = Math.max(0, Math.min(2, tier));
+        String[] tamil = {"அடிப்படை ஜாதகம்", "மேம்பட்ட ஜாதகம்", "ஜாதக பலன்கள்"};
+        String[] english = {"Basic Horoscope", "Advanced Horoscope", "Horoscope Results"};
+        horoscopeTierHeading.setText(tamil[selectedHoroscopeTier] + "\\n" + english[selectedHoroscopeTier]);
         navigateTo(SCREEN_HOROSCOPE);
+    }
+
+    private void openDeepMarriageMatching(boolean includeLifeResults) {
+        if (marriageScreen != null) marriageScreen.close();
+        ScrollView scroll = createScrollPage();
+        LinearLayout body = scrollContent(scroll);
+        NativeUi.addHeader(body, this, "SMV HOROSCOPE", "திருமணப் பொருத்தம் / Marriage Compatibility");
+        NativeUi.addCreamTitleBox(body, this,
+                includeLifeResults ? "திருமணப் பொருத்த பலன்கள்" : "மேம்பட்ட திருமணப் பொருத்தம்",
+                includeLifeResults ? "Marriage Compatibility Predictions" : "Advanced Marriage Compatibility");
+        marriageMatchingScreen = scroll;
+        marriageScreen = new MarriageMatchingScreen(this, scroll, body, englishResult, includeLifeResults);
+        if (runtime != null) marriageScreen.setRuntime(runtime);
+        navigateTo(SCREEN_MARRIAGE_MATCHING);
     }
 
     private void addHomeAction(LinearLayout parent, String label, Runnable action) {
@@ -662,6 +703,8 @@ public final class NativeHoroscopeActivity extends Activity {
         View target;
         switch (screen) {
             case SCREEN_HOME: target = homeScreen; break;
+            case SCREEN_HOROSCOPE_MENU: target = horoscopeMenuScreen; break;
+            case SCREEN_MARRIAGE_MENU: target = marriageMenuScreen; break;
             case SCREEN_HOROSCOPE: target = horoscopeFormScreen; break;
             case SCREEN_MARRIAGE_METHODS: target = marriageMethodScreen; break;
             case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen; break;
@@ -677,6 +720,11 @@ public final class NativeHoroscopeActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
+        // First unwind an in-report detail page, then a Marriage result page,
+        // and only then navigate between Home and its submenus.
+        if (currentScreen == SCREEN_HOROSCOPE && report != null && report.handleBackPressed()) return;
+        if (currentScreen == SCREEN_MARRIAGE_MATCHING && marriageScreen != null
+                && marriageScreen.handleBackPressed()) return;
         if (!navigationStack.isEmpty()) {
             displayScreen(navigationStack.pop());
             return;
