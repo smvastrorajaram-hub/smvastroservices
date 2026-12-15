@@ -555,14 +555,22 @@ final class MarriageReport {
     private float[] tableWeights(String[] header) {
         int columns = header == null ? 0 : header.length;
         if (columns == 3) {
-            // Couple details: label + equal partner columns. Porutham: readable
-            // name/result columns with the widest share reserved for the evidence.
+            // Keep the previously tuned A4/PDF proportions. The revised proportions
+            // below are only for the compact Native Android screen tables.
             if (header[0] == null || header[0].trim().isEmpty()) {
-                return new float[]{0.28f, 0.36f, 0.36f};
+                return pdfLayout
+                        ? new float[]{0.25f, 0.375f, 0.375f}
+                        : new float[]{0.28f, 0.36f, 0.36f};
             }
-            return new float[]{0.30f, 0.30f, 0.40f};
+            return pdfLayout
+                    ? new float[]{0.30f, 0.25f, 0.45f}
+                    : new float[]{0.30f, 0.30f, 0.40f};
         }
-        if (columns == 4) return new float[]{0.14f, 0.32f, 0.20f, 0.34f};
+        if (columns == 4) {
+            return pdfLayout
+                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}
+                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};
+        }
         if (columns == 2) return new float[]{0.35f, 0.65f};
         float[] equal = new float[Math.max(1, columns)];
         for (int i = 0; i < equal.length; i++) equal[i] = 1f;
