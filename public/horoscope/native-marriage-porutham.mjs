@@ -70,70 +70,7 @@ export function createPoruthamCalculator(language) {
   const validLongitude = v => v !== null && v !== undefined && String(v).trim() !== '' && Number.isFinite(Number(v));
   const norm = n => ((Number(n) % 360) + 360) % 360, si = lon => Math.floor(norm(lon) / 30);
   function porutham(b,g){const bm={longitude:b?.moonLongitude},gm={longitude:g?.moonLongitude};if(!validLongitude(bm?.longitude)||!validLongitude(gm?.longitude))throw new Error(T('Moon longitude is missing for one or both charts; matching was not calculated.','ஒருவர் அல்லது இருவரின் ஜாதகத்தில் சந்திர ஸ்புடம் இல்லை; பொருத்தம் கணக்கிடப்படவில்லை.'));const bi=Math.floor(norm(bm.longitude)/(360/27)),gi=Math.floor(norm(gm.longitude)/(360/27));if(bi<0||gi<0)throw new Error(T('Birth Moon nakshatra could not be identified for both charts. Matching was not calculated.','இரு ஜாதகங்களின் ஜன்ம சந்திர நட்சத்திரம் உறுதியாகக் கிடைக்கவில்லை. பொருத்தம் கணக்கிடப்படவில்லை.'));const d=((gi-bi+27)%27)+1,rev=((bi-gi+27)%27)+1,br=si(bm.longitude),gr=si(gm.longitude),rd=((gr-br+12)%12)+1,key=[Math.min(bi,gi),Math.max(bi,gi)].join('-');const ykey=[YONI[bi],YONI[gi]].sort().join('|');const sameRajju=RAJJU[bi]===RAJJU[gi],rajjuOpposite=sameRajju&&RAJJU_DIR[bi]!==RAJJU_DIR[gi]&&RAJJU_DIR[bi]!=='S'&&RAJJU_DIR[gi]!=='S';const rajjuOk=!sameRajju||rajjuOpposite;const lordOk=naturalFriend(LORD[br],LORD[gr])||naturalFriend(LORD[gr],LORD[br]);const rows=[[T('Dina','தினம்'),[0,2,4,6,8].includes(d%9),''],[T('Gana','கணம்'),GANA[bi]===GANA[gi]||(GANA[bi]==='D'&&GANA[gi]==='M')||(GANA[gi]==='D'&&GANA[bi]==='M'),''],[T('Mahendra','மகேந்திரம்'),[4,7,10,13,16,19,22,25].includes(d),''],[T('Sthree Deergha','ஸ்திரீ தீர்க்கம்'),d>=13,`${T('Bride to groom count','பெண்ணிலிருந்து ஆண் வரை எண்ணிக்கை')}: ${d}; ${T('threshold','வரம்பு')}: 13`],[T('Yoni','யோனி'),!YONI_ENEMY.has(ykey),`${yoniName(bi)} / ${yoniName(gi)}`],[T('Rasi','ராசி'),![2,6,8,12].includes(rd),rd===1?T('Moon-sign distance: 1 (same sign)','சந்திர ராசி இடைவெளி: 1 (ஒரே ராசி)'):`${T('Moon-sign distance','சந்திர ராசி இடைவெளி')}: ${rd} ${T('of 12 signs','(12 ராசிகளில்)')}`],[T('Rasi Lord','ராசி அதிபதி'),lordOk,`${PN(LORD[br])} / ${PN(LORD[gr])}`],[T('Vasya','வசியம்'),VASYA[br].includes(gr)||VASYA[gr].includes(br),`${sign(br)} / ${sign(gr)}`],[T('Rajju','ரஜ்ஜு'),rajjuOk,`${RAJJU_NAME[RAJJU[bi]][lang()==='ta'?1:0]} / ${RAJJU_NAME[RAJJU[gi]][lang()==='ta'?1:0]}${rajjuOpposite?' · '+T('Aroha/Avaroha exception','ஆரோகண/அவரோகண விதிவிலக்கு'):''}`],[T('Vedha','வேதை'),!VEDHA.has(key),'']];const critical=[];if(sameRajju&&!rajjuOpposite)critical.push(T('Rajju Dosha requires full-chart review.','ரஜ்ஜு தோஷத்திற்கு முழு ஜாதக ஆய்வு தேவை.'));if(VEDHA.has(key))critical.push(T('Vedha mismatch is present.','வேதைப் பொருத்தக் குறை உள்ளது.'));if([6,8].includes(rd))critical.push(T('Moon-sign 6/8 relationship is present.','சந்திர ராசி 6/8 உறவு உள்ளது.'));const nadiOk=NADI[bi]!==NADI[gi];return {rows,score:rows.filter(x=>x[1]).length,critical,nadi:{ok:nadiOk,detail:`${T(NADI[bi],{Adi:'ஆதி',Madhya:'மத்திய',Antya:'அந்த்ய'}[NADI[bi]])} / ${T(NADI[gi],{Adi:'ஆதி',Madhya:'மத்திய',Antya:'அந்த்ய'}[NADI[gi]])}`},star:{bi,gi},rasi:{br,gr,distance:rd,shashtashtaka:[6,8].includes(rd),lordFriendly:lordOk}};}
-  function mmNakshatraHumanReading(pr){
- const rows=pr?.rows||[],yes=i=>rows[i]?.[1]===true;
- const lines=[];
- const day=yes(0),gana=yes(1),mah=yes(2),stree=yes(3),yoni=yes(4),rasi=yes(5),rasiLord=yes(6),vasya=yes(7),rajju=yes(8),vedha=yes(9);
- // Dina / Rasi / Rasi-adhipathi: the experience of daily routines.
- if(rasi&&day){
-  lines.push(T('The Dina and Moon-sign links favour finding a shared daily rhythm. '+(rasiLord?'Friendly sign-lord indications add a route back to understanding after disagreements.':'Because the sign-lord layer differs, family conventions and the way decisions are explained may still need attention.'),
-   'தினமும் சந்திர ராசியும் இணக்கமாக இருப்பதால் அன்றாடப் பழக்கங்களையும் மனநிலையையும் ஒத்திசைக்கும் பாரம்பரிய ஆதாரம் உள்ளது. '+(rasiLord?'ராசி அதிபதிகளின் பொருத்தமும் ஆதரவளிப்பதால் கருத்து வேறுபாட்டிற்குப் பிறகு மீண்டும் புரிந்துகொள்ளும் வாய்ப்பு வலுப்படுகிறது.':'ஆனால் ராசி அதிபதிப் பொருத்தம் வேறுபடுவதால் குடும்ப முடிவுகளை எப்படிப் பகிர்கிறார்கள் என்பதில் கவனம் தேவை.')));
- }else if(!rasi&&rasiLord){
-  lines.push(T('The Moon-sign relationship is not favourable by the Rasi rule, yet the sign lords are compatible. That offers traditional mitigating evidence: habits and reactions may vary, but cooperation need not fail solely on that basis.',
-   'சந்திர ராசித் தொடர்பு ராசிப் பொருத்த விதியில் பலவீனமாக இருந்தாலும் ராசி அதிபதிகள் பொருந்துகின்றனர். இதனால் மனநிலை மற்றும் பழக்கங்களில் வேறுபாடு இருந்தாலும் அவற்றை ஒருங்கிணைக்கக்கூடிய எதிர் ஆதாரம் உள்ளது; ராசிப் பொருத்தக் குறை மட்டும் திருமண மறுப்பாகாது.'));
- }else if(rasiLord){
-  lines.push(T('The Moon-sign and its lords are compatible, while Dina alone is not favourable. Review daily rhythms and emotional pacing without implying a Rasi mismatch.',
-   'சந்திர ராசியும் ராசி அதிபதிகளும் பொருந்துகின்றனர். தினப் பொருத்தத்தில் மட்டும் குறை இருப்பதால் அன்றாட ஒழுங்கு, உணர்ச்சி வெளிப்பாடு, குடும்பப் பழக்கங்களை இருவரின் முழு ஜாதகத்தோடு சேர்த்து மதிப்பிட வேண்டும்; ராசிப் பொருத்தத்தில் குறை என்று இதைக் கூறக்கூடாது.'));
- }else{
-  lines.push(T('The Dina/Rasi/Rasi-lord group has limited support. This is a traditional caution about day-to-day adjustment, not proof of a particular personality or marriage outcome.',
-   'தினம், ராசி, ராசி அதிபதி ஆகியவற்றின் கூட்டு ஆதரவு குறைவாக உள்ளது. அன்றாடப் பழக்கம், மனநிலை, குடும்ப முடிவு ஆகியவற்றில் ஒத்திசைவுக்கான ஆதாரத்தை முழு ஜாதகத்தில் தேட வேண்டும்; இது மட்டும் ஒருவரின் குணத்தையோ திருமண முடிவையோ நிர்ணயிக்காது.'));
- }
- // Gana / Yoni / Vasya: temperament and approach to closeness.
- const affinity=[gana,yoni,vasya].filter(Boolean).length;
- if(affinity===3){
-  lines.push(T('Gana, Yoni and Vasya together support compatible ways of expressing temperament and affection in the traditional comparison; this adds to, rather than replaces, the relationship indications in D1 and D9.',
-   'கணம், யோனி, வசியம் மூன்றும் பொருந்துவதால் குணநிலை, விருப்பத்தை வெளிப்படுத்தும் முறை, நெருக்கம் ஆகியவற்றில் ஒரே திசையான பாரம்பரிய ஆதாரம் கிடைக்கிறது. உண்மையான உறவின் வலிமையை D1 மற்றும் D9 ஆதாரங்களுடன்தான் முடிவு செய்ய வேண்டும்.'));
- }else if(affinity===0){
-  lines.push(T('Gana, Yoni and Vasya do not agree. They describe distinct traditional adjustment points around expression and mutual expectations; they do not establish a lack of affection or consent.',
-   'கணம், யோனி, வசியம் மூன்றிலும் வேறுபாடு இருப்பதால் விருப்பம், உணர்ச்சி வெளிப்பாடு, நெருக்கத்தை அணுகும் முறை போன்றவற்றில் ஒத்திசைவு குறித்த ஆதாரம் குறைவு. இதை அன்பு இருக்காது அல்லது பரஸ்பரச் சம்மதம் இருக்காது என்ற தீர்ப்பாக்க முடியாது.'));
- }else{
-  const positives=[gana?'கணப் பொருத்தம்':null,yoni?'யோனிப் பொருத்தம்':null,vasya?'வசியப் பொருத்தம்':null].filter(Boolean).join(', ');
-  const negatives=[!gana?'கணம்':null,!yoni?'யோனி':null,!vasya?'வசியம்':null].filter(Boolean).join(', ');
-  lines.push(T('Gana, Yoni and Vasya give mixed indications: their agreements supply some traditional support, while the weaker factors point to differences in how the pair may approach closeness and expectations.',
-   `${positives} ஆதரவாக உள்ளது; ${negatives} அம்சங்களில் குறை உள்ளது. இதனால் இருவரின் விருப்பங்கள் ஒரே மாதிரியாக இருக்கும் என்ற முடிவோ, முற்றிலும் வேறுபடும் என்ற முடிவோ சரியல்ல. நெருக்கம் மற்றும் குணநிலை தொடர்பான D1/D9 ஆதாரங்களே இந்தக் கலப்பு நிலையை விளக்க வேண்டும்.`));
- }
- // Mahendra / Sthree-deergha relate to traditional family-continuity themes;
- // neither can establish whether anyone will be able to conceive.
- if(mah||stree){
-  lines.push(T('The Mahendra/Sthree-Deergha group supplies at least one traditional family-continuity support, but neither factor determines fertility, the number of children, or medical outcomes.',
-   `குடும்ப வாழ்க்கைத் தொடர்ச்சி சார்ந்த ${mah&&stree?'மகேந்திரம், ஸ்திரீ தீர்க்கம் இரண்டும்':'மகேந்திரம் மற்றும் ஸ்திரீ தீர்க்கம் இரண்டில் ஒன்று'} ஆதரவாக உள்ளது. இவை குடும்ப வாழ்வுக்கான பாரம்பரியக் குறிகள் மட்டுமே; குழந்தைப்பேறு, குழந்தைகளின் எண்ணிக்கை அல்லது உடல்நல முடிவை நிர்ணயிப்பதில்லை.`));
- }else{
-  lines.push(T('Mahendra and Sthree Deergha do not satisfy their traditional rules. Read this as a family-life comparison limitation; do not translate it into an infertility or marriage-failure prediction.',
-   'மகேந்திரம், ஸ்திரீ தீர்க்கம் இரண்டிலும் பாரம்பரியக் கணக்கீட்டு ஆதரவு இல்லை. இது குடும்ப வாழ்க்கை ஆய்வில் கவனிக்க வேண்டிய காரணம்; குழந்தைப்பேறு இல்லை அல்லது திருமண வாழ்க்கை தோல்வியடையும் என்று கூறுவதற்கான ஆதாரம் அல்ல.'));
- }
- // Rajju / Vedha / Nadi require explicit exception processing in full mode.
- const flags=[];
- if(!rajju)flags.push(T('Rajju','ரஜ்ஜு'));
- if(!vedha)flags.push(T('Vedha','வேதை'));
- if(pr?.nadi?.ok===false)flags.push(T('Nadi','நாடி'));
- if(flags.length){
-  lines.push(T(`${flags.join(', ')} needs its applicable exception and protection analysis. No star-level flag is silently treated as a final prohibition; the full report weighs remaining factors against D1/D9 and timing.`,
-   `${flags.join(', ')} சார்ந்த குறிகள் இருப்பதால் அவற்றுக்கான விலக்கு, சுபப் பாதுகாப்பு மற்றும் மீதமுள்ள தோஷ நிலையை முழு ஜாதக ஆய்வில் கணக்கிட வேண்டும். நட்சத்திரக் குறியை மட்டும் தனியான இறுதி திருமண மறுப்பாக எடுத்துக்கொள்ளவில்லை.`));
- }else{
-  lines.push(T('Rajju, Vedha and the Nadi check add no immediate star-level veto here. The wider seventh-house, divisional and period evidence remains a separate calculation.',
-   'ரஜ்ஜு, வேதை, நாடி நிலைகளில் உடனடியாகத் தடையாகக் கொள்ளத்தக்க நட்சத்திரக் குறி இல்லை. இருப்பினும் ஏழாம் பாவம், D9 மற்றும் தசைக் காலங்களின் ஆதாரங்களைத் தனியாகக் கணக்கிட வேண்டும்.'));
- }
- return {title:T('Nakshatra compatibility — implications for married life','நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்'),lines};
-}
-  /** Per-factor plain-language explanation (same text the website shows in Nakshatra-only mode). */
-  function factorNotes(pr) {
-    return pr.rows.map((r, i) => {
-      const m = MM_V216_PORUTHAM[i], a = MMV253_PUBLIC[i];
-      if (!m || !a) return null;
-      return {name: T(m[0], m[1]), ok: r[1] === true, text: T(a[r[1] ? 0 : 2], a[r[1] ? 1 : 3]), detail: r[2] || ''};
-    }).filter(Boolean);
-  }
-  return {porutham, reading: mmNakshatraHumanReading, factorNotes};
+  return {porutham};
 }
 
 /** Shapes the website calculation into plain JSON for the Android screen. */
@@ -141,7 +78,6 @@ export function poruthamReport({brideMoonLongitude, groomMoonLongitude, language
   const lang = language === 'en' ? 'en' : 'ta';
   const calc = createPoruthamCalculator(lang);
   const pr = calc.porutham({moonLongitude: brideMoonLongitude}, {moonLongitude: groomMoonLongitude});
-  const reading = calc.reading(pr);
   const ta = lang === 'ta';
   const nadiNames = {Adi: ['Adi', 'ஆதி'], Madhya: ['Madhya', 'மத்திய'], Antya: ['Antya', 'அந்த்ய']};
   return {
@@ -153,8 +89,6 @@ export function poruthamReport({brideMoonLongitude, groomMoonLongitude, language
       label: ta ? 'நாடி (கூடுதல் ஆய்வு)' : 'Nadi (additional review)',
       verdict: pr.nadi.ok ? (ta ? 'வேறு நாடி' : 'Different Nadi') : (ta ? 'ஒரே நாடி — தோஷ விலக்கு ஆய்வு தேவை' : 'Same Nadi — review cancellation')},
     critical: pr.critical,
-    reading,
-    notes: calc.factorNotes(pr),
     star: pr.star,
     rasi: {bride: pr.rasi.br, groom: pr.rasi.gr, distance: pr.rasi.distance, shashtashtaka: pr.rasi.shashtashtaka, lordFriendly: pr.rasi.lordFriendly}
   };
