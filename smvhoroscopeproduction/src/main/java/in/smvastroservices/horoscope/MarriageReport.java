@@ -166,10 +166,7 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
-        if (nadi != null) {
-            note(card, t("நாடி கூடுதல் ஆய்வு மட்டுமே; 10 பொருத்தங்களின் /10 மதிப்பெண்ணில் இது சேர்க்கப்படாது.",
-                    "Nadi is an additional review and is not included in the 10-Porutham /10 score."));
-        }
+
     }
 
     // ---------------------------------------------------------------- deep analysis
