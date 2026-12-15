@@ -88,11 +88,11 @@ final class HoroscopeReport {
             new HoroscopeAdvancedReport(context, host).render(result, style, english, pdfLayout);
         }
         if (reportTier >= 2) {
-            LinearLayout predictions = NativeUi.addSectionCard(host, context,
-                    t("V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions"));
-            note(predictions, t(
-                    "43 வாழ்க்கைப் பலன் பகுதிகளுக்கான Prediction Engine இந்த Native Report-ல் இன்னும் இணைக்கப்படவில்லை. கணக்கீடு இல்லாத பலன்களை உருவாக்கிக் காட்டாமல் இப்பகுதி வெளிப்படையாகக் குறிக்கப்படுகிறது.",
-                    "The 43-domain life Prediction Engine is not yet connected to this native report. This section is marked as unavailable rather than displaying predictions without calculation evidence."));
+            JSONObject predictions = result.optJSONObject("predictions");
+            String predictionError = result.has("predictionsError")
+                    ? result.optString("predictionsError", "") : null;
+            new HoroscopePredictionReport(context, host, english, pdfLayout)
+                    .render(predictions, predictionError);
         }
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
