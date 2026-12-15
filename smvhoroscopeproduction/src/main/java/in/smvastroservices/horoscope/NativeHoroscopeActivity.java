@@ -100,6 +100,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private Button genderMale, genderFemale;
     private String selectedGender = "";
     private JSONObject lastResult, lastGochara, lastInput;
+    private boolean predictionCalculationBusy;
+    private int predictionRequestToken;
     private static final int REQUEST_CREATE_HOROSCOPE_PDF = 7421;
     private static final int PDF_PAGE_WIDTH = 595;
     private static final int PDF_PAGE_HEIGHT = 842;
@@ -666,6 +668,8 @@ public final class NativeHoroscopeActivity extends Activity {
         lastInput = null;
         lastResult = null;
         lastGochara = null;
+        predictionRequestToken++;
+        predictionCalculationBusy = false;
         if (resultHost != null) resultHost.removeAllViews();
         showReportActions();
         output.setVisibility(View.GONE);
@@ -733,17 +737,92 @@ public final class NativeHoroscopeActivity extends Activity {
         if (lastResult == null || report == null) return;
         output.setVisibility(android.view.View.GONE);
         report.setReportTier(selectedHoroscopeTier);
+        if (selectedHoroscopeTier >= 2) ensurePredictions();
         report.render(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name.getText().toString());
+        showReportActions();
+    }
+
+    /** Generate the full 43-area report only when the user selected Prediction tier. */
+    private void ensurePredictions() {
+        if (lastResult == null || runtime == null || selectedHoroscopeTier < 2) return;
+        String language = englishResult ? "en" : "ta";
+        boolean completedForLanguage = language.equals(lastResult.optString("predictionsLanguage"))
+                && (lastResult.optJSONObject("predictions") != null || lastResult.has("predictionsError"));
+        if (completedForLanguage || predictionCalculationBusy) return;
+
+        JSONObject chart = lastResult.optJSONObject("chart");
+        if (chart == null) {
+            try {
+                lastResult.put("predictionsLanguage", language);
+                lastResult.put("predictionsError", "The natal chart is missing.");
+            } catch (Exception ignored) {}
+            return;
+        }
+
+        // Do not display a previously generated report in the wrong language.
+        lastResult.remove("predictions");
+        lastResult.remove("predictionsError");
+        try { lastResult.put("predictionsPending", true); } catch (Exception ignored) {}
+        predictionCalculationBusy = true;
+        int token = ++predictionRequestToken;
+        JSONObject targetResult = lastResult;
+        JSONObject options = new JSONObject();
+        try {
+            options.put("language", language);
+            options.put("name", name.getText().toString().trim());
+            options.put("gender", selectedGender);
+            options.put("years", 10);
+            options.put("refMs", System.currentTimeMillis());
+        } catch (Exception ignored) {}
+
+        status.setText(englishResult
+                ? "Generating 43 detailed life-area predictions…"
+                : "43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…");
+        showReportActions();
+        runtime.predictAll(chart, options).whenComplete((predictions, error) -> runOnUiThread(() -> {
+            if (token != predictionRequestToken || targetResult != lastResult) return;
+            predictionCalculationBusy = false;
+            targetResult.remove("predictionsPending");
+            try {
+                targetResult.put("predictionsLanguage", language);
+                if (error == null && predictions != null && predictions.optBoolean("available", false)
+                        && predictions.optJSONArray("order") != null
+                        && predictions.optJSONArray("order").length() == 43) {
+                    targetResult.put("predictions", predictions);
+                    targetResult.remove("predictionsError");
+                    status.setText(englishResult
+                            ? "Horoscope and 43 predictions complete • Offline"
+                            : "ஜாதகமும் 43 வாழ்க்கைப் பலன்களும் முடிந்தன • Offline");
+                } else {
+                    targetResult.remove("predictions");
+                    targetResult.put("predictionsError", error == null
+                            ? "The native engine returned an incomplete 43-area report."
+                            : rootMessage(error));
+                    status.setText(englishResult
+                            ? "Horoscope complete; predictions could not be generated"
+                            : "ஜாதகம் முடிந்தது; பலன்களை உருவாக்க முடியவில்லை");
+                }
+            } catch (Exception ignored) {}
+            renderReport();
+        }));
     }
 
     private void showReportActions() {
         boolean available = lastResult != null && lastInput != null;
+        String language = englishResult ? "en" : "ta";
+        boolean predictionReady = selectedHoroscopeTier < 2 || (lastResult != null
+                && language.equals(lastResult.optString("predictionsLanguage"))
+                && (lastResult.optJSONObject("predictions") != null || lastResult.has("predictionsError")));
+        boolean actionsReady = available && predictionReady && !predictionCalculationBusy;
         if (reportActions != null) reportActions.setVisibility(available ? View.VISIBLE : View.GONE);
         if (saveReportButton != null) {
-            saveReportButton.setEnabled(available);
-            saveReportButton.setAlpha(available ? 1f : 0.55f);
+            saveReportButton.setEnabled(actionsReady);
+            saveReportButton.setAlpha(actionsReady ? 1f : 0.55f);
         }
-        if (downloadPdfButton != null) downloadPdfButton.setEnabled(available);
+        if (downloadPdfButton != null) {
+            downloadPdfButton.setEnabled(actionsReady);
+            downloadPdfButton.setAlpha(actionsReady ? 1f : 0.55f);
+        }
     }
 
     private File savedHoroscopeDirectory() {
@@ -971,6 +1050,17 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void requestHoroscopePdfDownload() {
+        if (selectedHoroscopeTier >= 2) {
+            String language = englishResult ? "en" : "ta";
+            boolean ready = lastResult != null && language.equals(lastResult.optString("predictionsLanguage"))
+                    && (lastResult.optJSONObject("predictions") != null || lastResult.has("predictionsError"));
+            if (!ready || predictionCalculationBusy) {
+                renderReport();
+                Toast.makeText(this, "43 பலன்கள் தயாரானதும் PDF பதிவிறக்கம் செய்யலாம் / "
+                        + "Download the PDF after all 43 predictions are ready.", Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
         if (lastResult == null || resultHost == null || resultHost.getChildCount() == 0) {
             Toast.makeText(this, "முதலில் ஒரு ஜாதகத்தை உருவாக்கவும் அல்லது சேமித்த ஜாதகத்தைத் திறக்கவும்.",
                     Toast.LENGTH_LONG).show();
