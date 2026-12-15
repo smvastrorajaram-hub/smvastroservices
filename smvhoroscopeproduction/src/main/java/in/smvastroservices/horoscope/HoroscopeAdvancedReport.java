@@ -1700,19 +1700,19 @@ final class HoroscopeAdvancedReport {
     private String localizedAvasthaValue(String field, String raw) {
         if ("balaAvastha".equals(field)) {
             switch (raw) {
-                case "Bala": return "பால";
-                case "Kumara": return "குமார";
-                case "Yuva": return "யுவ";
-                case "Vriddha": return "விருத்த";
-                case "Mrita": return "மிருத";
+                case "Bala": return en ? "Bala (infant)" : "பால";
+                case "Kumara": return en ? "Kumara (child)" : "குமார";
+                case "Yuva": return en ? "Yuva (youth)" : "யுவ";
+                case "Vriddha": return en ? "Vriddha (old age)" : "விருத்த";
+                case "Mrita": return en ? "Mrita (inert)" : "மிருத";
                 default: return raw;
             }
         }
         if ("dignity".equals(field)) {
             switch (raw) {
-                case "Exalted": return "உச்சம்";
-                case "Own sign": return "சுய ராசி";
-                case "Other sign": return "பிற ராசி";
+                case "Exalted": return en ? "Exalted" : "உச்சம்";
+                case "Own sign": return en ? "Own sign" : "சுய ராசி";
+                case "Other sign": return en ? "Other sign" : "பிற ராசி";
                 default: return raw;
             }
         }
@@ -1764,9 +1764,9 @@ final class HoroscopeAdvancedReport {
         }
         if ("resultLevel".equals(field)) {
             switch (raw) {
-                case "Full": return "முழுமையானது";
-                case "Medium": return "மிதமானது";
-                case "Very little": return "மிகக் குறைவு";
+                case "Full": return en ? "Full" : "முழுமையானது";
+                case "Medium": return en ? "Medium" : "மிதமானது";
+                case "Very little": return en ? "Very little" : "மிகக் குறைவு";
                 default: return raw;
             }
         }
@@ -1794,11 +1794,9 @@ final class HoroscopeAdvancedReport {
         if (value instanceof JSONObject) return value.toString();
         if (value instanceof Boolean) return ((Boolean) value) ? title("ஆம்", "Yes") : title("இல்லை", "No");
         String text = String.valueOf(value);
-        if (!en) {
-            String localized = localizedAvasthaValue(field, text);
-            if (localized != null) return localized;
-            if (isHoroscopeWordField(field)) return HoroscopeText.word(text, en);
-        }
+        String localized = localizedAvasthaValue(field, text);
+        if (localized != null) return localized;
+        if (isHoroscopeWordField(field)) return HoroscopeText.word(text, en);
         return text;
     }
 
@@ -2212,7 +2210,7 @@ final class HoroscopeAdvancedReport {
     private String value(JSONObject item, String field) {
         if (item == null) return "—";
         String raw = item.optString(field, "—");
-        return !en && isHoroscopeWordField(field) ? HoroscopeText.word(raw, false) : raw;
+        return isHoroscopeWordField(field) ? HoroscopeText.word(raw, en) : raw;
     }
 
     private String number(JSONObject item, String field) {
@@ -2228,7 +2226,7 @@ final class HoroscopeAdvancedReport {
             return n >= 0 && n < 12 ? HoroscopeText.rasi(n, en) : String.valueOf(n);
         }
         String raw = String.valueOf(value);
-        return en ? raw : HoroscopeText.word(raw, false);
+        return HoroscopeText.word(raw, en);
     }
 
     private String jsonStrings(JSONArray values) {
