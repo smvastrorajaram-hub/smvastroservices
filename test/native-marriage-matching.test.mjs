@@ -99,6 +99,21 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   assert.match(gradle, /native-deep-matching-source\.mjs/);
 });
 
+test('Basic Marriage report reuses Deep Matching 11-factor score and only its Porutham/Summary sections', async () => {
+  const engine = await read('public/horoscope/native-marriage-engine.mjs');
+  const activity = await read(javaDir + 'MarriageReport.java');
+  assert.match(engine, /poruthams: report\.poruthams \|\| null/,
+    'The native response preserves the canonical Deep Matching count.');
+  assert.match(activity, /deepPoints\.optInt\("total"\)/);
+  assert.match(activity, /deepPoints\.optInt\("pass"\)/);
+  assert.match(activity, /String\[\] wanted = \{"porutham", "summary"\}/);
+  assert.match(activity, /deepBasicSections\(card, deep\)/);
+  assert.doesNotMatch(activity, /JSONObject reading = p\.optJSONObject\("reading"\)/,
+    'The legacy Nakshatra married-life reading is removed from the Basic result.');
+  assert.match(activity, /if \(deep != null\) deepBlock\(deep\)/,
+    'The full Deep Matching report remains available after the Basic section.');
+});
+
 test('Android Marriage Matching shows only Basic Porutham, Deep Matching and life results', async () => {
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);

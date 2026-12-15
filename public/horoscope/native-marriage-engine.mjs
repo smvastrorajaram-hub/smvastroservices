@@ -179,6 +179,8 @@ function plainReport(report) {
     language: report.language,
     title: report.title,
     verdict: report.verdict,
+    // Preserve the canonical 11-factor count from the Deep Matching engine.
+    poruthams: report.poruthams || null,
     pillars: (report.pillars || []).map(p => ({id: p.id, name: p.name, score: p.score})),
     sections: (report.sections || []).map(s => ({id: s.id, title: s.title, paragraphs: s.paragraphs.slice()})),
     years15: report.years15 || [],

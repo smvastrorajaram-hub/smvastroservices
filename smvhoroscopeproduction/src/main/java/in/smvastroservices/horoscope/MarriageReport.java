@@ -69,18 +69,18 @@ final class MarriageReport {
                     t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
             note(card, t("இது தேர்ந்தெடுத்த ராசி + நட்சத்திரத்தை மட்டும் கொண்ட பொருத்தம். பிறந்த விவரங்களுடன் கணக்கிட்டால் ஆழ்ந்த திருமணப் பொருத்த ஆய்வும் 15 ஆண்டுக் கணிப்பும் கிடைக்கும்.",
                     "This match uses only the selected Rasi and Nakshatra. Enter both birth details to get the Deep Marriage Matching Analysis and the 15-year forecast."));
-            if (porutham != null) poruthamBlock(card, porutham, null, null);
+            if (porutham != null) poruthamBlock(card, porutham, null, null, null);
             return;
         }
         JSONObject bride = result.optJSONObject("bride");
         JSONObject groom = result.optJSONObject("groom");
+        JSONObject deep = result.optJSONObject("deep");
         partnerNames[0] = bride == null ? "" : bride.optString("name");
         partnerNames[1] = groom == null ? "" : groom.optString("name");
         couple(bride, groom);
         LinearLayout basic = NativeUi.addSectionCard(host, context,
                 t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
-        if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
-        JSONObject deep = result.optJSONObject("deep");
+        if (porutham != null) poruthamBlock(basic, porutham, bride, groom, deep);
         if (deep != null) deepBlock(deep);
         lifeContainers(bride, groom);
     }
@@ -111,9 +111,14 @@ final class MarriageReport {
 
     // ---------------------------------------------------------------- basic porutham
 
-    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom) {
-        int total = p.optInt("total", 10);
-        int score = p.optInt("score", 0);
+    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom, JSONObject deep) {
+        // Full birth-detail matching uses Deep Matching's canonical 11-factor score.
+        // Star-only mode has no Deep report and retains its 10-factor standalone score.
+        JSONObject deepPoints = deep == null ? null : deep.optJSONObject("poruthams");
+        int total = deepPoints != null && deepPoints.has("total")
+                ? deepPoints.optInt("total") : p.optInt("total", 10);
+        int score = deepPoints != null && deepPoints.has("pass")
+                ? deepPoints.optInt("pass") : p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
                 score >= 7 ? GREEN : (score >= 5 ? AMBER : RED));
 
@@ -139,12 +144,9 @@ final class MarriageReport {
         }
         table(card, rows, flags, 1);
 
-        JSONObject reading = p.optJSONObject("reading");
-        if (reading != null) {
-            subTitle(card, reading.optString("title", t("நட்சத்திரப் பொருத்தத்தின் பலன்கள்", "Implications for married life")));
-            JSONArray lines = reading.optJSONArray("lines");
-            for (int i = 0; lines != null && i < lines.length(); i++) paragraph(card, lines.optString(i));
-        }
+        // Replace the legacy married-life narrative with the same two Deep Matching sections
+        // that explain its 11-factor result: the factor list first, then the overall summary.
+        deepBasicSections(card, deep);
         JSONArray notes = p.optJSONArray("notes");
         if (notes != null && notes.length() > 0) {
             LinearLayout body = collapsible(card, t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Explanation of each Porutham"), true, false);
@@ -160,6 +162,31 @@ final class MarriageReport {
                 body.addView(name, matchWrap());
                 paragraph(body, n.optString("text"));
                 if (!n.optString("detail").isEmpty()) note(body, n.optString("detail"));
+            }
+        }
+    }
+
+    /** Copies only the two requested Deep Matching sections into the Basic result. */
+    private void deepBasicSections(LinearLayout card, JSONObject deep) {
+        if (deep == null) return;
+        JSONArray sections = deep.optJSONArray("sections");
+        if (sections == null) return;
+        String[] wanted = {"porutham", "summary"};
+        for (String wantedId : wanted) {
+            JSONObject selected = null;
+            for (int i = 0; i < sections.length(); i++) {
+                JSONObject candidate = sections.optJSONObject(i);
+                if (candidate != null && wantedId.equals(candidate.optString("id"))) {
+                    selected = candidate;
+                    break;
+                }
+            }
+            if (selected == null) continue;
+            String title = selected.optString("title", "").trim();
+            if (!title.isEmpty()) subTitle(card, title);
+            JSONArray paragraphs = selected.optJSONArray("paragraphs");
+            for (int i = 0; paragraphs != null && i < paragraphs.length(); i++) {
+                paragraph(card, paragraphs.optString(i));
             }
         }
     }
