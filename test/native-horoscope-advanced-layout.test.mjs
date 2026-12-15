@@ -632,6 +632,7 @@ test('Native 43-domain predictions are recalculated and rendered in the selected
   assert.ok(activity.includes('options.put("language", language)'));
   assert.ok(activity.includes('language.equals(lastResult.optString("predictionsLanguage"))'));
   assert.ok(engine.includes('deep.engine.predictAll(chart, {'));
-  assert.ok(engine.includes('language, model, refMs, gender'));
-  assert.ok(engine.includes('globalThis.SMVDeepEnglish.build'));
+  assert.ok(engine.includes('gender: String(options.gender || \'\')'));
+  assert.ok(engine.includes('language,'));
+  assert.ok(engine.includes('globalThis.SMVDeepEnglish?.build'));
 });
