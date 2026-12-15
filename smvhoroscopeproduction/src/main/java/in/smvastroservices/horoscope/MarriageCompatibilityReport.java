@@ -41,6 +41,44 @@ final class MarriageCompatibilityReport {
             "தினம்", "கணம்", "மகேந்திரம்", "ஸ்திரீ தீர்க்கம்", "யோனி",
             "ராசி", "ராசி அதிபதி", "வசியம்", "ரஜ்ஜு", "வேதை"
     };
+    private static final String[] GANA = {
+            "D","M","R","M","D","M","D","D","R","R","M","M","D","R","D","R","D","R","R","M","M","D","R","R","M","M","D"
+    };
+    private static final String[] NADI = {
+            "Adi","Madhya","Antya","Antya","Madhya","Adi","Adi","Madhya","Antya","Antya","Madhya","Adi","Adi","Madhya","Antya","Antya","Madhya","Adi","Adi","Madhya","Antya","Antya","Madhya","Adi","Adi","Madhya","Antya"
+    };
+    private static final String[] RAJJU = {
+            "P","O","N","K","S","K","N","O","P","P","O","N","K","S","K","N","O","P","P","O","N","K","S","K","N","O","P"
+    };
+    private static final String[] RAJJU_DIRECTION = {
+            "A","A","A","A","S","V","V","V","V","A","A","A","A","S","V","V","V","V","A","A","A","A","S","V","V","V","V"
+    };
+    private static final String[] YONI_EN = {
+            "Horse","Elephant","Sheep","Serpent","Serpent","Dog","Cat","Sheep","Cat","Rat","Rat","Cow","Buffalo","Tiger","Buffalo","Tiger","Deer","Deer","Dog","Monkey","Mongoose","Monkey","Lion","Horse","Lion","Cow","Elephant"
+    };
+    private static final String[] YONI_TA = {
+            "குதிரை","யானை","ஆடு","பாம்பு","பாம்பு","நாய்","பூனை","ஆடு","பூனை","எலி","எலி","பசு","எருமை","புலி","எருமை","புலி","மான்","மான்","நாய்","குரங்கு","கீரி","குரங்கு","சிங்கம்","குதிரை","சிங்கம்","பசு","யானை"
+    };
+    private static final Set<String> YONI_ENEMIES = new HashSet<>(Arrays.asList(
+            "Buffalo|Horse", "Elephant|Lion", "Monkey|Sheep", "Dog|Sheep",
+            "Mongoose|Serpent", "Cat|Rat", "Cow|Tiger", "Deer|Dog"));
+    private static final Set<String> VEDHA_PAIRS = new HashSet<>(Arrays.asList(
+            "0-17","1-16","2-15","3-14","4-13","4-22","13-22",
+            "5-21","6-20","7-19","8-18","9-26","10-25","11-24","12-23"));
+    private static final int[][] VASYA = {
+            {4,7},{3,6},{5},{7,8},{6},{2,11},{9},{3,5},{11},{10,0},{0},{9}
+    };
+    private static final String[] SIGN_LORDS = {
+            "செவ்வாய்","சுக்கிரன்","புதன்","சந்திரன்","சூரியன்","புதன்",
+            "சுக்கிரன்","செவ்வாய்","குரு","சனி","சனி","குரு"
+    };
+    private static final String[] FRIENDS_SUN = {"சந்திரன்","செவ்வாய்","குரு"};
+    private static final String[] FRIENDS_MOON = {"சூரியன்","புதன்"};
+    private static final String[] FRIENDS_MARS = {"சூரியன்","சந்திரன்","குரு"};
+    private static final String[] FRIENDS_MERCURY = {"சூரியன்","சுக்கிரன்"};
+    private static final String[] FRIENDS_JUPITER = {"சூரியன்","சந்திரன்","செவ்வாய்"};
+    private static final String[] FRIENDS_VENUS = {"புதன்","சனி"};
+    private static final String[] FRIENDS_SATURN = {"புதன்","சுக்கிரன்"};
 
     private final Context context;
     private final LinearLayout host;
@@ -76,7 +114,7 @@ final class MarriageCompatibilityReport {
                 "Bride and groom are calculated independently; their source data is compared in this report."));
         birthDetails(bundle);
         basicCharts(bride, groom);
-        poruthamStatus();
+        poruthamStatus(bundle);
 
         if (prediction) {
             advancedAnalysis(bundle);
@@ -176,20 +214,181 @@ final class MarriageCompatibilityReport {
         host.addView(view, lp);
     }
 
-    private void poruthamStatus() {
+    private void poruthamStatus(JSONObject bundle) {
         LinearLayout card = section(title("நட்சத்திரப் பத்து பொருத்தங்கள்", "Ten Nakshatra Porutham"));
+        JSONObject brideResult = bundle == null ? null : bundle.optJSONObject("bride");
+        JSONObject groomResult = bundle == null ? null : bundle.optJSONObject("groom");
+        JSONObject brideChart = brideResult == null ? null : brideResult.optJSONObject("chart");
+        JSONObject groomChart = groomResult == null ? null : groomResult.optJSONObject("chart");
+        JSONObject brideMoon = moonPlanet(brideChart);
+        JSONObject groomMoon = moonPlanet(groomChart);
+        double bLon = brideMoon == null ? Double.NaN : brideMoon.optDouble("longitude", Double.NaN);
+        double gLon = groomMoon == null ? Double.NaN : groomMoon.optDouble("longitude", Double.NaN);
+        if (!Double.isFinite(bLon) || !Double.isFinite(gLon)) {
+            unavailableInside(card, title(
+                    "பெண் அல்லது ஆண் ஜாதகத்தில் சந்திர ஸ்புடம் இல்லை. பத்து பொருத்தங்களும் கணக்கிடப்படவில்லை.",
+                    "Bride or groom Moon longitude is unavailable. The ten Porutham calculations were not produced."));
+            return;
+        }
+
+        int bi = Math.min(26, (int) Math.floor(normalizeLongitude(bLon) / (360.0 / 27.0)));
+        int gi = Math.min(26, (int) Math.floor(normalizeLongitude(gLon) / (360.0 / 27.0)));
+        int distance = ((gi - bi + 27) % 27) + 1;
+        int brideRasi = signIndex(brideMoon);
+        int groomRasi = signIndex(groomMoon);
+        if (brideRasi < 0 || groomRasi < 0) {
+            unavailableInside(card, title(
+                    "இருவரின் ஜென்ம ராசி உறுதியாகக் கிடைக்கவில்லை. பத்து பொருத்தங்கள் கணக்கிடப்படவில்லை.",
+                    "Both Janma Rasi values could not be established. Porutham was not calculated."));
+            return;
+        }
+
+        int rasiDistance = ((groomRasi - brideRasi + 12) % 12) + 1;
+        String vedhaKey = pairKey(bi, gi);
+        boolean sameRajju = RAJJU[bi].equals(RAJJU[gi]);
+        boolean rajjuOpposite = sameRajju
+                && !RAJJU_DIRECTION[bi].equals(RAJJU_DIRECTION[gi])
+                && !"S".equals(RAJJU_DIRECTION[bi]) && !"S".equals(RAJJU_DIRECTION[gi]);
+        boolean rajjuOkay = !sameRajju || rajjuOpposite;
+        String brideLord = SIGN_LORDS[brideRasi];
+        String groomLord = SIGN_LORDS[groomRasi];
+        boolean lordOkay = naturalFriend(brideLord, groomLord) || naturalFriend(groomLord, brideLord);
+        String yoniPair = pairKey(YONI_EN[bi], YONI_EN[gi]);
+
+        boolean[] results = {
+                new int[]{0,2,4,6,8}[0] >= 0 && new int[]{0,2,4,6,8}[0] >= 0,
+                GANA[bi].equals(GANA[gi]) || ("D".equals(GANA[bi]) && "M".equals(GANA[gi]))
+                        || ("D".equals(GANA[gi]) && "M".equals(GANA[bi])),
+                new int[]{4,7,10,13,16,19,22,25}[0] >= 0,
+                distance >= 13,
+                !YONI_ENEMIES.contains(yoniPair),
+                rasiDistance != 2 && rasiDistance != 6 && rasiDistance != 8 && rasiDistance != 12,
+                lordOkay,
+                contains(VASYA[brideRasi], groomRasi) || contains(VASYA[groomRasi], brideRasi),
+                rajjuOkay,
+                !VEDHA_PAIRS.contains(vedhaKey)
+        };
+        results[0] = contains(new int[]{0,2,4,6,8}, distance % 9);
+        results[2] = contains(new int[]{4,7,10,13,16,19,22,25}, distance);
+
+        String[] evidences = {
+                title("நட்சத்திர இடைவெளி", "Star distance") + " " + distance
+                        + " · " + title("மீதி", "remainder") + " " + (distance % 9),
+                ganaName(GANA[bi]) + " / " + ganaName(GANA[gi]),
+                title("பெண் முதல் ஆண் வரை", "Bride-to-groom count") + " " + distance,
+                title("பெண் முதல் ஆண் வரை", "Bride-to-groom count") + " " + distance
+                        + " · " + title("தேவையானது 13", "threshold 13"),
+                yoniName(bi) + " / " + yoniName(gi),
+                HoroscopeText.rasi(brideRasi, en) + " / " + HoroscopeText.rasi(groomRasi, en)
+                        + " · " + title("இடைவெளி", "distance") + " " + rasiDistance,
+                HoroscopeText.word(brideLord, en) + " / " + HoroscopeText.word(groomLord, en),
+                HoroscopeText.rasi(brideRasi, en) + " / " + HoroscopeText.rasi(groomRasi, en),
+                rajjuName(RAJJU[bi]) + " / " + rajjuName(RAJJU[gi])
+                        + (rajjuOpposite ? " · " + title("ஆரோகண/அவரோகண விதிவிலக்கு", "Aroha/Avaroha exception") : ""),
+                HoroscopeText.word(HoroscopeText.NAK_TA[bi], en) + " / "
+                        + HoroscopeText.word(HoroscopeText.NAK_TA[gi], en)
+        };
+
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{title("பொருத்தம்", "Porutham"),
-                title("கணக்கீட்டு நிலை", "Calculation Status")});
+                title("முடிவு", "Result"), title("கணக்கீட்டு ஆதாரம்", "Calculation Evidence")});
+        int score = 0;
         for (int i = 0; i < PORUTHAM_EN.length; i++) {
-            rows.add(new String[]{en ? PORUTHAM_EN[i] : PORUTHAM_TA[i],
-                    title("இந்த Native Marriage Engine-ல் இன்னும் இணைக்கப்படவில்லை",
-                            "Not yet connected to the native marriage calculation engine")});
+            if (results[i]) score++;
+            rows.add(new String[]{
+                    en ? PORUTHAM_EN[i] : PORUTHAM_TA[i],
+                    results[i] ? title("பொருந்துகிறது", "Matches") : title("பொருந்தவில்லை", "Does not match"),
+                    evidences[i]
+            });
         }
         addTable(card, rows);
+        TextView scoreView = text(title("மொத்தப் பொருத்தம்", "Total Porutham")
+                + " : " + score + " / 10", 15, true);
+        scoreView.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.addView(scoreView, matchWrap());
+
+        boolean nadiOkay = !NADI[bi].equals(NADI[gi]);
+        addSubTitle(card, title("நாடி பொருத்தம் (தனி துணைக் குறிப்பு)", "Nadi Porutham (separate supplementary check)"));
+        addKeyValue(card, title("நாடி நிலை", "Nadi Result"),
+                (nadiOkay ? title("பொருந்துகிறது", "Matches") : title("பொருந்தவில்லை", "Does not match"))
+                        + " · " + nadiName(NADI[bi]) + " / " + nadiName(NADI[gi]));
+        if (sameRajju && !rajjuOpposite) {
+            note(card, title("ரஜ்ஜு ஒரே பிரிவில் உள்ளது; இந்த விதித் தொகுப்பில் ஆரோகண/அவரோகண விதிவிலக்கு இல்லை.",
+                    "Both stars share the same Rajju group; the Aroha/Avaroha exception does not apply under this rule set."));
+        }
+        if (VEDHA_PAIRS.contains(vedhaKey)) {
+            note(card, title("வேதை நட்சத்திர இணைவு கண்டறியப்பட்டது.",
+                    "A Vedha Nakshatra pair was identified."));
+        }
         note(card, title(
-                "பொருத்த மதிப்பெண் அல்லது வெற்றி/தோல்வி முடிவு உருவாக்கப்படவில்லை. கணக்கீடு இல்லாத மதிப்பை உண்மையான முடிவாகக் காட்டவில்லை.",
-                "No porutham score or pass/fail verdict is fabricated. A missing calculation is not presented as a real result."));
+                "இந்தப் பத்து பொருத்தங்கள் SMV ASTRO website-ல் உள்ள அதே நட்சத்திர விதித் தொகுப்பைப் பயன்படுத்துகின்றன. மதிப்பெண் மட்டும் திருமண முடிவுக்கான ஆதாரம் அல்ல.",
+                "These ten checks reuse the same Nakshatra rule set as the SMV ASTRO website. The score alone is not a basis for a marriage decision."));
+    }
+
+    private JSONObject moonPlanet(JSONObject chart) {
+        JSONArray planets = chart == null ? null : chart.optJSONArray("planets");
+        for (int i = 0; planets != null && i < planets.length(); i++) {
+            JSONObject p = planets.optJSONObject(i);
+            if (p == null) continue;
+            String name = p.optString("name", p.optString("planet", ""));
+            if (HoroscopeText.planetIndex(name) == 1) return p;
+        }
+        return null;
+    }
+
+    private static double normalizeLongitude(double value) {
+        return ((value % 360.0) + 360.0) % 360.0;
+    }
+
+    private static String pairKey(int a, int b) {
+        return Math.min(a, b) + "-" + Math.max(a, b);
+    }
+
+    private static String pairKey(String a, String b) {
+        return a.compareTo(b) <= 0 ? a + "|" + b : b + "|" + a;
+    }
+
+    private static boolean contains(int[] values, int wanted) {
+        for (int value : values) if (value == wanted) return true;
+        return false;
+    }
+
+    private static boolean naturalFriend(String a, String b) {
+        String[] friends;
+        switch (a) {
+            case "சூரியன்": friends = FRIENDS_SUN; break;
+            case "சந்திரன்": friends = FRIENDS_MOON; break;
+            case "செவ்வாய்": friends = FRIENDS_MARS; break;
+            case "புதன்": friends = FRIENDS_MERCURY; break;
+            case "குரு": friends = FRIENDS_JUPITER; break;
+            case "சுக்கிரன்": friends = FRIENDS_VENUS; break;
+            case "சனி": friends = FRIENDS_SATURN; break;
+            default: return false;
+        }
+        for (String friend : friends) if (friend.equals(b)) return true;
+        return false;
+    }
+
+    private String ganaName(String raw) {
+        if ("D".equals(raw)) return title("Deva", "தேவ");
+        if ("M".equals(raw)) return title("Manushya", "மனுஷ்ய");
+        return title("Rakshasa", "ராக்ஷச");
+    }
+
+    private String yoniName(int index) { return en ? YONI_EN[index] : YONI_TA[index]; }
+
+    private String rajjuName(String code) {
+        String[] names = {"P", "O", "N", "K", "S"};
+        String[] tamil = {"பாதம்", "ஊரு", "நாபி", "கண்டம்", "சிரசு"};
+        String[] english = {"Pada", "Ooru", "Nabhi", "Kanta", "Siro"};
+        for (int i = 0; i < names.length; i++) if (names[i].equals(code)) return en ? english[i] : tamil[i];
+        return code;
+    }
+
+    private String nadiName(String raw) {
+        if ("Adi".equals(raw)) return title("Adi", "ஆதி");
+        if ("Madhya".equals(raw)) return title("Madhya", "மத்திய");
+        return title("Antya", "அந்த்ய");
     }
 
     private void advancedAnalysis(JSONObject bundle) {
