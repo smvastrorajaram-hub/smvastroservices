@@ -45,6 +45,7 @@ import java.util.regex.Pattern;
 final class MarriageMatchingScreen {
     static final int REQUEST_CREATE_BRIDE_MARRIAGE_PDF = 7422;
     static final int REQUEST_CREATE_GROOM_MARRIAGE_PDF = 7423;
+    static final int REQUEST_CREATE_MARRIAGE_PDF = 7424;
     private static final Pattern DATE_TEXT = Pattern.compile("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$");
     private static final int LIFE_CHUNK = 5;
 
@@ -72,8 +73,9 @@ final class MarriageMatchingScreen {
     private boolean includeLifeResults;
     private final boolean basicOnly;
     private boolean starMode;
-    private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton, bridePdfButton, groomPdfButton;
-    private LinearLayout pdfActions;
+    private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton;
+    private Button bridePdfButton, groomPdfButton, singlePdfButton;
+    private LinearLayout pdfActions, singlePdfActions;
     private LinearLayout fullForm, starForm;
     private EditText brideName, brideDate, brideTime, groomName, groomDate, groomTime, forecastStart;
     private BirthPlacePicker bridePlace, groomPlace;
@@ -139,9 +141,14 @@ final class MarriageMatchingScreen {
     /** Returns true when the request code belonged to this screen. */
     boolean handleActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode != REQUEST_CREATE_BRIDE_MARRIAGE_PDF
-                && requestCode != REQUEST_CREATE_GROOM_MARRIAGE_PDF) return false;
+                && requestCode != REQUEST_CREATE_GROOM_MARRIAGE_PDF
+                && requestCode != REQUEST_CREATE_MARRIAGE_PDF) return false;
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return true;
-        writePdf(data.getData(), requestCode == REQUEST_CREATE_BRIDE_MARRIAGE_PDF);
+        if (requestCode == REQUEST_CREATE_MARRIAGE_PDF) {
+            writePdf(data.getData(), (Boolean) null);
+        } else {
+            writePdf(data.getData(), requestCode == REQUEST_CREATE_BRIDE_MARRIAGE_PDF);
+        }
         return true;
     }
 
@@ -257,6 +264,7 @@ final class MarriageMatchingScreen {
     }
 
     private void buildPdfButton() {
+        // Partner-specific PDFs are reserved for Marriage Predictions / Life Results.
         pdfActions = new LinearLayout(activity);
         pdfActions.setOrientation(LinearLayout.HORIZONTAL);
         pdfActions.setGravity(Gravity.CENTER);
@@ -284,13 +292,33 @@ final class MarriageMatchingScreen {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         groomParams.setMargins(dp(4), dp(10), dp(2), dp(4));
         pdfActions.addView(groomPdfButton, groomParams);
-
-        host.addView(pdfActions, matchWrap());
         groomPdfButton.setOnClickListener(view -> requestPdf(false));
+        host.addView(pdfActions, matchWrap());
+
+        // Basic and Advanced Matching keep one combined PDF action, as before.
+        singlePdfActions = new LinearLayout(activity);
+        singlePdfActions.setOrientation(LinearLayout.VERTICAL);
+        singlePdfActions.setVisibility(View.GONE);
+        singlePdfButton = new Button(activity);
+        singlePdfButton.setText("திருமணப் பொருத்த PDF\nMarriage Matching PDF");
+        NativeUi.styleButton(singlePdfButton);
+        singlePdfButton.setOnClickListener(view -> requestSinglePdf());
+        LinearLayout.LayoutParams singleParams = matchWrap();
+        singleParams.topMargin = dp(10);
+        singlePdfActions.addView(singlePdfButton, singleParams);
+        host.addView(singlePdfActions, matchWrap());
     }
 
     private void setPdfButtonsVisibility(int visibility) {
-        if (pdfActions != null) pdfActions.setVisibility(visibility);
+        if (visibility != View.VISIBLE) {
+            if (pdfActions != null) pdfActions.setVisibility(visibility);
+            if (singlePdfActions != null) singlePdfActions.setVisibility(visibility);
+            return;
+        }
+        boolean partnerReports = includeLifeResults && lastResult != null
+                && "full".equals(lastResult.optString("mode"));
+        if (pdfActions != null) pdfActions.setVisibility(partnerReports ? View.VISIBLE : View.GONE);
+        if (singlePdfActions != null) singlePdfActions.setVisibility(partnerReports ? View.GONE : View.VISIBLE);
     }
 
     private final class StarListener implements AdapterView.OnItemSelectedListener {
@@ -658,6 +686,12 @@ final class MarriageMatchingScreen {
 
     // ------------------------------------------------------------------ PDF
 
+    private String safePdfName(String value) {
+        String safe = value == null ? "" : value.replaceAll("[^\\p{L}\\p{N}._-]+", "_")
+                .replaceAll("^_+|_+$", "");
+        return safe.isEmpty() ? "SMV-Marriage-Matching" : safe;
+    }
+
     private String pdfName(boolean brideSide) {
         String name = "";
         if (lastResult != null) {
@@ -665,9 +699,38 @@ final class MarriageMatchingScreen {
             if (person != null) name = person.optString("name");
         }
         String side = brideSide ? "Bride" : "Groom";
-        String base = "SMVMM-" + side + "-" + (name.isEmpty() ? side : name);
-        base = base.replaceAll("[^\\p{L}\\p{N}._-]+", "_").replaceAll("^_+|_+$", "");
-        return (base.isEmpty() ? "SMV-Marriage-" + side : base) + ".pdf";
+        return safePdfName("SMVMM-" + side + "-" + (name.isEmpty() ? side : name)) + ".pdf";
+    }
+
+    private String combinedPdfName() {
+        String bride = "";
+        String groom = "";
+        if (lastResult != null) {
+            JSONObject bridePerson = lastResult.optJSONObject("bride");
+            JSONObject groomPerson = lastResult.optJSONObject("groom");
+            if (bridePerson != null) bride = bridePerson.optString("name");
+            if (groomPerson != null) groom = groomPerson.optString("name");
+        }
+        String names = (bride.isEmpty() ? "Bride" : bride) + "-" + (groom.isEmpty() ? "Groom" : groom);
+        return safePdfName("SMVMM-Matching-" + names) + ".pdf";
+    }
+
+    private void requestSinglePdf() {
+        if (lastResult == null) {
+            Toast.makeText(activity, t("முதலில் பொருத்தம் பார்க்கவும்.", "Run the match first."),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        create.addCategory(Intent.CATEGORY_OPENABLE);
+        create.setType("application/pdf");
+        create.putExtra(Intent.EXTRA_TITLE, combinedPdfName());
+        try {
+            activity.startActivityForResult(create, REQUEST_CREATE_MARRIAGE_PDF);
+        } catch (Exception error) {
+            Toast.makeText(activity, t("PDF சேமிப்பு இடத்தைத் திறக்க முடியவில்லை: ",
+                    "Could not open the PDF save location: ") + rootMessage(error), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void requestPdf(boolean brideSide) {
@@ -675,13 +738,17 @@ final class MarriageMatchingScreen {
             Toast.makeText(activity, t("முதலில் பொருத்தம் பார்க்கவும்.", "Run the match first."), Toast.LENGTH_LONG).show();
             return;
         }
-        if (includeLifeResults && "full".equals(lastResult.optString("mode"))) {
-            JSONObject selectedLife = brideSide ? lastBrideLife : lastGroomLife;
-            if (selectedLife == null) {
-                Toast.makeText(activity, t("தேர்ந்தெடுத்த நபரின் வாழ்க்கைப் பலன்கள் இன்னும் கணக்கிடப்படுகின்றன.",
-                        "The selected partner's life results are still being calculated."), Toast.LENGTH_LONG).show();
-                return;
-            }
+        if (!includeLifeResults || !"full".equals(lastResult.optString("mode"))) {
+            Toast.makeText(activity, t("தனிப்பட்ட PDF வசதி திருமணப் பலன்கள் பகுதியில் மட்டுமே உள்ளது.",
+                    "Partner-specific PDFs are available only in Marriage Predictions."),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        JSONObject selectedLife = brideSide ? lastBrideLife : lastGroomLife;
+        if (selectedLife == null) {
+            Toast.makeText(activity, t("தேர்ந்தெடுத்த நபரின் வாழ்க்கைப் பலன்கள் இன்னும் கணக்கிடப்படுகின்றன.",
+                    "The selected partner's life results are still being calculated."), Toast.LENGTH_LONG).show();
+            return;
         }
         Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         create.addCategory(Intent.CATEGORY_OPENABLE);
@@ -691,12 +758,16 @@ final class MarriageMatchingScreen {
             activity.startActivityForResult(create,
                     brideSide ? REQUEST_CREATE_BRIDE_MARRIAGE_PDF : REQUEST_CREATE_GROOM_MARRIAGE_PDF);
         } catch (Exception error) {
-            Toast.makeText(activity, t("PDF சேமிப்பு இடத்தைத் திறக்க முடியவில்லை: ", "Could not open the PDF save location: ")
-                    + rootMessage(error), Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, t("PDF சேமிப்பு இடத்தைத் திறக்க முடியவில்லை: ",
+                    "Could not open the PDF save location: ") + rootMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
     private void writePdf(Uri destination, boolean brideSide) {
+        writePdf(destination, Boolean.valueOf(brideSide));
+    }
+
+    private void writePdf(Uri destination, Boolean brideSide) {
         File temporary = new File(activity.getCacheDir(), "smv-marriage-" + UUID.randomUUID() + ".pdf");
         try {
             int width = host.getWidth() - host.getPaddingLeft() - host.getPaddingRight();
@@ -705,15 +776,17 @@ final class MarriageMatchingScreen {
             exportHost.setOrientation(LinearLayout.VERTICAL);
             exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
             MarriageReport exportReport = new MarriageReport(activity, exportHost);
-            String partner = brideSide ? "bride" : "groom";
-            exportReport.render(lastResult, english, true, includeLifeResults, partner);
-            if (includeLifeResults && brideSide && lastBrideLife != null) {
+            String partner = brideSide == null ? null : (brideSide.booleanValue() ? "bride" : "groom");
+            boolean includeSelectedLife = includeLifeResults && partner != null;
+            exportReport.render(lastResult, english, true, includeSelectedLife, partner);
+            if (Boolean.TRUE.equals(brideSide) && lastBrideLife != null) {
                 exportReport.fillLife(true, lastBrideLife, null);
             }
-            if (includeLifeResults && !brideSide && lastGroomLife != null) {
+            if (Boolean.FALSE.equals(brideSide) && lastGroomLife != null) {
                 exportReport.fillLife(false, lastGroomLife, null);
             }
-            String side = brideSide ? "Bride" : "Groom";
+            String side = brideSide == null ? "Marriage Matching"
+                    : (brideSide.booleanValue() ? "Bride" : "Groom");
             NativePdfExport.write(activity, exportHost, width, temporary,
                     "SMV HOROSCOPE • Marriage Matching • " + side);
             OutputStream out = activity.getContentResolver().openOutputStream(destination, "w");
@@ -725,8 +798,10 @@ final class MarriageMatchingScreen {
                 stream.flush();
             }
             temporary.delete();
-            Toast.makeText(activity, t("தனிப்பட்ட PDF சேமிக்கப்பட்டது / Partner PDF downloaded successfully.",
-                    "Partner PDF downloaded successfully."), Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, brideSide == null
+                    ? t("திருமணப் பொருத்த PDF சேமிக்கப்பட்டது.", "Marriage Matching PDF downloaded successfully.")
+                    : t("தனிப்பட்ட PDF சேமிக்கப்பட்டது.", "Partner PDF downloaded successfully."),
+                    Toast.LENGTH_LONG).show();
         } catch (Exception error) {
             temporary.delete();
             Toast.makeText(activity, t("PDF உருவாக்க முடியவில்லை: ", "Could not create the PDF: ") + rootMessage(error),
