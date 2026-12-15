@@ -1,6 +1,7 @@
 package in.smvastroservices.horoscope;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -115,9 +116,10 @@ final class HoroscopeAdvancedReport {
         dasaAnalysis(phase4);
         tajakaAnalysis(advanced);
         transitAnalysis(advanced);
+        additionalAnalysis(advanced, chart);
     }
 
-    /** First layer: the four PR #865 main headings. */
+    /** First layer: the five main Advanced Analysis headings. */
     private void showMainMenu(JSONObject advanced, JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
         renderTarget = navigationHost;
@@ -139,6 +141,10 @@ final class HoroscopeAdvancedReport {
                 title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"),
                 title("கோட்டா, சுதர்சன, சர்வதோபத்ர சக்கரங்கள்", "Kota, Sudarshana and Sarvatobhadra Chakras"),
                 () -> showCategory("transit", advanced, chart, phase4));
+        addNavigationSection(navigationHost,
+                title("V. பரிகாரம், எண் கணிதம் & வழிபாட்டு குறிப்புகள்", "V. Remedies, Numerology & Worship References"),
+                title("பரிகாரம், எண் கணிதம், மந்திரம், அதிதேவதை, தெய்வங்கள்", "Remedies, Numerology, Mantras, Adhidevatas and Deities"),
+                () -> showCategory("additional", advanced, chart, phase4));
     }
 
     /** Second layer: the section headings under the chosen main heading. */
@@ -157,6 +163,7 @@ final class HoroscopeAdvancedReport {
             else if ("dasa".equals(key)) dasaAnalysis(phase4);
             else if ("tajaka".equals(key)) tajakaAnalysis(advanced);
             else if ("transit".equals(key)) transitAnalysis(advanced);
+            else if ("additional".equals(key)) additionalAnalysis(advanced, chart);
         } finally {
             captureSections = false;
             renderTarget = navigationHost;
@@ -481,7 +488,7 @@ final class HoroscopeAdvancedReport {
                         ret.optString("returnDate") + " " + ret.optString("returnTime"));
             }
             JSONObject muntha = tajaka.optJSONObject("muntha");
-            if (muntha != null) addKeyValue(card, "Muntha",
+            if (muntha != null) addKeyValue(card, title("முன்தா", "Muntha"),
                     muntha.optString("rasi") + " · " + title("பாவம் ", "House ") + muntha.optString("house"));
             addKeyValue(card, title("ஆண்டு அதிபதி", "Year Lord"), tajaka.optString("yearLord", "—"));
 
@@ -556,7 +563,9 @@ final class HoroscopeAdvancedReport {
             for (int r = 0; rings != null && r < rings.length(); r++) {
                 JSONObject ring = rings.optJSONObject(r);
                 if (ring == null) continue;
-                addSubTitle(card, ring.optString("name"));
+                addSubTitle(card, title(
+                        r == 0 ? "லக்ன வளையம்" : (r == 1 ? "சந்திர வளையம்" : "சூரிய வளையம்"),
+                        r == 0 ? "Lagna Ring" : (r == 1 ? "Chandra Ring" : "Surya Ring")));
                 addItemsTable(card, ring.optJSONArray("houses"),
                         new String[]{title("பாவம்", "House"), title("ராசி எண்", "Rasi No."),
                                 title("கிரகங்கள்", "Planets")},
@@ -742,23 +751,50 @@ final class HoroscopeAdvancedReport {
     }
 
     private void addPrastaraTables(LinearLayout card, JSONArray rows) {
+        List<JSONObject> available = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
         for (int i = 0; rows != null && i < rows.length(); i++) {
             JSONObject item = rows.optJSONObject(i);
             if (item == null) continue;
             JSONArray prastara = item.optJSONArray("prastara");
-            if (prastara == null) continue;
-            addSubTitle(card, HoroscopeText.word(item.optString("planet"), en));
-            List<String[]> table = new ArrayList<>();
-            table.add(new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"});
-            for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
-                JSONArray row = prastara.optJSONArray(sign);
-                String[] cells = new String[9];
-                cells[0] = HoroscopeText.rasi(sign, en);
-                for (int j = 0; j < 8; j++) cells[j + 1] = row == null ? "—" : String.valueOf(row.optInt(j));
-                table.add(cells);
-            }
-            addTable(card, table);
+            if (prastara == null || prastara.length() == 0) continue;
+            available.add(item);
+            labels.add(HoroscopeText.word(item.optString("planet"), en));
         }
+        if (available.isEmpty()) {
+            unavailableInside(card, title("பிரஸ்தார அஷ்டகவர்க்கத் தரவு கிடைக்கவில்லை.",
+                    "Prastara Ashtakavarga data is unavailable."));
+            return;
+        }
+        addSubTitle(card, title("கிரகத்தைத் தேர்ந்தெடுக்கவும்", "Select Planet"));
+        Spinner selector = new Spinner(context);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        selector.setAdapter(adapter);
+        card.addView(selector, matchWrap());
+        LinearLayout selectedTable = new LinearLayout(context);
+        selectedTable.setOrientation(LinearLayout.VERTICAL);
+        card.addView(selectedTable, matchWrap());
+        selector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                selectedTable.removeAllViews();
+                JSONObject item = available.get(Math.max(0, Math.min(position, available.size() - 1)));
+                JSONArray prastara = item.optJSONArray("prastara");
+                List<String[]> table = new ArrayList<>();
+                table.add(new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"});
+                for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
+                    JSONArray row = prastara.optJSONArray(sign);
+                    String[] cells = new String[9];
+                    cells[0] = HoroscopeText.rasi(sign, en);
+                    for (int j = 0; j < 8; j++) cells[j + 1] = row == null ? "—" : String.valueOf(row.optInt(j));
+                    table.add(cells);
+                }
+                addTable(selectedTable, table);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { selectedTable.removeAllViews(); }
+        });
+        selector.setSelection(0);
     }
 
     private void addRelationshipTable(LinearLayout card, JSONObject relations) {
@@ -1260,6 +1296,13 @@ final class HoroscopeAdvancedReport {
 
     private LinearLayout section(String name) {
         LinearLayout card = NativeUi.addSectionCard(renderTarget, context, name);
+        card.setBackground(boxBackground(0xFFFFFCF5, 0xFFD5BC93, 12));
+        card.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 10));
+        View sectionHeading = card.getChildAt(0);
+        if (sectionHeading instanceof TextView) {
+            styleHeadingBox((TextView) sectionHeading, 2);
+        }
         if (captureSections) capturedSections.add(new ReportSection(name, card));
         return card;
     }
@@ -1271,7 +1314,9 @@ final class HoroscopeAdvancedReport {
         view.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
         view.setTextColor(NativeUi.INK);
         view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setPadding(0, NativeUi.dpValue(context, 16), 0, NativeUi.dpValue(context, 7));
+        view.setPadding(NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 11),
+                NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 11));
+        styleHeadingBox(view, 1);
         renderTarget.addView(view, matchWrap());
     }
 
@@ -1281,8 +1326,28 @@ final class HoroscopeAdvancedReport {
         NativeUi.styleLabel(view);
         view.setTag("SMV_ADV_SUBTITLE");
         view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 5));
+        view.setPadding(NativeUi.dpValue(context, 9), NativeUi.dpValue(context, 8),
+                NativeUi.dpValue(context, 9), NativeUi.dpValue(context, 8));
+        view.setBackground(boxBackground(0xFFFFF8E9, 0xFFE1CFAE, 8));
         parent.addView(view, matchWrap());
+    }
+
+    private GradientDrawable boxBackground(int fill, int stroke, int radiusDp) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(fill);
+        background.setCornerRadius(NativeUi.dpValue(context, radiusDp));
+        background.setStroke(NativeUi.dpValue(context, 1), stroke);
+        return background;
+    }
+
+    private void styleHeadingBox(TextView view, int level) {
+        int fill = level == 1 ? 0xFFFFF5E4 : 0xFFFFFBF2;
+        int stroke = level == 1 ? 0xFFB58B54 : 0xFFD8C4A3;
+        view.setBackground(boxBackground(fill, stroke, level == 1 ? 10 : 8));
+        view.setPadding(NativeUi.dpValue(context, level == 1 ? 12 : 9),
+                NativeUi.dpValue(context, level == 1 ? 10 : 8),
+                NativeUi.dpValue(context, level == 1 ? 12 : 9),
+                NativeUi.dpValue(context, level == 1 ? 10 : 8));
     }
 
     private void addKeyValue(LinearLayout parent, String key, String value) {
@@ -1351,7 +1416,9 @@ final class HoroscopeAdvancedReport {
         view.setText(value);
         NativeUi.styleLabel(view);
         view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 8));
+        view.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9));
+        view.setBackground(boxBackground(0xFFFFF8E9, 0xFFE1CFAE, 8));
         view.setClickable(true);
         view.setFocusable(true);
         view.setOnClickListener(v -> action.run());
@@ -1362,6 +1429,7 @@ final class HoroscopeAdvancedReport {
         if ("chart".equals(key)) return "I. ஜாதகப் பகுப்பாய்வு";
         if ("dasa".equals(key)) return "II. தசா பகுப்பாய்வு";
         if ("tajaka".equals(key)) return "III. தாஜகப் பகுப்பாய்வு";
+        if ("additional".equals(key)) return "V. பரிகாரம், எண் கணிதம் & வழிபாட்டு குறிப்புகள்";
         return "IV. கோச்சாரப் பகுப்பாய்வு";
     }
 
@@ -1369,6 +1437,7 @@ final class HoroscopeAdvancedReport {
         if ("chart".equals(key)) return "I. Chart Analysis";
         if ("dasa".equals(key)) return "II. Dasa Analysis";
         if ("tajaka".equals(key)) return "III. Tajaka Analysis";
+        if ("additional".equals(key)) return "V. Remedies, Numerology & Worship References";
         return "IV. Transit Analysis";
     }
 
