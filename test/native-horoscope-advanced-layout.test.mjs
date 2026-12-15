@@ -658,3 +658,25 @@ test('Native Numerology profile colors and gemstones follow the report language'
   const engine = readFileSync(new URL('../public/horoscope/offline/offline-engine.mjs', import.meta.url), 'utf8');
   assert.ok(engine.includes('calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||\'\',lang)'));
 });
+
+
+test('Avastha values are language-mapped instead of leaking Sanskrit codes into results', () => {
+  assert.ok(source.includes('if ("alertState".equals(field))'));
+  assert.ok(source.includes('Awake — full results'));
+  assert.ok(source.includes('Dreaming — medium results'));
+  assert.ok(source.includes('Sleeping — negligible results'));
+  assert.ok(source.includes('if ("moodState".equals(field))'));
+  assert.ok(source.includes('Radiant'));
+  assert.ok(source.includes('Peaceful'));
+  assert.ok(source.includes('if ("state".equals(field))'));
+  assert.ok(source.includes('Sayana — Lying down / resting'));
+  assert.ok(source.includes('Bhojana — Eating'));
+  assert.ok(source.includes('String localized = localizedAvasthaValue(field, text)'));
+  assert.ok(source.includes('return HoroscopeText.word(text, en)'));
+});
+
+test('All mapped chart words follow both Tamil and English selections', () => {
+  assert.ok(source.includes('return isHoroscopeWordField(field) ? HoroscopeText.word(raw, en) : raw;'));
+  assert.ok(source.includes('if (wordList) part = HoroscopeText.word(part, en);'));
+  assert.ok(source.includes('return HoroscopeText.word(raw, en);'));
+});
