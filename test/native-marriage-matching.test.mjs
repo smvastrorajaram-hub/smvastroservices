@@ -99,26 +99,32 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   assert.match(gradle, /native-deep-matching-source\.mjs/);
 });
 
-test('Android Marriage Matching shows only Basic Porutham, Deep Matching and life results', async () => {
+test('Advanced Marriage hides partner Life Results while Marriage Predictions retains them', async () => {
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
-  assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);
-  assert.match(runtime, /public CompletableFuture<JSONObject> marriageLife\(JSONObject input\)/);
+  assert.match(runtime, /public CompletableFuture<JSONObject> marriage\\(JSONObject input\\)/);
+  assert.match(runtime, /public CompletableFuture<JSONObject> marriageLife\\(JSONObject input\\)/);
   const activity = await read(javaDir + 'NativeHoroscopeActivity.java');
   const report = await read(javaDir + 'MarriageReport.java');
   const screen = await read(javaDir + 'MarriageMatchingScreen.java');
-  assert.match(activity, /private void openDeepMarriageMatching\(\)/);
-  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, body, englishResult\)/);
+  assert.match(activity, /openDeepMarriageMatching\\(false\\)/);
+  assert.match(activity, /openDeepMarriageMatching\\(true\\)/);
+  assert.match(activity, /new MarriageMatchingScreen\\(this, scroll, body, englishResult, includeLifeResults\\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen/);
-  assert.match(activity, /marriageScreen\.setRuntime\(value\)/);
-  assert.match(activity, /marriageScreen\.handleActivityResult\(requestCode, resultCode, data\)/);
-  assert.match(activity, /if \(marriageScreen != null\) marriageScreen\.close\(\)/);
-  assert.match(screen, /Back to Inputs/);
-  assert.match(screen, /backToInputs\.setOnClickListener/);
-  assert.match(screen, /backToInputs\.setVisibility\(View\.VISIBLE\)/);
+  assert.match(activity, /marriageScreen\\.setRuntime\\(value\\)/);
+  assert.match(activity, /marriageScreen\\.handleActivityResult\\(requestCode, resultCode, data\\)/);
+  assert.match(activity, /if \\(marriageScreen != null\\) marriageScreen\\.close\\(\\)/);
+  assert.doesNotMatch(activity, /Back to Home|முகப்பிற்குத் திரும்பு/);
+  assert.match(screen, /boolean includeLifeResults/);
+  assert.match(screen, /boolean handleBackPressed\\(\\)/);
+  assert.doesNotMatch(screen, /Back to Inputs|backToInputs|addBackButton/);
+  assert.match(screen, /report\\.render\\(result, english, false, includeLifeResults\\)/);
+  assert.match(screen, /if \\(includeLifeResults && "full"\\.equals\\(result\\.optString\\("mode"\\)\\)\\)/);
+  assert.match(report, /void render\\(JSONObject result, boolean english, boolean expandAll, boolean includeLifeResults\\)/);
+  assert.match(report, /if \\(includeLifeResults\\) lifeContainers\\(bride, groom\\)/);
   for (const heading of ['Basic Nakshatra Porutham', 'Deep Marriage Matching Analysis', 'Life Results']) {
     assert.ok(report.includes(heading), heading);
   }
-  const withoutComments = source => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const withoutComments = source => source.replace(/\\/\\*[\\s\\S]*?\\*\\//g, '').replace(/^\\s*\\/\\/.*$/gm, '');
   for (const source of [withoutComments(report), withoutComments(screen)]) {
     assert.doesNotMatch(source, /Remed|Mantra|மந்திரம்|பரிகார|Numerology|Adhidev|Deities/i,
       'remedies, mantras and other parts are not part of Marriage Matching');
@@ -127,3 +133,4 @@ test('Android Marriage Matching shows only Basic Porutham, Deep Matching and lif
   assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
   assert.match(screen, /LIFE_CHUNK = 5/);
 });
+
