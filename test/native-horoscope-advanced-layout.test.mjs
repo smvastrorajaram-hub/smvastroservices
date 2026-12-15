@@ -5,6 +5,7 @@ import { buildVargas, planetRelations } from '../public/horoscope/offline/astro_
 import { calculateNumerology } from '../public/horoscope/offline/numerology.browser.mjs';
 import { buildAdditionalReferences } from '../public/horoscope/offline/advanced-reference.browser.mjs';
 import { buildAdvancedTransitDetails } from '../public/horoscope/offline/advanced-transit-details.browser.mjs';
+import { buildBhavaSpecialFeatures } from '../public/horoscope/offline/bhava-special-features.browser.mjs';
 
 const reportPath = new URL(
   '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
@@ -384,4 +385,46 @@ test('detailed transit analysis is supplied by one shared Website/Native module'
   assert.ok(module.includes('vedha'));
   assert.ok(module.includes('nakshatraAspects'));
   assert.ok(module.includes('latta'));
+});
+
+
+test('Bhava Special Features reuse the shared Website calculation and emit all 12 rows', () => {
+  const chart = {
+    lagna:{longitude:45},
+    planets:[
+      {name:'Sun',longitude:12.5,rasi:'Aries',navamsa:{rasi:'Aries'},eclipticLatitude:0.4},
+      {name:'Moon',longitude:88.25,rasi:'Gemini',navamsa:{rasi:'Gemini'},eclipticLatitude:-0.4},
+      {name:'Mars',longitude:153.1,rasi:'Virgo',navamsa:{rasi:'Pisces'},eclipticLatitude:0.1},
+      {name:'Mercury',longitude:211.8,rasi:'Scorpio',navamsa:{rasi:'Cancer'},eclipticLatitude:-0.1},
+      {name:'Jupiter',longitude:260.2,rasi:'Sagittarius',navamsa:{rasi:'Leo'},eclipticLatitude:0.1},
+      {name:'Venus',longitude:312.4,rasi:'Aquarius',navamsa:{rasi:'Aquarius'},eclipticLatitude:0.2},
+      {name:'Saturn',longitude:341.8,rasi:'Pisces',navamsa:{rasi:'Taurus'},eclipticLatitude:-0.2},
+      {name:'Rahu',longitude:22.4,rasi:'Aries',navamsa:{rasi:'Virgo'}},
+      {name:'Ketu',longitude:202.4,rasi:'Libra',navamsa:{rasi:'Pisces'}}
+    ]
+  };
+  const result = buildBhavaSpecialFeatures(chart, {tithi:{number:9}}, 'ta');
+  assert.equal(result.rows.length, 12);
+  const names = result.rows.map(row => row.feature);
+  for (const name of [
+    'புஷ்கர நவாம்சம்','வர்க்கோத்தமம்','கிரக யுத்தம் / யுதி',
+    'யோகி','சஹ யோகி','அவ யோகி','சந்தான திதி','தான திதி',
+    'கர்ம திதி','திதி சூன்யம்','முடக்கு ராசி','முடக்கு நட்சத்திரம்'
+  ]) assert.ok(names.includes(name), 'Missing Bhava feature ' + name);
+  assert.equal(result.tithiNumber, 9);
+  assert.ok(result.method.includes('Website'));
+});
+
+test('Bhava Special Features calculation is shared by Website and Native payload', () => {
+  const engine = readFileSync(new URL('../public/horoscope/offline/offline-engine.mjs', import.meta.url), 'utf8');
+  const website = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const native = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(engine.includes("import('./bhava-special-features.browser.mjs?v=20261215-bhava-v1')"));
+  assert.ok(engine.includes('adv.bhavaSpecialFeatures=buildBhavaSpecialFeatures(chart,birthPanchang,lang)'));
+  assert.ok(website.includes("import('./offline/bhava-special-features.browser.mjs?v=20261215-bhava-v1')"));
+  assert.ok(website.includes('await mountBhavaSpecialFeatures'));
+  assert.ok(native.includes('bhavaFeatures.optJSONArray("rows")'));
 });
