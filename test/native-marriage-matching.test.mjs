@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA
 } from '../public/horoscope/native-marriage-porutham.mjs';
@@ -63,6 +63,18 @@ test('native star-only mode accepts only Rasi and Nakshatra pairs that really ov
 });
 
 test('Basic birth-date marriage calculation uses both exact Moon charts without deep results', async () => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'smv-basic-marriage-'));
+  const deepModule = await writeDeepMatchingModule(root, output);
+  const original = await read('public/horoscope/native-marriage-engine.mjs');
+  const horoscopeBase = pathToFileURL(path.join(root, 'public/horoscope') + path.sep).href;
+  const executable = original
+    .replace("from 'smv-deep-matching-engine-source'",
+      "from '" + pathToFileURL(deepModule).href + "'")
+    .replace(/(from\s+|import\s+)(['"])\.\/([^'"]+)\2/g,
+      (_match, prefix, quote, relative) => prefix + quote + new URL(relative, horoscopeBase).href + quote);
+  const { matchMarriage } = await import(
+    'data:text/javascript;base64,' + Buffer.from(executable).toString('base64')
+  );
   const brideDate = '2041-02-03';
   const groomDate = '2042-04-05';
   const calls = [];
