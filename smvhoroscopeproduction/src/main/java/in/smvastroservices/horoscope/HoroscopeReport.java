@@ -91,11 +91,63 @@ final class HoroscopeReport {
             LinearLayout predictions = NativeUi.addSectionCard(host, context,
                     t("V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions"));
             note(predictions, t(
-                    "43 வாழ்க்கைப் பலன் பகுதிகளுக்கான Prediction Engine இந்த Native Report-ல் இன்னும் இணைக்கப்படவில்லை. கணக்கீடு இல்லாத பலன்களை உருவாக்கிக் காட்டாமல் இப்பகுதி வெளிப்படையாகக் குறிக்கப்படுகிறது.",
-                    "The 43-domain life Prediction Engine is not yet connected to this native report. This section is marked as unavailable rather than displaying predictions without calculation evidence."));
+                    "பலன் தலைப்புகள் 11 பிரிவுகளாக ஒழுங்குபடுத்தப்பட்டுள்ளன. தனிப்பட்ட கணக்கீட்டு ஆதாரத்துடன் பலன் உரை உருவாக்கும் Prediction Engine இன்னும் இணைக்கப்படவில்லை.",
+                    "Prediction topics are grouped into 11 categories. The individualized evidence-based prediction engine is not yet connected; no unsupported predictions are shown."));
+            renderPredictionCategories(predictions);
         }
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
+    }
+
+    private void renderPredictionCategories(LinearLayout parent) {
+        String[][] categories = {
+                {"1. தொழில் & வேலைவாய்ப்பு", "1. Career & Employment",
+                        "Career · Job Change · Government Job · Business · Technology & IT · Medicine & Healthcare · Teaching · Arts · Skills"},
+                {"2. நிதி & பொருளாதாரம்", "2. Finance & Wealth",
+                        "Money · Income · Savings · Investments · Expenses · Debt"},
+                {"3. நிலம் & சொத்துக்கள்", "3. Property & Assets",
+                        "Agriculture · Land · Property · Real Estate · Vehicles · Ancestral Property · Inheritance"},
+                {"4. திருமணம் & உறவுகள்", "4. Marriage & Relationships",
+                        "Marriage · Spouse Characteristics · Love & Relationships"},
+                {"5. குடும்பம் & உறவினர்கள்", "5. Family & Relatives",
+                        "Family · Parents · Father · Mother · Siblings · Friends & Social Network"},
+                {"6. குழந்தைகள் & கல்வி", "6. Children & Education",
+                        "Children · Childbirth · Education · Higher Education · Research · Competitive Examinations"},
+                {"7. ஆரோக்கியம் & மனநலம்", "7. Health & Mental Well-being",
+                        "Health · Mental Well-being"},
+                {"8. தனித்தன்மை & குணநலன்", "8. Personality & Character",
+                        "Personality & Character"},
+                {"9. பயணம் & வெளிநாடு", "9. Travel & Foreign Residence",
+                        "Travel · Foreign Residence"},
+                {"10. சமூக வாழ்க்கை & அதிர்ஷ்டம்", "10. Social Life & Fortune",
+                        "Social Standing · Luck & Fortune · Spirituality · Politics & Public Life"},
+                {"11. வாழ்க்கை மாற்றங்கள் & எதிர்காலம்", "11. Life Events & Future",
+                        "Life Turning Points · Legal Matters & Litigation · Dosha Analysis · Later Life & Retirement"}
+        };
+        for (String[] category : categories) {
+            LinearLayout group = new LinearLayout(context);
+            group.setOrientation(LinearLayout.VERTICAL);
+            TextView toggle = new TextView(context);
+            toggle.setText(t(category[0], category[1]) + (pdfLayout ? "" : "  ▼"));
+            NativeUi.styleDashaBar(toggle, false);
+            toggle.setTextSize(13);
+            group.addView(toggle, matchWrap());
+            TextView details = new TextView(context);
+            details.setText(category[2].replace(" · ", "\n• "));
+            details.setTextSize(12);
+            details.setTextColor(NativeUi.INK);
+            details.setPadding(NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 8),
+                    NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 8));
+            details.setVisibility(pdfLayout ? View.VISIBLE : View.GONE);
+            group.addView(details, matchWrap());
+            toggle.setOnClickListener(view -> {
+                if (pdfLayout) return;
+                boolean show = details.getVisibility() != View.VISIBLE;
+                details.setVisibility(show ? View.VISIBLE : View.GONE);
+                toggle.setText(t(category[0], category[1]) + (show ? "  ▲" : "  ▼"));
+            });
+            parent.addView(group, matchWrap());
+        }
     }
 
     // ---------------------------------------------------------------- sections

@@ -169,6 +169,46 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }, worker);
     }
 
+    /** Calculate only the natal chart, advanced evidence and Dasa payload needed for matching. */
+    public CompletableFuture<JSONObject> calculateMatching(JSONObject input) {
+        if (input == null) throw new IllegalArgumentException("Matching input must not be null.");
+        try {
+            JSONObject matchingInput = new JSONObject(input.toString());
+            matchingInput.put("matchingOnly", true);
+            return calculate(matchingInput);
+        } catch (Exception error) {
+            CompletableFuture<JSONObject> failed = new CompletableFuture<>();
+            failed.completeExceptionally(error);
+            return failed;
+        }
+    }
+
+    /** Selected-date transit positions, calculated by the same bundled Swiss Ephemeris engine. */
+    public CompletableFuture<JSONObject> transit(JSONObject input) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException("Transit calculation is available only for the Horoscope engine.");
+        }
+        if (input == null) throw new IllegalArgumentException("Transit input must not be null.");
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "(async()=>JSON.stringify(await globalThis.SMVNativeHoroscope.transit(JSON.parse(" +
+                        JSONObject.quote(input.toString()) + "))))()";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException("Native transit calculation returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV HOROSCOPE transit calculation failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
     /** Resolve the selected birth wall-clock time to its exact IANA UTC offset and UTC instant. */
     public CompletableFuture<JSONObject> resolveBirthTime(JSONObject input) {
         if (engine != Engine.HOROSCOPE) {

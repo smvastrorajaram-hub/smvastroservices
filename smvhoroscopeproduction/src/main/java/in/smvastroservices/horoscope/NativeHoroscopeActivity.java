@@ -101,6 +101,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private String selectedGender = "";
     private JSONObject lastResult, lastGochara, lastInput;
     private static final int REQUEST_CREATE_HOROSCOPE_PDF = 7421;
+    private static final int REQUEST_CREATE_MARRIAGE_PDF = 7422;
     private static final int PDF_PAGE_WIDTH = 595;
     private static final int PDF_PAGE_HEIGHT = 842;
     private static final int PDF_MARGIN = 30;
@@ -120,11 +121,34 @@ public final class NativeHoroscopeActivity extends Activity {
     private int selectedHoroscopeTier;
     private boolean advancedMarriageMode;
     private boolean predictionMarriageMode;
+    private MarriagePersonInput brideMarriageInput;
+    private MarriagePersonInput groomMarriageInput;
+    private Button calculateMarriageButton;
+    private Button downloadMarriagePdfButton;
+    private TextView marriageStatus;
+    private LinearLayout marriageReportHost;
+    private JSONObject lastMarriageBundle;
     private static final int SCREEN_HOME = 0;
     private static final int SCREEN_HOROSCOPE = 1;
     private static final int SCREEN_MARRIAGE_METHODS = 2;
     private static final int SCREEN_MARRIAGE_RASI = 3;
     private static final int SCREEN_MARRIAGE_BIRTH = 4;
+
+    private static final class MarriagePersonInput {
+        final String role;
+        EditText name;
+        EditText date;
+        EditText time;
+        EditText place;
+        TextView placeStatus;
+        ScrollView suggestionsScroll;
+        LinearLayout suggestions;
+        JSONObject selectedLocation;
+        volatile long generation;
+        Future<?> searchTask;
+        boolean suppressWatcher;
+        MarriagePersonInput(String role) { this.role = role; }
+    }
 
     private static final String[] RASI_TA = {
             "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
@@ -589,28 +613,311 @@ public final class NativeHoroscopeActivity extends Activity {
         String marriageEnglishTitle = predictionMarriageMode ? "Marriage Compatibility Predictions"
                 : advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility";
         NativeUi.addCreamTitleBox(body, this, marriageTamilTitle, marriageEnglishTitle);
-        TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
-                + "Enter birth details separately for both people.", 13, false);
+        TextView note = text("பெண் மற்றும் ஆண் இருவரின் பிறப்பு விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
+                + "Enter each person's birth details and select their birthplace from the location results.", 13, false);
         NativeUi.styleStatus(note);
         body.addView(note, params());
-        addMarriageBirthPerson(body, "பெண் விவரங்கள் / Bride Details");
-        addMarriageBirthPerson(body, "ஆண் விவரங்கள் / Groom Details");
+        brideMarriageInput = addMarriageBirthPerson(body, "பெண் விவரங்கள் / Bride Details");
+        groomMarriageInput = addMarriageBirthPerson(body, "ஆண் விவரங்கள் / Groom Details");
+
+        calculateMarriageButton = new Button(this);
+        calculateMarriageButton.setText("திருமணப் பொருத்தம் கணக்கிடு\nCalculate Compatibility");
+        NativeUi.styleButton(calculateMarriageButton);
+        body.addView(calculateMarriageButton, params());
+
+        marriageStatus = text("இருவரின் பிறப்பு இடங்களையும் தேர்ந்தெடுத்த பிறகு கணக்கிடலாம்.\n"
+                + "Select both birthplaces before calculating.", 13, false);
+        NativeUi.styleStatus(marriageStatus);
+        body.addView(marriageStatus, params());
+
+        marriageReportHost = new LinearLayout(this);
+        marriageReportHost.setOrientation(LinearLayout.VERTICAL);
+        body.addView(marriageReportHost, params());
+
+        downloadMarriagePdfButton = new Button(this);
+        downloadMarriagePdfButton.setText("PDF பதிவிறக்கு\nDownload Marriage Report PDF");
+        NativeUi.styleButton(downloadMarriagePdfButton);
+        downloadMarriagePdfButton.setEnabled(false);
+        body.addView(downloadMarriagePdfButton, params());
+
+        calculateMarriageButton.setOnClickListener(view -> calculateMarriageCompatibility());
+        downloadMarriagePdfButton.setOnClickListener(view -> requestMarriagePdfDownload());
         return scroll;
     }
 
-    private void addMarriageBirthPerson(LinearLayout parent, String title) {
+    private MarriagePersonInput addMarriageBirthPerson(LinearLayout parent, String title) {
+        MarriagePersonInput person = new MarriagePersonInput(title);
         TextView heading = text(title, 16, true);
         NativeUi.styleLabel(heading);
         parent.addView(heading);
-        EditText personName = fieldFor(parent, "ஜாதகப் பெயர் / Native Name", "");
-        EditText birthDate = fieldFor(parent, "பிறந்த தேதி / Birth Date (DD/MM/YYYY)", "");
-        birthDate.setHint("DD/MM/YYYY or DD/MM/YYY");
-        NativeInputParser.attachDateMask(birthDate);
-        EditText birthTime = fieldFor(parent, "பிறந்த நேரம் / Birth Time", "");
-        birthTime.setHint("HH:MM:SS");
-        NativeInputParser.attachTimeMask(birthTime);
-        fieldFor(parent, "பிறந்த இடம் / Birth Place", "").setHint("City, Town or Village");
-        NativeUi.addGap(parent, this, 10);
+
+        person.name = fieldFor(parent, "ஜாதகப் பெயர் / Native Name", "");
+        person.date = fieldFor(parent, "பிறந்த தேதி / Birth Date (DD/MM/YYYY)", "");
+        person.date.setHint("DD/MM/YYYY or DD/MM/YYY");
+        NativeInputParser.attachDateMask(person.date);
+        person.time = fieldFor(parent, "பிறந்த நேரம் / Birth Time", "");
+        person.time.setHint("HH:MM:SS");
+        NativeInputParser.attachTimeMask(person.time);
+
+        person.place = fieldFor(parent, "பிறந்த இடம் / Birth Place", "");
+        person.place.setHint("Type city, town or village");
+        person.placeStatus = text("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும். / Enter at least two letters.", 12, false);
+        NativeUi.styleStatus(person.placeStatus);
+        parent.addView(person.placeStatus, params());
+
+        person.suggestionsScroll = new ScrollView(this);
+        person.suggestionsScroll.setFillViewport(false);
+        person.suggestionsScroll.setVerticalScrollBarEnabled(true);
+        person.suggestions = new LinearLayout(this);
+        person.suggestions.setOrientation(LinearLayout.VERTICAL);
+        person.suggestionsScroll.addView(person.suggestions);
+        person.suggestionsScroll.setVisibility(View.GONE);
+        parent.addView(person.suggestionsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(170)));
+        attachMarriageLocationAutocomplete(person);
+        NativeUi.addGap(parent, this, 12);
+        return person;
+    }
+
+    private void attachMarriageLocationAutocomplete(MarriagePersonInput person) {
+        person.place.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) {
+                if (person.suppressWatcher) return;
+                person.generation++;
+                long generation = person.generation;
+                if (person.searchTask != null) {
+                    person.searchTask.cancel(false);
+                    person.searchTask = null;
+                }
+                person.selectedLocation = null;
+                person.suggestions.removeAllViews();
+                person.suggestionsScroll.setVisibility(View.GONE);
+                String query = value == null ? "" : value.toString().trim();
+                if (query.length() < 2) {
+                    person.placeStatus.setText("குறைந்தது இரண்டு எழுத்துகள் உள்ளிடவும். / Enter at least two letters.");
+                    return;
+                }
+                person.placeStatus.setText("Offline உலக இடங்களில் தேடுகிறது… / Searching offline worldwide places…");
+                person.searchTask = locationWorker.submit(() -> {
+                    List<JSONObject> rows;
+                    String failure = null;
+                    try {
+                        rows = NativeOfflinePlaceSearch.search(getApplicationContext(), query, 40);
+                    } catch (Exception error) {
+                        rows = new ArrayList<>();
+                        failure = error.getMessage() == null ? "Offline location search failed." : error.getMessage();
+                    }
+                    List<JSONObject> result = rows;
+                    String errorText = failure;
+                    runOnUiThread(() -> renderMarriageLocationSuggestions(person, query, generation, result, errorText));
+                });
+            }
+        });
+    }
+
+    private void renderMarriageLocationSuggestions(MarriagePersonInput person, String query,
+                                                    long generation, List<JSONObject> rows, String error) {
+        if (generation != person.generation || !person.place.getText().toString().trim().equals(query)) return;
+        person.suggestions.removeAllViews();
+        int count = 0;
+        for (JSONObject location : rows) {
+            if (count++ >= 15) break;
+            TextView item = text(location.optString("place", query) + "\n"
+                    + location.optString("timezone", "Timezone unavailable"), 13, false);
+            NativeUi.styleStatus(item);
+            item.setOnClickListener(view -> selectMarriageBirthLocation(person, location));
+            person.suggestions.addView(item, params());
+        }
+        if (person.suggestions.getChildCount() > 0) {
+            person.suggestionsScroll.setVisibility(View.VISIBLE);
+            person.placeStatus.setText(titleForLocation("இடத்தைத் தேர்ந்தெடுக்கவும்.", "Select the correct birthplace."));
+        } else {
+            person.suggestionsScroll.setVisibility(View.GONE);
+            person.placeStatus.setText(error == null
+                    ? "இடம் கிடைக்கவில்லை. பெயரைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்."
+                    : "Offline search error: " + error);
+        }
+    }
+
+    private void selectMarriageBirthLocation(MarriagePersonInput person, JSONObject location) {
+        person.generation++;
+        if (person.searchTask != null) person.searchTask.cancel(false);
+        person.selectedLocation = location;
+        person.suppressWatcher = true;
+        person.place.setText(location.optString("place", ""));
+        person.suppressWatcher = false;
+        person.suggestions.removeAllViews();
+        person.suggestionsScroll.setVisibility(View.GONE);
+        person.placeStatus.setText("தேர்ந்தெடுக்கப்பட்டது / Selected: "
+                + location.optString("latitude") + ", " + location.optString("longitude")
+                + " · " + location.optString("timezone"));
+    }
+
+    private String titleForLocation(String tamil, String english) {
+        return englishResult ? english : tamil;
+    }
+
+    private void calculateMarriageCompatibility() {
+        if (runtime == null) {
+            marriageStatus.setText("கணக்கீட்டு இயந்திரம் இன்னும் தயாராகவில்லை. / Calculation engine is not ready.");
+            return;
+        }
+        try {
+            JSONObject brideInput = createMarriagePersonInput(brideMarriageInput, "F");
+            JSONObject groomInput = createMarriagePersonInput(groomMarriageInput, "M");
+            Date comparisonMoment = new Date();
+            JSONObject brideTransitInput = createCurrentTransitInput(brideMarriageInput, comparisonMoment);
+            JSONObject groomTransitInput = createCurrentTransitInput(groomMarriageInput, comparisonMoment);
+            marriageStatus.setText("பெண் மற்றும் ஆண் ஜாதகங்கள் கணக்கிடப்படுகின்றன…\n"
+                    + "Calculating both natal charts and their matching evidence…");
+            calculateMarriageButton.setEnabled(false);
+            downloadMarriagePdfButton.setEnabled(false);
+            marriageReportHost.removeAllViews();
+            lastMarriageBundle = null;
+
+            java.util.concurrent.CompletableFuture<JSONObject> brideCalc = runtime.calculateMatching(brideInput);
+            java.util.concurrent.CompletableFuture<JSONObject> groomCalc = runtime.calculateMatching(groomInput);
+            java.util.concurrent.CompletableFuture<JSONObject> brideTransit = runtime.transit(brideTransitInput);
+            java.util.concurrent.CompletableFuture<JSONObject> groomTransit = runtime.transit(groomTransitInput);
+            java.util.concurrent.CompletableFuture<JSONObject> brideGochara =
+                    calculateGocharaAsync(brideTransitInput, brideCalc);
+            java.util.concurrent.CompletableFuture<JSONObject> groomGochara =
+                    calculateGocharaAsync(groomTransitInput, groomCalc);
+
+            java.util.concurrent.CompletableFuture.allOf(brideCalc, groomCalc, brideTransit,
+                    groomTransit, brideGochara, groomGochara).whenComplete((ignored, error) -> runOnUiThread(() -> {
+                calculateMarriageButton.setEnabled(true);
+                if (error != null) {
+                    marriageStatus.setText("கணக்கீடு தோல்வியடைந்தது / Compatibility calculation failed: "
+                            + rootMessage(error));
+                    return;
+                }
+                try {
+                    JSONObject bundle = new JSONObject();
+                    bundle.put("bride", brideCalc.join());
+                    bundle.put("groom", groomCalc.join());
+                    bundle.put("brideInput", brideInput);
+                    bundle.put("groomInput", groomInput);
+                    bundle.put("brideTransit", brideTransit.join());
+                    bundle.put("groomTransit", groomTransit.join());
+                    bundle.put("brideGochara", brideGochara.join());
+                    bundle.put("groomGochara", groomGochara.join());
+                    bundle.put("advanced", advancedMarriageMode || predictionMarriageMode);
+                    bundle.put("prediction", predictionMarriageMode);
+                    lastMarriageBundle = bundle;
+                    new MarriageCompatibilityReport(this, marriageReportHost).render(
+                            bundle, englishResult, predictionMarriageMode,
+                            chartStyle, false);
+                    downloadMarriagePdfButton.setEnabled(true);
+                    marriageStatus.setText("இருவரின் கணக்கீடும் முடிந்தது. / Both natal and transit calculations completed.");
+                } catch (Exception renderError) {
+                    marriageStatus.setText("அறிக்கை உருவாக்க முடியவில்லை / Report rendering failed: "
+                            + rootMessage(renderError));
+                }
+            }));
+        } catch (Exception error) {
+            calculateMarriageButton.setEnabled(true);
+            marriageStatus.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும் / Check birth details: "
+                    + rootMessage(error));
+        }
+    }
+
+    private JSONObject createMarriagePersonInput(MarriagePersonInput person, String gender) throws Exception {
+        if (person.selectedLocation == null) {
+            person.place.setError("பிறந்த இடத்தைத் தேர்ந்தெடுக்கவும் / Select a birthplace");
+            person.place.requestFocus();
+            throw new IllegalArgumentException("Select the " + person.role + " birthplace from the suggestions.");
+        }
+        JSONObject location = person.selectedLocation;
+        JSONObject input = NativeInputParser.createInput(
+                person.date.getText().toString(), person.time.getText().toString(),
+                location.optString("latitude"), location.optString("longitude"),
+                location.optString("timezone"), calculationDataLanguage(),
+                person.name.getText().toString());
+        input.put("gender", gender);
+        input.put("birthPlace", location.optString("place", person.place.getText().toString()));
+        return input;
+    }
+
+    private JSONObject createCurrentTransitInput(MarriagePersonInput person, Date comparisonMoment) throws Exception {
+        JSONObject location = person.selectedLocation;
+        if (location == null) throw new IllegalArgumentException("Select both birthplaces before transit calculation.");
+        java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", Locale.US);
+        java.text.SimpleDateFormat timeFormat = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US);
+        java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+        dateFormat.setTimeZone(utc);
+        timeFormat.setTimeZone(utc);
+        JSONObject input = NativeInputParser.createInput(dateFormat.format(comparisonMoment), timeFormat.format(comparisonMoment),
+                location.optString("latitude"), location.optString("longitude"),
+                "UTC", calculationDataLanguage(), person.name.getText().toString());
+        input.put("birthPlace", location.optString("place", ""));
+        return input;
+    }
+
+    private java.util.concurrent.CompletableFuture<JSONObject> calculateGocharaAsync(
+            JSONObject transitInput, java.util.concurrent.CompletableFuture<JSONObject> natalFuture) {
+        java.util.concurrent.CompletableFuture<JSONObject> result = new java.util.concurrent.CompletableFuture<>();
+        natalFuture.whenComplete((natal, natalError) -> {
+            if (natalError != null) {
+                try { result.complete(new JSONObject().put("available", false).put("error", rootMessage(natalError))); }
+                catch (Exception ignored) { result.complete(new JSONObject()); }
+                return;
+            }
+            try {
+                JSONObject input = createGocharaInput(transitInput, natal);
+                runtime.gochara(input).whenComplete((value, error) -> {
+                    if (error == null && value != null) result.complete(value);
+                    else {
+                        try { result.complete(new JSONObject().put("available", false).put("error", rootMessage(error))); }
+                        catch (Exception ignored) { result.complete(new JSONObject()); }
+                    }
+                });
+            } catch (Exception error) {
+                try { result.complete(new JSONObject().put("available", false).put("error", rootMessage(error))); }
+                catch (Exception ignored) { result.complete(new JSONObject()); }
+            }
+        });
+        return result;
+    }
+
+    private JSONObject createGocharaInput(JSONObject transitInput, JSONObject natalResult) throws Exception {
+        JSONObject chart = natalResult == null ? null : natalResult.optJSONObject("chart");
+        int moonRasi = chart == null ? -1 : HoroscopeText.rasiIndex(chart.optString("moonRasi"));
+        if (moonRasi < 0) throw new IllegalArgumentException("Natal Moon Rasi is unavailable for Gochara comparison.");
+        return new JSONObject()
+                .put("date", transitInput.optString("date"))
+                .put("time", transitInput.optString("time"))
+                .put("timezone", "UTC")
+                .put("janmaRasiIndex", moonRasi)
+                .put("nowTimestamp", System.currentTimeMillis());
+    }
+
+    private String marriagePdfFilename() {
+        String bride = brideMarriageInput == null ? "" : brideMarriageInput.name.getText().toString().trim();
+        String groom = groomMarriageInput == null ? "" : groomMarriageInput.name.getText().toString().trim();
+        String value = (bride.isEmpty() ? "Bride" : bride) + "-and-" + (groom.isEmpty() ? "Groom" : groom);
+        value = value.replaceAll("[^\\p{L}\\p{N}._-]+", "_").replaceAll("^_+|_+$", "");
+        return (value.isEmpty() ? "SMV-Marriage" : value) + "-Compatibility.pdf";
+    }
+
+    private void requestMarriagePdfDownload() {
+        if (lastMarriageBundle == null || marriageReportHost == null || marriageReportHost.getChildCount() == 0) {
+            Toast.makeText(this, "முதலில் திருமணப் பொருத்த அறிக்கையை உருவாக்கவும் / Calculate the report first.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent createPdf = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        createPdf.addCategory(Intent.CATEGORY_OPENABLE);
+        createPdf.setType("application/pdf");
+        createPdf.putExtra(Intent.EXTRA_TITLE, marriagePdfFilename());
+        try {
+            startActivityForResult(createPdf, REQUEST_CREATE_MARRIAGE_PDF);
+        } catch (Exception error) {
+            Toast.makeText(this, "PDF சேமிப்பு இடத்தைத் திறக்க முடியவில்லை: " + rootMessage(error),
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private EditText fieldFor(LinearLayout parent, String label, String initial) {
@@ -1068,19 +1375,49 @@ public final class NativeHoroscopeActivity extends Activity {
         return slices;
     }
 
-    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
+    private LinearLayout createCompletePdfMarriageView(int sourceWidth) throws IOException {
+        LinearLayout exportHost = new LinearLayout(this);
+        exportHost.setOrientation(LinearLayout.VERTICAL);
+        exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
+        MarriageCompatibilityReport exportReport = new MarriageCompatibilityReport(this, exportHost);
+        exportReport.render(lastMarriageBundle, englishResult, predictionMarriageMode, chartStyle, true);
+        exportHost.measure(
+                View.MeasureSpec.makeMeasureSpec(sourceWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int measuredHeight = exportHost.getMeasuredHeight();
+        if (measuredHeight <= 0) throw new IOException("Marriage report content could not be measured.");
+        exportHost.layout(0, 0, sourceWidth, measuredHeight);
+        return exportHost;
+    }
+
+    private int nativePdfSourceWidth() throws IOException {
         int sourceWidth = page == null ? 0
                 : page.getWidth() - page.getPaddingLeft() - page.getPaddingRight();
         if (sourceWidth <= 0 && rootScroll != null) {
             sourceWidth = rootScroll.getWidth() - rootScroll.getPaddingLeft() - rootScroll.getPaddingRight();
         }
         if (sourceWidth <= 0) sourceWidth = getResources().getDisplayMetrics().widthPixels - dp(36);
-        if (sourceWidth <= 0) throw new IOException("Horoscope report width is unavailable.");
+        if (sourceWidth <= 0) throw new IOException("Report width is unavailable.");
+        return sourceWidth;
+    }
 
-        // Use a dedicated off-screen report so PDF layout never re-measures the visible screen.
+    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
+        int sourceWidth = nativePdfSourceWidth();
         LinearLayout exportHost = createCompletePdfReportView(sourceWidth);
-        int sourceHeight = exportHost.getMeasuredHeight();
+        writeNativeReportPdf(exportHost, sourceWidth, outputFile, "SMV HOROSCOPE");
+    }
 
+    private void writeNativeMarriagePdf(File outputFile) throws IOException {
+        if (lastMarriageBundle == null) throw new IOException("Marriage calculation result is unavailable.");
+        int sourceWidth = getResources().getDisplayMetrics().widthPixels - dp(36);
+        if (sourceWidth <= 0) throw new IOException("Marriage report width is unavailable.");
+        LinearLayout exportHost = createCompletePdfMarriageView(sourceWidth);
+        writeNativeReportPdf(exportHost, sourceWidth, outputFile, "SMV MARRIAGE COMPATIBILITY");
+    }
+
+    private void writeNativeReportPdf(LinearLayout exportHost, int sourceWidth,
+                                      File outputFile, String footerTitle) throws IOException {
+        int sourceHeight = exportHost.getMeasuredHeight();
         float contentWidth = PDF_PAGE_WIDTH - (PDF_MARGIN * 2f);
         float contentHeight = PDF_PAGE_HEIGHT - (PDF_MARGIN * 2f);
         float scale = contentWidth / sourceWidth;
@@ -1088,7 +1425,7 @@ public final class NativeHoroscopeActivity extends Activity {
         List<int[]> pageSlices = buildPdfPageSlices(exportHost, sourceHeight, sourcePageHeight);
         int pageCount = pageSlices.size();
         if (pageCount < 1 || pageCount > MAX_NATIVE_PDF_PAGES) {
-            throw new IOException("Horoscope PDF contains " + pageCount
+            throw new IOException("PDF contains " + pageCount
                     + " pages. The safety limit is " + MAX_NATIVE_PDF_PAGES + " pages.");
         }
 
@@ -1102,9 +1439,6 @@ public final class NativeHoroscopeActivity extends Activity {
                         PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
                 PdfDocument.Page pdfPage = document.startPage(info);
                 try {
-                    // Draw the native View tree directly onto Android's PDF canvas.
-                    // Text, table borders, horoscope-chart lines and labels stay vector-based
-                    // and remain sharp when zoomed; no page-sized bitmap is embedded.
                     Canvas pdfCanvas = pdfPage.getCanvas();
                     pdfCanvas.drawColor(Color.WHITE);
                     int sourceTop = pageSlices.get(index)[0];
@@ -1113,13 +1447,11 @@ public final class NativeHoroscopeActivity extends Activity {
                     int canvasSave = pdfCanvas.save();
                     pdfCanvas.translate(PDF_MARGIN, PDF_MARGIN);
                     pdfCanvas.scale(scale, scale);
-                    // Keep the page window fixed, then translate the selected report slice into it.
                     pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight);
                     pdfCanvas.translate(0f, -sourceTop);
                     exportHost.draw(pdfCanvas);
                     pdfCanvas.restoreToCount(canvasSave);
-
-                    pdfCanvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
+                    pdfCanvas.drawText(footerTitle + "  •  " + (index + 1) + " / " + pageCount,
                             PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
                 } finally {
                     document.finishPage(pdfPage);
@@ -1130,7 +1462,7 @@ public final class NativeHoroscopeActivity extends Activity {
                 outputStream.getFD().sync();
             }
             if (!outputFile.isFile() || outputFile.length() < 1024) {
-                throw new IOException("The generated Horoscope PDF is unexpectedly small.");
+                throw new IOException("The generated PDF is unexpectedly small.");
             }
             byte[] pdfSignature = new byte[5];
             try (InputStream verificationStream = new FileInputStream(outputFile)) {
@@ -1146,13 +1478,15 @@ public final class NativeHoroscopeActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_CREATE_HOROSCOPE_PDF || resultCode != RESULT_OK
-                || data == null || data.getData() == null) return;
+        if ((requestCode != REQUEST_CREATE_HOROSCOPE_PDF && requestCode != REQUEST_CREATE_MARRIAGE_PDF)
+                || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        boolean marriagePdf = requestCode == REQUEST_CREATE_MARRIAGE_PDF;
         Uri destination = data.getData();
         File temporaryPdf = new File(getCacheDir(),
-                "smv-horoscope-" + UUID.randomUUID() + ".pdf");
+                (marriagePdf ? "smv-marriage-" : "smv-horoscope-") + UUID.randomUUID() + ".pdf");
         try {
-            writeNativeHoroscopePdf(temporaryPdf);
+            if (marriagePdf) writeNativeMarriagePdf(temporaryPdf);
+            else writeNativeHoroscopePdf(temporaryPdf);
             OutputStream destinationStream = getContentResolver().openOutputStream(destination, "w");
             if (destinationStream == null) throw new IOException("PDF destination is not writable.");
             try (InputStream source = new FileInputStream(temporaryPdf);
@@ -1163,7 +1497,9 @@ public final class NativeHoroscopeActivity extends Activity {
                 outputStream.flush();
             }
             temporaryPdf.delete();
-            Toast.makeText(this, "PDF சேமிக்கப்பட்டது / PDF downloaded successfully.",
+            Toast.makeText(this, marriagePdf
+                    ? "திருமண அறிக்கை PDF சேமிக்கப்பட்டது / Marriage PDF saved."
+                    : "PDF சேமிக்கப்பட்டது / PDF downloaded successfully.",
                     Toast.LENGTH_LONG).show();
         } catch (Exception error) {
             temporaryPdf.delete();
@@ -1172,10 +1508,6 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    /**
-     * Store calculation output in one canonical language. HoroscopeReport
-     * translates the stored result on every render without recalculation.
-     */
     private String calculationDataLanguage() { return "ta"; }
 
     private void setResultLanguage(boolean english) {
