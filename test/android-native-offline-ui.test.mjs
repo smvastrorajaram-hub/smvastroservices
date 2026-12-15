@@ -391,6 +391,7 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
 test('SMV HOROSCOPE selects Basic, Advanced and Prediction report tiers independently', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const predictionReport = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java');
   const home = activity.slice(activity.indexOf('private ScrollView buildHomeScreen()'),
     activity.indexOf('private void addHomeAction'));
   assert.match(home, /openHoroscopeTier\(0\)/);
