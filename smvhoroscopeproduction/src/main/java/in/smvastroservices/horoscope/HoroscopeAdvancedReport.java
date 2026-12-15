@@ -1586,7 +1586,10 @@ final class HoroscopeAdvancedReport {
     // ---------------------------------------------------------------------
 
     private LinearLayout section(String name) {
-        String displayName = name == null ? "" : name.replaceFirst("^\\s*\\d{1,2}\\.\\s*", "");
+        String displayName = name == null ? "" : name;
+        if (!pdfLayout && ("chart".equals(activeCategoryKey) || "additional".equals(activeCategoryKey))) {
+            displayName = displayName.replaceFirst("^\\s*\\d{1,2}\\.\\s*", "");
+        }
         LinearLayout card = NativeUi.addSectionCard(renderTarget, context, displayName);
         card.setBackground(boxBackground(0xFFFFFCF5, 0xFFD5BC93, 12));
         card.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
