@@ -6,6 +6,7 @@ import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from '.
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
 import {cgRajanCompareGrahas, cgRajanSelectAyurdayaMethod} from './offline/cg-rajan-ayurdaya-pinda.browser.mjs';
+import {bvRamanAyurdayaResearchResult} from './offline/bv-raman-ayurdaya-report.browser.mjs';
 import {matchMarriage, marriageLifeResults} from './native-marriage-engine.mjs';
 import './smv-deep-core.js';
 import './smv-deep-common.js';
@@ -129,6 +130,18 @@ export async function calculate(input) {
       };
     } catch (error) {
       ayurdayaResearch.cgRajan = {available:false, error:String(error?.message || error)};
+    }
+    try {
+      // The Native UI mirrors only the Website's curated wrapper fields:
+      // seven graha Pinda rows, two totals and MATCHED source rules.
+      // It does not expose customerDisplayAllowed/raw audit fields.
+      ayurdayaResearch.bvRaman = bvRamanAyurdayaResearchResult({
+        chart: result.chart,
+        bavRows: result.advanced.ashtakavarga?.bhinna,
+        language: String(normalized.language || normalized.lang || 'ta').toLowerCase() === 'en' ? 'en' : 'ta'
+      });
+    } catch (error) {
+      ayurdayaResearch.bvRaman = {available:false, error:String(error?.message || error)};
     }
     result.advanced.ayurdayaResearch = ayurdayaResearch;
   }
