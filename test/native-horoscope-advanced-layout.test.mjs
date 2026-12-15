@@ -31,7 +31,9 @@ test('Ayurdaya section renders calculated pair, Rudra, Trishoola and Maheshwara 
   assert.ok(source.includes('longevity.optJSONArray("pairs")'));
   assert.ok(source.includes('special.optJSONArray("trishoola")'));
   assert.ok(source.includes('special.optJSONObject("maheswara")'));
-  assert.ok(!source.includes('combinedCategory'));
+  assert.ok(source.includes('longevity.optString("combinedCategory", "")'));
+  assert.ok(source.includes('ayurdayaCategoryLabel(selectedCategory)'),
+    'The selected category must be shown as a customer-facing label, not as a raw JSON field.');
 });
 
 test('the full Niryaana Shoola schedule is not repeated in Chart Analysis', () => {
@@ -586,6 +588,50 @@ test('Website curated C.G. Rajan, B.V. Raman and PVR Ayurdaya results are repres
   assert.ok(!source.includes('crossCheckStatus'));
   assert.ok(!source.includes('customerDisplayAllowed'));
   assert.ok(source.includes('does not establish actual lifespan or predict the time of death'));
+});
+
+test('Native Ayurdaya includes the full Website Chart-based Longevity panel and real Saturn/Jupiter Sodhya transit windows', () => {
+  const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
+  const pvr = readFileSync(new URL('../public/horoscope/offline/pvr-longevity-sodhya-timing.browser.mjs', import.meta.url), 'utf8');
+  const dasa = readFileSync(new URL('../public/horoscope/offline/dasa_engine.browser.mjs', import.meta.url), 'utf8');
+  const website = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+
+  for (const label of [
+    'Chart-based Longevity Calculation',
+    'Method of Three Pairs — Longevity Category',
+    'Selected longevity category',
+    'Paramaayush table value',
+    'Eighth Lord Method — Cross-check',
+    'Dasa Timing Windows by Longevity Category',
+    'Niryaana Shoola Periods Matching Trishoola Signs',
+    'Ashtakavarga Ayurdaya — Sodhya Pinda Event-Timing References',
+    'Saturn transit windows (IST)',
+    'Jupiter transit windows (IST)'
+  ]) {
+    assert.ok(source.includes(label), 'Missing Native Chart-based Longevity section: ' + label);
+  }
+
+  assert.ok(engine.includes("import {calculateSodhyaPindaTransitWindows} from './offline/pvr-longevity-sodhya-timing.browser.mjs'"));
+  assert.ok(engine.includes('result.phase4?.pvrResearch?.sodhyaPindaEventTiming'));
+  assert.ok(engine.includes('await calculateSodhyaPindaTransitWindows('));
+  assert.ok(engine.includes('{utcOffsetMinutes: 330}'));
+  assert.ok(engine.includes("pvrEventTiming.transitCalendarStatus = 'complete'"));
+  assert.ok(engine.includes("pvrEventTiming.transitCalendarStatus = 'failed'"));
+
+  assert.ok(pvr.includes('export async function calculateSodhyaPindaTransitWindows(rows,options={})'));
+  assert.ok(pvr.includes("{name:'Saturn',id:SWISS.SATURN}"));
+  assert.ok(pvr.includes("{name:'Jupiter',id:SWISS.JUPITER}"));
+  assert.ok(pvr.includes("startLocal:isoAtOffset(w.startMs,offsetMinutes)"));
+  assert.ok(pvr.includes("endLocal:isoAtOffset(w.endMs,offsetMinutes)"));
+  assert.ok(pvr.includes('Bundled local Swiss Ephemeris WASM, Lahiri sidereal longitude'));
+
+  assert.ok(dasa.includes('pvrResearch.longevity.dasaTiming={'));
+  assert.ok(dasa.includes('ageBandYears:{start:bandStart,end:bandEnd}'));
+
+  assert.ok(website.includes('completePvrTransitCalendar(data,lang,slot)'));
+  assert.ok(website.includes("timing.transitCalendar=await mod.calculateSodhyaPindaTransitWindows"));
+  assert.ok(website.includes('transitCell(trow,\\'Saturn\\')'));
+  assert.ok(website.includes('transitCell(trow,\\'Jupiter\\')'));
 });
 
 test('The two report main headings restore the cream background and system Back exits to Horoscope Results', () => {
