@@ -76,12 +76,13 @@ final class MarriageReport {
         JSONObject porutham = result.optJSONObject("porutham");
         if ("star".equals(result.optString("mode"))) {
             basicSummaryUnavailableForStarOnly();
+            if (porutham != null) basicStarPoruthamAnalysisBlock(porutham);
             LinearLayout card = NativeUi.addSectionCard(host, context,
                     t("நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்",
                             "Nakshatra Compatibility — 11 Factors"));
             note(card, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
                     "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
-            if (porutham != null) poruthamBlock(card, porutham, null, null, true);
+            if (porutham != null) poruthamBlock(card, porutham, null, null);
             return;
         }
         if ("basicBirth".equals(result.optString("mode"))) {
@@ -96,7 +97,7 @@ final class MarriageReport {
                             "Nakshatra Compatibility — 11 Factors"));
             note(basic, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
                     "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
-            if (porutham != null) poruthamBlock(basic, porutham, bride, groom, true);
+            if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
             return;
         }
         JSONObject bride = result.optJSONObject("bride");
@@ -106,7 +107,7 @@ final class MarriageReport {
         couple(bride, groom);
         LinearLayout basic = NativeUi.addSectionCard(host, context,
                 t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
-        if (porutham != null) poruthamBlock(basic, porutham, bride, groom, true);
+        if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
         JSONObject deep = result.optJSONObject("deep");
         if (deep != null) deepBlock(deep);
         if (includeLifeResults) lifeContainers(bride, groom);
@@ -138,8 +139,7 @@ final class MarriageReport {
 
     // ---------------------------------------------------------------- basic porutham
 
-    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom,
-                               boolean showFactorExplanations) {
+    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom) {
         int total = p.optInt("total", 10);
         int score = p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
@@ -167,27 +167,66 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
-        if (showFactorExplanations) poruthamFactorNotes(card, p);
     }
 
     /**
-     * Renders the same ten result-dependent individual explanations as the Website's
-     * MMV253_PUBLIC section. The separate Nadi result remains in the table above and is
-     * intentionally not duplicated as an eleventh note.
+     * Rasi + Nakshatra mode has no full birth charts. Show one combined star-level
+     * Porutham assessment from the calculated results, without inventing chart-based detail.
      */
-    private void poruthamFactorNotes(LinearLayout card, JSONObject p) {
-        JSONArray notes = p.optJSONArray("notes");
-        if (notes == null || notes.length() == 0) return;
+    private void basicStarPoruthamAnalysisBlock(JSONObject p) {
+        LinearLayout card = NativeUi.addSectionCard(host, context,
+                t("திருமணப் பொருத்த ஆய்வு", "Porutham Analysis"));
+        int score = p.optInt("score", 0);
+        int total = p.optInt("total", 10);
+        paragraph(card, t("10 மதிப்பெண் பொருத்தங்களில் " + score + " / " + total
+                        + " அம்சங்கள் பொருந்துகின்றன.",
+                score + " of " + total + " scored Nakshatra Porutham factors are favourable."));
 
-        subTitle(card, t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Individual Porutham Explanations"));
-        for (int i = 0; i < notes.length(); i++) {
-            JSONObject item = notes.optJSONObject(i);
-            if (item == null) continue;
-            String name = item.optString("name", "");
-            String explanation = item.optString("text", "");
-            if (name.trim().isEmpty() || explanation.trim().isEmpty()) continue;
-            paragraphBold(card, name);
-            paragraph(card, explanation);
+        JSONObject nadi = p.optJSONObject("nadi");
+        if (nadi != null) {
+            String status = nadi.optBoolean("ok")
+                    ? t("வேறு நாடி", "Different Nadi")
+                    : t("ஒரே நாடி — தோஷ விலக்கு ஆய்வு தேவை", "Same Nadi — review cancellation");
+            String detail = nadi.optString("detail", "");
+            paragraph(card, t("கூடுதல் நாடி ஆய்வு: ", "Additional Nadi review: ")
+                    + status + (detail.isEmpty() ? "" : " (" + detail + ")"));
+        }
+
+        JSONArray critical = p.optJSONArray("critical");
+        if (critical != null && critical.length() > 0) {
+            StringBuilder review = new StringBuilder(t("மேலும் ஆய்வு தேவை: ", "Further review: "));
+            for (int i = 0; i < critical.length(); i++) {
+                if (i > 0) review.append("; ");
+                review.append(critical.optString(i));
+            }
+            paragraph(card, review.toString());
+        } else {
+            paragraph(card, t("நட்சத்திர அடிப்படையில் உடனடி முக்கியத் தடைக் குறியீடு பதிவாகவில்லை. முழு ஜாதக ஆய்வு தனியாகவே செய்யப்பட வேண்டும்.",
+                    "No immediate major star-level caution was recorded. Full-chart assessment remains a separate step."));
+        }
+    }
+
+    /**
+     * Birth-input mode has both complete charts, so reuse the exact second section
+     * returned by the Deep Marriage Matching engine.
+     */
+    private void basicDeepPoruthamBlock(JSONObject summary) {
+        JSONArray sections = summary == null ? null : summary.optJSONArray("sections");
+        for (int i = 0; sections != null && i < sections.length(); i++) {
+            JSONObject section = sections.optJSONObject(i);
+            if (section == null || !"porutham".equals(section.optString("id"))) continue;
+            String title = section.optString("title", "");
+            LinearLayout card = NativeUi.addSectionCard(host, context,
+                    title.trim().isEmpty() ? t("திருமணப் பொருத்த ஆய்வு", "Porutham Analysis") : title);
+            JSONArray paragraphs = section.optJSONArray("paragraphs");
+            for (int k = 0; paragraphs != null && k < paragraphs.length(); k++) {
+                paragraph(card, paragraphs.optString(k));
+            }
+            if (paragraphs == null || paragraphs.length() == 0) {
+                note(card, t("திருமணப் பொருத்த ஆய்வு விவரம் கிடைக்கவில்லை.",
+                        "The Porutham analysis text is unavailable."));
+            }
+            return;
         }
     }
 
@@ -200,6 +239,7 @@ final class MarriageReport {
     private void basicSummaryBlock(JSONObject summary) {
         basicSevenAspectBlock(summary);
         basicOverallSummaryBlock(summary);
+        basicDeepPoruthamBlock(summary);
     }
 
     private void basicSevenAspectBlock(JSONObject summary) {
