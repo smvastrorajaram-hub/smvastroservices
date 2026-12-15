@@ -8,8 +8,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TableLayout;
-import android.widget.TableRow;
 import android.widget.TextView;
 
 import org.json.JSONArray;
@@ -420,10 +418,6 @@ final class MarriageReport {
         card.addView(view, lp);
     }
 
-    /**
-     * Table that wraps inside the screen width (no sideways scrolling), used on screen and in the PDF.
-     * {@code resultFlags} (optional) colours the cells of column {@code flagColumn}: true = green, false = red.
-     */
     /**
      * Responsive phone-width table. Each row is a weighted horizontal layout,
      * so every row uses the same column widths even when Tamil text wraps.
