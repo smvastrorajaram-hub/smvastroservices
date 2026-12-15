@@ -43,6 +43,38 @@ test('native Porutham gives the website result for the Ashlesha/Cancer bride and
   assert.match(english.rows[3].detail, /23/);
 });
 
+test('Rajju Aroha/Avaroha cancellation applies only to opposite-direction stars in the same non-Shiro Rajju', () => {
+  // Bharani (Aroha Ooru) + Pushya (Avaroha Ooru): cited example in Horoscope Matching, pp. 98–99.
+  const bharaniPushya = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(0, 1),
+    groomMoonLongitude: manualMoonLongitude(3, 7),
+    language: 'ta'
+  });
+  assert.equal(bharaniPushya.total, 10);
+  assert.equal(bharaniPushya.rows[8].ok, true);
+  assert.match(bharaniPushya.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
+
+  // Krittika pada 2 in Taurus + Vishakha pada 1 in Libra: Aroha/Avaroha Nabhi example.
+  const kritVishakha = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(1, 2),
+    groomMoonLongitude: manualMoonLongitude(6, 15),
+    language: 'ta'
+  });
+  assert.equal(kritVishakha.total, 10);
+  assert.equal(kritVishakha.rows[8].ok, true);
+  assert.match(kritVishakha.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
+
+  // Shiro Rajju stars (Mrigashira + Chitra) do not have Aroha/Avaroha halves.
+  const shiro = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(1, 4),
+    groomMoonLongitude: manualMoonLongitude(6, 13),
+    language: 'ta'
+  });
+  assert.equal(shiro.total, 10);
+  assert.equal(shiro.rows[8].ok, false);
+  assert.doesNotMatch(shiro.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
+});
+
 test('native star-only mode accepts only Rasi and Nakshatra pairs that really overlap', () => {
   assert.equal(STAR_NAMES_EN.length, 27);
   assert.equal(STAR_NAMES_TA.length, 27);
@@ -99,17 +131,16 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   assert.match(gradle, /native-deep-matching-source\.mjs/);
 });
 
-test('Basic Marriage report reuses Deep Matching 11-factor score and only its Porutham/Summary sections', async () => {
-  const engine = await read('public/horoscope/native-marriage-engine.mjs');
+test('Basic Marriage report uses only the 10 Porutham score and the two requested Deep sections', async () => {
   const activity = await read(javaDir + 'MarriageReport.java');
-  assert.match(engine, /poruthams: report\.poruthams \|\| null/,
-    'The native response preserves the canonical Deep Matching count.');
-  assert.match(activity, /deepPoints\.optInt\("total"\)/);
-  assert.match(activity, /deepPoints\.optInt\("pass"\)/);
+  assert.match(activity, /int total = p\.optInt\("total", 10\)/);
+  assert.match(activity, /int score = p\.optInt\("score", 0\)/);
+  assert.doesNotMatch(activity, /deepPoints\.optInt\("(?:total|pass)"\)/,
+    'The separate Deep Matching 11-factor count must not replace the 10-Porutham score.');
   assert.match(activity, /String\[\] wanted = \{"porutham", "summary"\}/);
   assert.match(activity, /deepBasicSections\(card, deep\)/);
   assert.doesNotMatch(activity, /JSONObject reading = p\.optJSONObject\("reading"\)/,
-    'The legacy Nakshatra married-life reading is removed from the Basic result.');
+    'The legacy Nakshatra married-life reading remains removed from the Basic result.');
   assert.match(activity, /if \(deep != null\) deepBlock\(deep\)/,
     'The full Deep Matching report remains available after the Basic section.');
 });

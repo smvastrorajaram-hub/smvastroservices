@@ -112,13 +112,10 @@ final class MarriageReport {
     // ---------------------------------------------------------------- basic porutham
 
     private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom, JSONObject deep) {
-        // Full birth-detail matching uses Deep Matching's canonical 11-factor score.
-        // Star-only mode has no Deep report and retains its 10-factor standalone score.
-        JSONObject deepPoints = deep == null ? null : deep.optJSONObject("poruthams");
-        int total = deepPoints != null && deepPoints.has("total")
-                ? deepPoints.optInt("total") : p.optInt("total", 10);
-        int score = deepPoints != null && deepPoints.has("pass")
-                ? deepPoints.optInt("pass") : p.optInt("score", 0);
+        // The Basic South-Indian matching score is strictly the 10 Poruthams.
+        // Nadi remains a separately displayed review item and is not an 11th point.
+        int total = p.optInt("total", 10);
+        int score = p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
                 score >= 7 ? GREEN : (score >= 5 ? AMBER : RED));
 
