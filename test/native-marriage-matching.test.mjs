@@ -227,6 +227,9 @@ test('Both Basic input modes share the concise pair, overall summary and Nakshat
   assert.match(report, /if \("star"\.equals\(result\.optString\("mode"\)\)\)[\s\S]*?poruthamBlock\(card, porutham, null, null, null\)/);
   assert.match(report, /if \(porutham != null\) poruthamBlock\(basic, porutham, bride, groom, deep\)/);
   assert.match(report, /பொருத்தமான இணை/);
+  assert.ok(report.indexOf('overallSummary(card, p, deep)') <
+    report.indexOf('subTitle(card, t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Compatibility"))'),
+    'The Basic report order is Compatible Pair, Overall Summary, then Nakshatra Compatibility.');
   assert.match(report, /ஒட்டுமொத்தச் சுருக்கம்/);
   assert.match(report, /நட்சத்திரப் பொருத்தங்கள்/);
   assert.match(report, /Nakshatra Compatibility/);

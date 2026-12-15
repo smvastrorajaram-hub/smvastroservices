@@ -121,6 +121,7 @@ final class MarriageReport {
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
                 score >= 7 ? GREEN : (score >= 5 ? AMBER : RED));
 
+        overallSummary(card, p, deep);
         subTitle(card, t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Compatibility"));
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{t("பொருத்தம்", "Porutham"), t("முடிவு", "Result")});
@@ -142,8 +143,6 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1, new int[]{220, 155});
-
-        overallSummary(card, p, deep);
     }
 
     /** Uses Deep Matching's overall summary when birth details exist; otherwise gives a factual
