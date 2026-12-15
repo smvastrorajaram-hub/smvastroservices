@@ -299,21 +299,23 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('row.addView(cell, cellParams);'));
   assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
   assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
-  assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
-  assert.ok(report.includes('lp.leftMargin = dp(6);'));
-  assert.ok(report.includes('lp.rightMargin = dp(6);'));
-  assert.ok(report.includes('if (!pdfLayout) {'));
-  assert.ok(report.includes('lp.gravity = Gravity.CENTER_HORIZONTAL;'),
-    'The three phone tables are centered and inset by six dp per side; PDF table width is unchanged.');
-  assert.ok(report.includes('if (!pdfLayout) {'));
+  assert.ok(report.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
+  assert.ok(report.includes('table.setBackground(gridFrame)'));
+  assert.ok(report.includes('table.setPadding(dp(1), dp(1), dp(1), dp(1))'));
+  assert.ok(report.includes('verticalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(report.includes('horizontalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(report.includes('new LinearLayout.LayoutParams(\n                            dp(1), ViewGroup.LayoutParams.MATCH_PARENT)'));
+  assert.ok(report.includes('new LinearLayout.LayoutParams(\n                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1))'));
   assert.ok(report.includes('cell.setTextSize(r == 0 ? 11.5f : 12f)'));
-  assert.ok(report.includes('if (!pdfLayout) cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
+  const tableMethod = report.slice(report.indexOf('private void table('), report.indexOf('private float[] tableWeights('));
+  assert.doesNotMatch(tableMethod, /cellParams\.setMargins|lp\.leftMargin|lp\.rightMargin/,
+    'Screen columns share common divider positions without gaps or asymmetric inset.');
   assert.ok(report.includes('NativeUi.tableCell(context, values[c], r == 0)'),
     'PDF table cells retain the NativeUi print defaults; compact font and padding changes apply only on screen.');
   assert.ok(report.includes('return pdfLayout'));
-  assert.ok(report.includes('return pdfLayout\n                        ? new float[]{0.25f, 0.375f, 0.375f}\n                        : new float[]{0.28f, 0.36f, 0.36f};'));
-  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.30f, 0.25f, 0.45f}\n                    : new float[]{0.30f, 0.30f, 0.40f};'));
-  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}\n                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};'),
+  assert.ok(report.includes('return pdfLayout\n                        ? new float[]{0.25f, 0.375f, 0.375f}\n                        : new float[]{0.25f, 0.375f, 0.375f};'));
+  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.30f, 0.25f, 0.45f}\n                    : new float[]{0.28f, 0.22f, 0.50f};'));
+  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}\n                    : new float[]{0.14f, 0.36f, 0.18f, 0.32f};'),
     'A4 PDF retains its prior table proportions; only native screen tables use the revised widths.');
   assert.ok(report.includes('table(card, rows, null, -1);'));
   assert.ok(report.includes('table(card, rows, flags, 1);'));
@@ -378,18 +380,24 @@ test('Native Marriage Matching keeps the ten factor results but removes repeated
   }
 });
 
-test('Marriage table column boxes use matched screen weights while preserving A4 PDF widths', async () => {
+test('Marriage tables render a continuous aligned grid on screen and preserve A4 PDF proportions', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
-  assert.ok(report.includes('return pdfLayout'));
-  assert.ok(report.includes('new float[]{0.28f, 0.36f, 0.36f}'));
-  assert.ok(report.includes('new float[]{0.30f, 0.30f, 0.40f}'));
-  assert.ok(report.includes('new float[]{0.14f, 0.32f, 0.20f, 0.34f}'));
+  const nativeUi = await read(javaDir + 'NativeUi.java');
+  assert.ok(nativeUi.includes('public static TextView tableGridCell(Context context, String value, boolean header)'));
+  assert.ok(nativeUi.includes('cell.setBackgroundColor(header ? HEADER_START : FIELD_FILL)'));
+  assert.ok(report.includes('table.setBackground(gridFrame)'));
+  assert.ok(report.includes('verticalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(report.includes('horizontalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(report.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
+  assert.ok(report.includes('NativeUi.tableCell(context, values[c], r == 0)'));
   assert.ok(report.includes('new float[]{0.25f, 0.375f, 0.375f}'));
-  assert.ok(report.includes('new float[]{0.30f, 0.25f, 0.45f}'));
+  assert.ok(report.includes('new float[]{0.28f, 0.22f, 0.50f}'));
   assert.ok(report.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'));
+  assert.ok(report.includes('new float[]{0.30f, 0.25f, 0.45f}'));
   assert.ok(report.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
   assert.ok(report.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
-  assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
+  assert.doesNotMatch(report, /cellParams\\.setMargins\\(dp\\(1\\)/,
+    'Screen table cells no longer have individual margins that create boxed gaps.');
 });
 
 test('Marriage Matching PDF uses the same A4 print width without changing included report results', async () => {
