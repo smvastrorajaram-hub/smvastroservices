@@ -494,3 +494,24 @@ test('Sudarshana planet labels use the exact angular midpoint of each 30-degree 
   assert.ok(view.includes('float originalTextSize = paint.getTextSize()'));
   assert.ok(view.includes('paint.setTextSize(originalTextSize)'));
 });
+
+
+test('Advanced and Prediction main headings open a separate full-screen report root', () => {
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  const activity = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('private ScrollView standaloneReportScreen'));
+  assert.ok(report.includes('View getStandaloneReportScreen()'));
+  assert.ok(report.includes('private void enterStandaloneReportScreen()'));
+  assert.ok(report.includes('private void exitStandaloneReportScreen()'));
+  assert.ok(report.includes('standaloneReportContent.addView(reportNavigationHost, matchWrap())'));
+  assert.ok(report.includes('exitStandaloneReportScreen();\n            return true;'));
+  assert.ok(activity.includes('report.getStandaloneReportScreen()'));
+  assert.ok(activity.includes('setContentView(fullScreen)'));
+  assert.ok(activity.includes('displayScreen(SCREEN_HOROSCOPE)'));
+});
