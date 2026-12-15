@@ -69,7 +69,7 @@ final class MarriageMatchingScreen {
 
     private boolean english;
     private boolean starMode;
-    private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton, pdfButton;
+    private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton, pdfButton, backToInputs;
     private LinearLayout fullForm, starForm;
     private EditText brideName, brideDate, brideTime, groomName, groomDate, groomTime, forecastStart;
     private BirthPlacePicker bridePlace, groomPlace;
@@ -87,9 +87,21 @@ final class MarriageMatchingScreen {
         this.host = host;
         this.english = english;
         build();
+        backToInputs = new Button(activity);
+        backToInputs.setText("‹ உள்ளீட்டிற்குத் திரும்பு / Back to Inputs");
+        NativeUi.styleCompactButton(backToInputs);
+        backToInputs.setVisibility(View.GONE);
+        host.addView(backToInputs, matchWrap());
         resultHost = new LinearLayout(activity);
         resultHost.setOrientation(LinearLayout.VERTICAL);
+        resultHost.setVisibility(View.GONE);
         host.addView(resultHost, matchWrap());
+        backToInputs.setOnClickListener(view -> {
+            resultHost.setVisibility(View.GONE);
+            backToInputs.setVisibility(View.GONE);
+            if (pdfButton != null) pdfButton.setVisibility(View.GONE);
+            scroll.post(() -> scroll.smoothScrollTo(0, 0));
+        });
         report = new MarriageReport(activity, resultHost);
         buildPdfButton();
         refreshChoices();
@@ -502,6 +514,8 @@ final class MarriageMatchingScreen {
             lastGroomLife = null;
             lastInput = null;
             resultHost.removeAllViews();
+            resultHost.setVisibility(View.GONE);
+            backToInputs.setVisibility(View.GONE);
             pdfButton.setVisibility(View.GONE);
         }
         status.setText(t("பொருத்தம் கணக்கிடப்படுகிறது…", "Calculating the match…"));
@@ -517,7 +531,9 @@ final class MarriageMatchingScreen {
             lastBrideLife = null;
             lastGroomLife = null;
             status.setText(t("பொருத்தக் கணக்கீடு முடிந்தது • Offline", "Matching complete • Offline"));
+            resultHost.setVisibility(View.VISIBLE);
             report.render(result, english, false);
+            backToInputs.setVisibility(View.VISIBLE);
             pdfButton.setVisibility(View.VISIBLE);
             if ("full".equals(result.optString("mode"))) {
                 loadLife(true, mine);
