@@ -31,11 +31,14 @@ dependencies {
 tasks.register("prepareNativeEngineAssets", Exec) {
     inputs.files(fileTree("${repoRoot}/public/horoscope") {
         include "**/*.mjs"
+        include "smv-deep-*.js"
+        include "smv-deep-matching-engine-*.txt"
         include "offline/vendor/wasm/swisseph.wasm"
         include "offline/ephe/*.se1"
     })
     inputs.files(
         file("${repoRoot}/scripts/build-native-engine-bundles.mjs"),
+        file("${repoRoot}/scripts/native-deep-matching-source.mjs"),
         file("${repoRoot}/package.json"),
         file("${repoRoot}/package-lock.json")
     )
