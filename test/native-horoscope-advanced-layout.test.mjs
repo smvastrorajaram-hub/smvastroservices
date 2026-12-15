@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { buildVargas, planetRelations } from '../public/horoscope/offline/astro_advanced.browser.mjs';
+import { calculateNumerology } from '../public/horoscope/offline/numerology.browser.mjs';
+import { buildAdditionalReferences } from '../public/horoscope/offline/advanced-reference.browser.mjs';
+import { buildAdvancedTransitDetails } from '../public/horoscope/offline/advanced-transit-details.browser.mjs';
+import { buildBhavaSpecialFeatures } from '../public/horoscope/offline/bhava-special-features.browser.mjs';
 
 const reportPath = new URL(
   '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
@@ -229,4 +233,198 @@ test('Kota and Sudarshana visuals gain legends while Sarvatobhadra remains on it
   assert.ok(sudarshana.includes('canvas.drawCircle(cx, cy'));
   assert.ok(source.includes('new SarvatobhadraChakraView(context)'));
   assert.ok(sarvatobhadra.includes('81-cell Sarvatobhadra Chakra'));
+});
+
+
+test('Prastara Ashtakavarga is a single planet-selectable table, not seven repeated sections', () => {
+  assert.ok(source.includes('addPrastaraTables(card, av == null ? null : av.optJSONArray("bhinna"))'));
+  assert.ok(source.includes('Spinner selector = new Spinner(context)'));
+  assert.ok(source.includes('renderPrastaraPlanetTable(selectedTable, item)'));
+  assert.ok(source.includes('selectedTable.removeAllViews()'));
+  assert.ok(!source.includes('addSubTitle(card, HoroscopeText.word(item.optString("planet"), en))'));
+});
+
+test('all Advanced Analysis heading levels are displayed in bordered boxes', () => {
+  assert.ok(source.includes('private void styleHeadingBox(TextView view, int level)'));
+  assert.ok(source.includes('private GradientDrawable boxBackground'));
+  assert.ok(source.includes('styleHeadingBox(view, 1)'));
+  assert.ok(source.includes('styleHeadingBox((TextView) item.getChildAt(0), 2)'));
+  assert.ok(source.includes('view.setBackground(boxBackground(0xFFFFF8E9, 0xFFE1CFAE, 8))'));
+});
+
+test('Website additional Advanced Analysis payload is rendered in a dedicated fifth Native category', () => {
+  assert.ok(source.includes('showCategory("additional", advanced, chart, phase4)'));
+  assert.ok(source.includes('else if ("additional".equals(key)) additionalAnalysis(advanced, chart)'));
+  for (const heading of [
+    '14. பரிகார வழிகாட்டல்',
+    '15. எண் கணிதப் பகுப்பாய்வு',
+    '16. தினசரி மந்திரங்கள்',
+    '17. அதிதேவதைகள்',
+    '18. தெய்வச் சுட்டுகள்',
+    '19. அவகஹடா நட்சத்திர விவரங்கள்'
+  ]) assert.ok(source.includes(heading), 'Missing additional section ' + heading);
+});
+
+test('shared SMV Numerology keeps the existing Website calculation rules', () => {
+  const result = calculateNumerology('RAJA', '1985-07-24');
+  assert.ok(result);
+  assert.equal(result.body, 6);
+  assert.equal(result.life, 9);
+  assert.equal(result.nameTotal, 5);
+  assert.equal(result.nameNumber, 5);
+  assert.equal(result.profile.length, 5);
+  assert.ok(result.source.includes('Numerology.pdf'));
+});
+
+test('shared Website reference payload includes mantras and Adhidevata reference groups', () => {
+  const chart = {
+    lagna: {longitude: 45.25},
+    planets: [
+      {name:'சூரியன்',longitude:12.5,strength6:{totalVirupa:90}},
+      {name:'சந்திரன்',longitude:88.25,strength6:{totalVirupa:80}},
+      {name:'செவ்வாய்',longitude:153.1,strength6:{totalVirupa:70}},
+      {name:'புதன்',longitude:211.8,strength6:{totalVirupa:75}},
+      {name:'குரு',longitude:260.2,strength6:{totalVirupa:85}},
+      {name:'சுக்கிரன்',longitude:312.4,strength6:{totalVirupa:65}},
+      {name:'சனி',longitude:341.8,strength6:{totalVirupa:60}},
+      {name:'ராகு',longitude:22.4,strength6:{totalVirupa:40}},
+      {name:'கேது',longitude:202.4,strength6:{totalVirupa:40}}
+    ]
+  };
+  const references = buildAdditionalReferences(chart, {
+    vargas: buildVargas(chart, 'ta'),
+    phase2: {
+      karakamsha: 'சிம்மம்',
+      charaKarakas: [
+        {karaka:'Atmakaraka',planet:'சூரியன்'},
+        {karaka:'Amatyakaraka',planet:'சந்திரன்'},
+        {karaka:'Bhratrukaraka',planet:'செவ்வாய்'}
+      ]
+    }
+  }, 'ta');
+  assert.equal(references.dailyMantras.length, 11);
+  assert.equal(references.adhidevatas.nakshatras.length, 27);
+  assert.equal(references.adhidevatas.shuklaTithis.length, 15);
+  assert.equal(references.adhidevatas.krishnaTithis.length, 15);
+  assert.equal(references.adhidevatas.yogas.length, 27);
+  assert.equal(references.adhidevatas.karanas.length, 11);
+  assert.ok(references.deities.some(row => row.type === 'இஷ்ட தெய்வச் சுட்டு'));
+  assert.ok(references.deities.some(row => row.type === 'குல தெய்வச் சுட்டு'));
+});
+
+test('shared advanced transit calculations include natal contacts, D9, Sahams, Vedha, Tara and Latta', () => {
+  const natal = {
+    lagna: {longitude:45},
+    planets:[
+      {name:'சூரியன்',longitude:10,nakshatra:'Ashwini'},
+      {name:'சந்திரன்',longitude:25,nakshatra:'Bharani'},
+      {name:'செவ்வாய்',longitude:80,nakshatra:'Ardra'},
+      {name:'புதன்',longitude:110,nakshatra:'Ashlesha'},
+      {name:'குரு',longitude:150,nakshatra:'Purva Phalguni'},
+      {name:'சுக்கிரன்',longitude:190,nakshatra:'Swati'},
+      {name:'சனி',longitude:230,nakshatra:'Jyeshtha'},
+      {name:'ராகு',longitude:270,nakshatra:'Shravana'},
+      {name:'கேது',longitude:90,nakshatra:'Punarvasu'}
+    ],
+    sahams:{items:[{name:'Fortune',longitude:11,rasi:'Aries'}]}
+  };
+  const transit = {planets:[
+    {name:'சூரியன்',longitude:11,rasi:'மேஷம்',nakshatra:'Ashwini',retrograde:false},
+    {name:'சந்திரன்',longitude:40,rasi:'ரிஷபம்',nakshatra:'Krittika',retrograde:false},
+    {name:'செவ்வாய்',longitude:82,rasi:'மிதுனம்',nakshatra:'Ardra',retrograde:false},
+    {name:'புதன்',longitude:115,rasi:'கடகம்',nakshatra:'Ashlesha',retrograde:true},
+    {name:'குரு',longitude:155,rasi:'கன்னி',nakshatra:'Purva Phalguni',retrograde:false},
+    {name:'சுக்கிரன்',longitude:195,rasi:'துலாம்',nakshatra:'Swati',retrograde:false},
+    {name:'சனி',longitude:235,rasi:'விருச்சிகம்',nakshatra:'Jyeshtha',retrograde:true},
+    {name:'ராகு',longitude:275,rasi:'மகரம்',nakshatra:'Shravana',retrograde:true},
+    {name:'கேது',longitude:95,rasi:'கடகம்',nakshatra:'Punarvasu',retrograde:true}
+  ]};
+  const details = buildAdvancedTransitDetails(natal, transit, 'ta', natal.sahams.items);
+  assert.equal(details.transitsFromJanmaRasi.length, 9);
+  assert.equal(details.transitsFromNatalLagna.length, 9);
+  assert.ok(details.transitNatalContacts.some(row => row.transitPlanet === 'சூரியன்'));
+  assert.equal(details.d9Activations.length, 9);
+  assert.ok(details.sahamContacts.some(row => row.saham === 'Fortune'));
+  assert.equal(details.murthis.length, 9);
+  assert.ok(details.vedha.length > 0);
+  assert.equal(details.specialNakshatras.length, 11);
+  assert.ok(details.nakshatraAspects.length > 0);
+  assert.ok(details.latta.some(row => row.planet === 'ராகு'));
+  assert.ok(details.bodyParts.length > 0);
+});
+
+test('Sudarshana planet labels and sign numbers are fitted and clipped to each ring sector', async () => {
+  const view = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/SudarshanaChakraView.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(view.includes('annularSector(cx, cy, radius, innerRadius, start, 30f)'));
+  assert.ok(view.includes('canvas.clipPath(wedge)'));
+  assert.ok(view.includes('drawFittedText(canvas, rasiNumbers[r][h]'));
+  assert.ok(view.includes('drawFittedText(canvas, labels'));
+  assert.ok(view.includes('paint.measureText(text)'));
+  assert.ok(view.includes('numberRadius = innerRadius + band * 0.68f'));
+  assert.ok(view.includes('planetRadius = innerRadius + band * 0.31f'));
+});
+
+test('detailed transit analysis is supplied by one shared Website/Native module', () => {
+  const engine = readFileSync(new URL(
+    '../public/horoscope/offline/offline-engine.mjs', import.meta.url
+  ), 'utf8');
+  const website = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const module = readFileSync(new URL('../public/horoscope/offline/advanced-transit-details.browser.mjs', import.meta.url), 'utf8');
+  assert.ok(engine.includes('buildAdvancedTransitDetails(chart,tr,lang'));
+  assert.ok(engine.includes('adv.transitDetails='));
+  assert.ok(website.includes('renderSharedAdvancedTransitAnalysis'));
+  assert.ok(website.includes("import('./offline/advanced-transit-details.browser.mjs"));
+  assert.ok(module.includes('export function buildAdvancedTransitDetails'));
+  assert.ok(module.includes('transitNatalContacts'));
+  assert.ok(module.includes('d9Activations'));
+  assert.ok(module.includes('sahamContacts'));
+  assert.ok(module.includes('murthis'));
+  assert.ok(module.includes('vedha'));
+  assert.ok(module.includes('nakshatraAspects'));
+  assert.ok(module.includes('latta'));
+});
+
+
+test('Bhava Special Features reuse the shared Website calculation and emit all 12 rows', () => {
+  const chart = {
+    lagna:{longitude:45},
+    planets:[
+      {name:'Sun',longitude:12.5,rasi:'Aries',navamsa:{rasi:'Aries'},eclipticLatitude:0.4},
+      {name:'Moon',longitude:88.25,rasi:'Gemini',navamsa:{rasi:'Gemini'},eclipticLatitude:-0.4},
+      {name:'Mars',longitude:153.1,rasi:'Virgo',navamsa:{rasi:'Pisces'},eclipticLatitude:0.1},
+      {name:'Mercury',longitude:211.8,rasi:'Scorpio',navamsa:{rasi:'Cancer'},eclipticLatitude:-0.1},
+      {name:'Jupiter',longitude:260.2,rasi:'Sagittarius',navamsa:{rasi:'Leo'},eclipticLatitude:0.1},
+      {name:'Venus',longitude:312.4,rasi:'Aquarius',navamsa:{rasi:'Aquarius'},eclipticLatitude:0.2},
+      {name:'Saturn',longitude:341.8,rasi:'Pisces',navamsa:{rasi:'Taurus'},eclipticLatitude:-0.2},
+      {name:'Rahu',longitude:22.4,rasi:'Aries',navamsa:{rasi:'Virgo'}},
+      {name:'Ketu',longitude:202.4,rasi:'Libra',navamsa:{rasi:'Pisces'}}
+    ]
+  };
+  const result = buildBhavaSpecialFeatures(chart, {tithi:{number:9}}, 'ta');
+  assert.equal(result.rows.length, 12);
+  const names = result.rows.map(row => row.feature);
+  for (const name of [
+    'புஷ்கர நவாம்சம்','வர்க்கோத்தமம்','கிரக யுத்தம் / யுதி',
+    'யோகி','சஹ யோகி','அவ யோகி','சந்தான திதி','தான திதி',
+    'கர்ம திதி','திதி சூன்யம்','முடக்கு ராசி','முடக்கு நட்சத்திரம்'
+  ]) assert.ok(names.includes(name), 'Missing Bhava feature ' + name);
+  assert.equal(result.tithiNumber, 9);
+  assert.ok(result.method.includes('Website'));
+});
+
+test('Bhava Special Features calculation is shared by Website and Native payload', () => {
+  const engine = readFileSync(new URL('../public/horoscope/offline/offline-engine.mjs', import.meta.url), 'utf8');
+  const website = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
+  const native = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(engine.includes("import('./bhava-special-features.browser.mjs?v=20261215-bhava-v1')"));
+  assert.ok(engine.includes('adv.bhavaSpecialFeatures=buildBhavaSpecialFeatures(chart,birthPanchang,lang)'));
+  assert.ok(website.includes("import('./offline/bhava-special-features.browser.mjs?v=20261215-bhava-v1')"));
+  assert.ok(website.includes('await mountBhavaSpecialFeatures'));
+  assert.ok(native.includes('bhavaFeatures.optJSONArray("rows")'));
 });

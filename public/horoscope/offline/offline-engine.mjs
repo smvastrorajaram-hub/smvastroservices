@@ -19,11 +19,22 @@ export async function full(body){
  // Nakshatra Porutham should not pay to parse modules it never calculates.
  // Keep the Advanced module URL versioned so deployed PWAs/WebViews do not
  // reuse a cached calculation module after report-language changes.
- const [{advanced},{phase4Dasa}]=await Promise.all([
+ const [{advanced},{phase4Dasa},{calculateNumerology},{buildAdditionalReferences},{buildAdvancedTransitDetails},{buildBhavaSpecialFeatures}]=await Promise.all([
   import('./astro_advanced.browser.mjs?v=20261201-bphs-eleven-upagrahas-v1'),
-  import('./dasa_engine.browser.mjs')
+  import('./dasa_engine.browser.mjs'),
+  import('./numerology.browser.mjs?v=20261215-shared-numerology-v1'),
+  import('./advanced-reference.browser.mjs?v=20261215-advanced-reference-v1'),
+  import('./advanced-transit-details.browser.mjs?v=20261215-advanced-transit-v1'),
+  import('./bhava-special-features.browser.mjs?v=20261215-bhava-v1')
  ]);
  const adv=advanced(chart,lang);
+ // Reuse the Website's shared SMV Numerology formula/matrix, and the Website's
+ // existing D20/Varga placements for deity-reference output.
+ const extras=buildAdditionalReferences(chart,adv,lang);
+ adv.numerology=calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||'');
+ adv.dailyMantras=extras.dailyMantras;
+ adv.adhidevatas=extras.adhidevatas;
+ adv.deities=extras.deities;
  // Preserve the chart-level BPHS Kala Vela payload explicitly through the
  // Advanced Analysis envelope; the solar-derived five remain in v5.upagrahas.
  const bookUpagrahas=chart?.upagrahas||adv?.v5?.bookUpagrahas||null;
@@ -34,6 +45,7 @@ export async function full(body){
  // Avoid those independent calculations here; the report calculates its own
  // review-date transit and 15-year timeline through the matching path.
  if(body?.matchingOnly===true){
+  adv.bhavaSpecialFeatures=buildBhavaSpecialFeatures(chart,null,lang);
   const phase4=phase4Dasa(chart,adv);
   return {ok:true,meta:{complete:true,matchingOnly:true,version:'SMV-matching-1'},chart,advanced:adv,phase4};
  }
@@ -41,10 +53,12 @@ export async function full(body){
  const cachedBasic=body?.__smvPrecomputedBasic;
  const cacheLanguage=!cachedBasic?.language||cachedBasic.language===lang;
  const birthPanchang=cacheLanguage&&cachedBasic?.birthPanchang?cachedBasic.birthPanchang:panchang({...body,date:body.date,time:body.time});
+ adv.bhavaSpecialFeatures=buildBhavaSpecialFeatures(chart,birthPanchang,lang);
  const dailyDate=String(body.dailyDate||body.date||''),dailyTime=String(body.dailyTime||body.time||'');
  const sameDaily=cacheLanguage&&String(cachedBasic?.referenceDate||'')===dailyDate&&String(cachedBasic?.referenceTime||'')===dailyTime;
  const dailyPanchang=sameDaily&&cachedBasic?.dailyPanchang?cachedBasic.dailyPanchang:panchang({...body,date:dailyDate,time:dailyTime});
  const tr=sameDaily&&cachedBasic?.transit?cachedBasic.transit:transit({...body,date:dailyDate,time:dailyTime});
+ adv.transitDetails=buildAdvancedTransitDetails(chart,tr,lang,adv?.v5?.sahams?.items||[]);
  const phase4=phase4Dasa(chart,adv,birthPanchang);
  return{ok:true,meta:{complete:true,version:'SMV-full-1'},chart,advanced:adv,birthPanchang,dailyPanchang,transit:tr,phase4};
 }

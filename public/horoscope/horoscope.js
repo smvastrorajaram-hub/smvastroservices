@@ -313,262 +313,27 @@
     return all.map(x=>{const isMaandi=['மாந்தி','Maandi','Mandi'].includes(String(x.name||''));const label=isMaandi?esc(lang==='en'?'Maandi':'மாந்தி'):(x.displayShort?esc(lang==='en'?'Maandi':x.displayShort):planetDisplayName(x,lang));return `<tr><td><b>${label}</b></td><td>${esc(x.rasi||'—')}</td><td class="full-degree">${fullDms(x)}</td><td>${esc(x.nakshatra||'—')}</td><td>${x.pada??'—'}</td></tr>`;}).join('');
   }
 
-  function buildBhavaSpecialFeatures(d,birthPanchang=null){
-    const ta = getHoroscopeLang() !== 'en';
-    const escv = v => esc(String(v ?? '—'));
-    const ps = Array.isArray(d?.planets) ? d.planets : [];
-    const enR = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-    const taR = ['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'];
-    const rmap = {மேஷம்:'Aries',ரிஷபம்:'Taurus',மிதுனம்:'Gemini',கடகம்:'Cancer',சிம்மம்:'Leo',கன்னி:'Virgo',துலாம்:'Libra',விருச்சிகம்:'Scorpio',தனுசு:'Sagittarius',மகரம்:'Capricorn',கும்பம்:'Aquarius',மீனம்:'Pisces'};
-    const planetEN={Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn',Rahu:'Rahu',Ketu:'Ketu',சூரியன்:'Sun',சந்திரன்:'Moon',செவ்வாய்:'Mars',புதன்:'Mercury',குரு:'Jupiter',சுக்கிரன்:'Venus',சனி:'Saturn',ராகு:'Rahu',கேது:'Ketu'};
-    const planetTA={Sun:'சூரியன்',Moon:'சந்திரன்',Mars:'செவ்வாய்',Mercury:'புதன்',Jupiter:'குரு',Venus:'சுக்கிரன்',Saturn:'சனி',Rahu:'ராகு',Ketu:'கேது'};
-    const nakEN=['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishtha','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'];
-    const nakTA=['அஸ்வினி','பரணி','கார்த்திகை','ரோகிணி','மிருகசீரிஷம்','திருவாதிரை','புனர்பூசம்','பூசம்','ஆயில்யம்','மகம்','பூரம்','உத்திரம்','ஹஸ்தம்','சித்திரை','சுவாதி','விசாகம்','அனுஷம்','கேட்டை','மூலம்','பூராடம்','உத்திராடம்','திருவோணம்','அவிட்டம்','சதயம்','பூரட்டாதி','உத்திரட்டாதி','ரேவதி'];
-    const nakLordEN=['Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury','Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury','Ketu','Venus','Sun','Moon','Mars','Rahu','Jupiter','Saturn','Mercury'];
-    const lordEN=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
-    const signIndex=r=>{const q=rmap[String(r)]||String(r);return enR.indexOf(q);};
-    const canonSign=i=>ta?taR[((i%12)+12)%12]:enR[((i%12)+12)%12];
-    const pName=p=>{const en=planetEN[String(p?.name??p??'')];return ta?(planetTA[en]||en||'—'):(en||'—');};
-    const pByEN=en=>ps.find(p=>planetEN[String(p?.name||'')]===en);
-    const lon=p=>Number(p?.longitude);
-    const signOfLon=L=>Number.isFinite(L)?Math.floor((((L%360)+360)%360)/30):-1;
-    const nakIndexOfLon=L=>Number.isFinite(L)?Math.max(0,Math.min(26,Math.floor((((L%360)+360)%360)/(360/27)))):-1;
-    const nakName=i=>i>=0?(ta?nakTA[i]:nakEN[i]):'—';
-    const uniqJoin=a=>[...new Set(a.filter(Boolean))].join(', ')||'—';
-
-    // Pushkara Navamsa is determined from the exact D1 longitude, not by
-    // trusting a possibly missing/stale D9 field.  Two 3°20′ zones occur in
-    // every sign.  This follows the user's supplied table: Fire→Libra/Sagittarius,
-    // Earth→Pisces/Taurus, Air→Pisces/Taurus, Water→Cancer/Virgo.
-    const pushZones={
-      Aries:[[20,23+20/60,'Libra'],[26+40/60,30,'Sagittarius']],
-      Leo:[[20,23+20/60,'Libra'],[26+40/60,30,'Sagittarius']],
-      Sagittarius:[[20,23+20/60,'Libra'],[26+40/60,30,'Sagittarius']],
-      Taurus:[[6+40/60,10,'Pisces'],[13+20/60,16+40/60,'Taurus']],
-      Virgo:[[6+40/60,10,'Pisces'],[13+20/60,16+40/60,'Taurus']],
-      Capricorn:[[6+40/60,10,'Pisces'],[13+20/60,16+40/60,'Taurus']],
-      Gemini:[[16+40/60,20,'Pisces'],[23+20/60,26+40/60,'Taurus']],
-      Libra:[[16+40/60,20,'Pisces'],[23+20/60,26+40/60,'Taurus']],
-      Aquarius:[[16+40/60,20,'Pisces'],[23+20/60,26+40/60,'Taurus']],
-      Cancer:[[0,3+20/60,'Cancer'],[6+40/60,10,'Virgo']],
-      Scorpio:[[0,3+20/60,'Cancer'],[6+40/60,10,'Virgo']],
-      Pisces:[[0,3+20/60,'Cancer'],[6+40/60,10,'Virgo']]
-    };
-    const push=ps.filter(p=>{
-      const L=lon(p), si=signOfLon(L); if(si<0)return false;
-      const a=enR[si], deg=((L%30)+30)%30; return (pushZones[a]||[]).some(z=>deg>=z[0] && deg<z[1]);
-    }).map(p=>{
-      const L=lon(p),si=signOfLon(L),deg=((L%30)+30)%30,zone=(pushZones[enR[si]]||[]).find(z=>deg>=z[0]&&deg<z[1]);
-      return `${pName(p)} (${zone?.[2]||'—'} Navamsa)`;
-    });
-    const vargo=ps.filter(p=>{const a=signIndex(p.rasi),b=signIndex(p.navamsa?.rasi);return a>=0&&a===b;}).map(pName);
-
-    // BPHS II Ch.79 v.9: only Mars, Mercury, Jupiter, Venus and Saturn
-    // can enter Graha Yuddha; circular geocentric separation must be <= 1 degree.
-    // Venus always wins. Among the other four, the northern planet wins over the southern.
-    // Same-sign pairs outside the one-degree limit are Yuti only. Overlapping
-    // pairwise wars are withheld because BPHS does not specify a multi-war tie-break.
-    const tara=['Mars','Mercury','Jupiter','Venus','Saturn'];
-    const yuthaPlanets=ps.filter(p=>tara.includes(planetEN[String(p?.name||'')])&&Number.isFinite(lon(p)));
-    const yuthaCandidates=[],yuthaUndetermined=[],yuthaYutis=[];
-    const yuthaPairKey=row=>[planetEN[String(row.a?.name||'')],planetEN[String(row.b?.name||'')]].sort().join('|');
-    for(let i=0;i<yuthaPlanets.length;i++){
-      for(let j=i+1;j<yuthaPlanets.length;j++){
-        const a=yuthaPlanets[i],b=yuthaPlanets[j],la=((lon(a)%360)+360)%360,lb=((lon(b)%360)+360)%360;
-        const separation=Math.abs(((la-lb+540)%360)-180);
-        const sa=signOfLon(la),sb=signOfLon(lb),sameSign=sa===sb;
-        const place=sameSign?canonSign(sa):`${canonSign(sa)} / ${canonSign(sb)}`;
-        if(separation>1+1e-9){
-          if(sameSign)yuthaYutis.push(`${place}: ${pName(a)}, ${pName(b)} — ${ta?'யுதி மட்டும்; யுத்தம் இல்லை':'Yuti only; no Yuddha'} (${separation.toFixed(3)}°)`);
-          continue;
-        }
-        let winner=null,loser=null;
-        if(planetEN[String(a.name||'')]==='Venus'||planetEN[String(b.name||'')]==='Venus'){
-          winner=planetEN[String(a.name||'')]==='Venus'?a:b;loser=winner===a?b:a;
-        }else{
-          const latA=a.eclipticLatitude,latB=b.eclipticLatitude;
-          if(typeof latA==='number'&&Number.isFinite(latA)&&typeof latB==='number'&&Number.isFinite(latB)){
-            if(latA>0&&latB<0){winner=a;loser=b;}
-            else if(latB>0&&latA<0){winner=b;loser=a;}
-          }
-        }
-        const pair={a,b,separation,place,winner,loser};
-        if(winner)yuthaCandidates.push(pair);else yuthaUndetermined.push(pair);
-      }
-    }
-    // Count all within-one-degree pair participation, including pairs whose
-    // winner is unknown. Never report a winner if a graha has overlapping wars.
-    const yuthaParticipation=new Map();
-    for(const pair of [...yuthaCandidates,...yuthaUndetermined]){
-      for(const p of [pair.a,pair.b]){
-        const name=planetEN[String(p?.name||'')];
-        yuthaParticipation.set(name,(yuthaParticipation.get(name)||0)+1);
-      }
-    }
-    const yuthaUnresolved=new Map(yuthaUndetermined.map(pair=>[yuthaPairKey(pair),pair]));
-    for(const pair of yuthaCandidates){
-      const a=planetEN[String(pair.a?.name||'')],b=planetEN[String(pair.b?.name||'')];
-      if((yuthaParticipation.get(a)||0)>1||(yuthaParticipation.get(b)||0)>1)yuthaUnresolved.set(yuthaPairKey(pair),pair);
-    }
-    const yuthaResolved=yuthaCandidates.filter(pair=>!yuthaUnresolved.has(yuthaPairKey(pair)));
-    const yuthaUnresolvedText=[...yuthaUnresolved.values()].map(pair=>`${pair.place}: ${pName(pair.a)} – ${pName(pair.b)} — ${ta?'யுத்தம் பொருந்தும்; வெற்றியாளர் தீர்மானிக்கப்படவில்லை':'War eligible; winner is undetermined under the BPHS pairwise rule'} (${pair.separation.toFixed(3)}°)`);
-    const yuthaResolvedText=yuthaResolved.map(pair=>`${pair.place}: ${pName(pair.a)} – ${pName(pair.b)} — ${ta?pName(pair.winner)+' வெற்றி; '+pName(pair.loser)+' தோல்வி':pName(pair.winner)+' wins; '+pName(pair.loser)+' loses'} (${pair.separation.toFixed(3)}°)`);
-    const yuthaGroups=[...yuthaYutis,...yuthaUnresolvedText,...yuthaResolvedText];
-
-    // Yogi / Saha Yogi / Ava Yogi: Yoga point = Sun + Moon + 93°20′;
-    // Saha Yogi is the Yoga-point sign lord; Ava Yogi is the Nakshatra lord
-    // at Yoga point + 186°40′.
-    const sun=pByEN('Sun'), moon=pByEN('Moon');
-    let yogi='—', sahyogi='—', avayogi='—';
-    let yogaPoint=NaN, avayogaPoint=NaN;
-    if(Number.isFinite(lon(sun))&&Number.isFinite(lon(moon))){
-      yogaPoint=((lon(sun)+lon(moon)+93+20/60)%360+360)%360;
-      const yi=nakIndexOfLon(yogaPoint), ys=signOfLon(yogaPoint);
-      const avp=((yogaPoint+186+40/60)%360+360)%360, ai=nakIndexOfLon(avp);
-      yogi=ta?planetTA[nakLordEN[yi]]:nakLordEN[yi];
-      sahyogi=ta?planetTA[lordEN[ys]]:lordEN[ys];
-      avayogi=ta?planetTA[nakLordEN[ai]]:nakLordEN[ai];
-    }
-
-    // Thithi Shunya (Daghda) Rashis.
-    // IMPORTANT: Only Tithi 15 (Purnima) and Tithi 30 (Amavasya)
-    // have no Shunya Rasis. Do not treat every unmapped value as Purnima/Amavasya.
-    // Dagdha / Thithi Shunya is based on the Tithi at the native's birth
-    // date + birth time.  Krishna Paksha 1-14 repeats the same Dagdha-Rasi
-    // rule as Shukla Paksha 1-14; only Purnima (15) and Amavasya (30) have none.
-    // Sign indexes: Aries=0 ... Pisces=11.
-    const tsMap={
-      1:[6,9],  // Libra, Capricorn
-      2:[8,11], // Sagittarius, Pisces
-      3:[4,9],  // Leo, Capricorn
-      4:[1,10], // Taurus, Aquarius
-      5:[2,5],  // Gemini, Virgo
-      6:[0,4],  // Aries, Leo
-      7:[3,8],  // Cancer, Sagittarius
-      8:[2,5],  // Gemini, Virgo
-      9:[4,7],  // Leo, Scorpio
-      10:[4,7], // Leo, Scorpio
-      11:[8,11],// Sagittarius, Pisces
-      12:[6,9], // Libra, Capricorn
-      13:[1,4], // Taurus, Leo
-      14:[2,5,8,11] // Gemini, Virgo, Sagittarius, Pisces
-    };
-    const tithiNamesEn=['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima','Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Amavasya'];
-    const tithiNamesTa=['பிரதமை','துவிதியை','திரிதியை','சதுர்த்தி','பஞ்சமி','ஷஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி','பௌர்ணமி','பிரதமை','துவிதியை','திரிதியை','சதுர்த்தி','பஞ்சமி','ஷஷ்டி','சப்தமி','அஷ்டமி','நவமி','தசமி','ஏகாதசி','துவாதசி','திரயோதசி','சதுர்த்தசி','அமாவாசை'];
-    const calcSpecialTithi=(diff,multiplier)=>{
-      if(!Number.isFinite(diff)) return null;
-      const angle=((diff*multiplier)%360+360)%360;
-      const n=Math.min(30,Math.floor(angle/12)+1);
-      return {number:n,angle,name:ta?tithiNamesTa[n-1]:tithiNamesEn[n-1],paksha:n<=15?(ta?'சுக்ல பக்ஷம்':'Shukla Paksha'):(ta?'கிருஷ்ண பக்ஷம்':'Krishna Paksha')};
-    };
-    let tithiNo=0, shunyaSigns=[], baseDiff=NaN;
-    if(Number.isFinite(lon(sun))&&Number.isFinite(lon(moon))){
-      baseDiff=((lon(moon)-lon(sun))%360+360)%360;
-      tithiNo=Math.min(30,Math.floor(baseDiff/12)+1);
-    }
-    // Use the Panchang calculated for the entered birth date + birth time as
-    // the authoritative Tithi. This prevents today's Tithi or a stale value
-    // from being used in Bhava Special Features.
-    const bpTithi=Number(birthPanchang?.tithi?.number);
-    if(Number.isFinite(bpTithi) && bpTithi>=1 && bpTithi<=30) tithiNo=bpTithi;
-    // Krishna Paksha Tithis 16-29 correspond to numbered Tithis 1-14 for the
-    // Dagdha/Shunya table. Purnima (15) and Amavasya (30) have no Shunya Rasi.
-    const dagdhaTithiNo=tithiNo>15&&tithiNo<30?tithiNo-15:tithiNo;
-    shunyaSigns=tsMap[dagdhaTithiNo]||[];
-    const shunyaPlanets=ps.filter(p=>shunyaSigns.includes(signOfLon(lon(p)))).map(pName);
-    const shunyaText=tithiNo?(
-      shunyaSigns.length
-        ? `${ta?'திதி':'Tithi'} · ${tithiNo>15&&tithiNo<30?(ta?'கிருஷ்ண பக்ஷம்':'Krishna Paksha'):(tithiNo<=15?(ta?'சுக்ல பக்ஷம்':'Shukla Paksha'):'')} · ${ta?'சூன்ய ராசிகள்':'Shunya Rasis'}: ${shunyaSigns.map(canonSign).join(', ')} · ${ta?'உள்ள கிரகங்கள்':'Planets'}: ${uniqJoin(shunyaPlanets)}`
-        : (tithiNo===15
-            ? (ta?'பௌர்ணமி — திதி சூன்யம் இல்லை':'Purnima — no Thithi Shunya')
-            : tithiNo===30
-              ? (ta?'அமாவாசை — திதி சூன்யம் இல்லை':'Amavasya — no Thithi Shunya')
-              : `${ta?'திதி':'Tithi'} · ${ta?'சூன்ய ராசிகள் இல்லை':'No Shunya Rasis in the configured table'}`
-          )
-    ):'—';
-
-    // Special tithis used for specific matters:
-    // Santana = 5× Moon-Sun arc, Dana/Dhana = 2×, Karma = 10×.
-    // Each produces a 1–30 lunar-day number.
-    const santanaTithi=calcSpecialTithi(baseDiff,5);
-    const danaTithi=calcSpecialTithi(baseDiff,2);
-    const karmaTithi=calcSpecialTithi(baseDiff,10);
-    const specialTithiText=(x)=>x
-      ? `${ta?'திதி':'Tithi'} ${x.number} · ${x.name} · ${x.paksha}`
-      : '—';
-
-    // Mudakku is calculated from the natal Sun Nakshatra using the supplied
-    // South-Indian Mudakku reference: count Moola from Sun's star, then the
-    // same count from Purva Ashadha; Mudakku Rasi is derived from Sagittarius.
-    const mudakkuBySunNak={
-      'Ashwini':['Purva Phalguni','Leo'],'Bharani':['Magha','Leo'],'Krittika':['Ashlesha','Cancer'],'Rohini':['Pushya','Cancer'],
-      'Mrigashira':['Punarvasu','Gemini'],'Ardra':['Ardra','Gemini'],'Punarvasu':['Mrigashira','Taurus'],'Pushya':['Rohini','Taurus'],
-      'Ashlesha':['Krittika','Aries'],'Magha':['Bharani','Aries'],'Purva Phalguni':['Ashwini','Aries'],'Uttara Phalguni':['Revati','Pisces'],
-      'Hasta':['Uttara Bhadrapada','Pisces'],'Chitra':['Purva Bhadrapada','Aquarius'],'Swati':['Shatabhisha','Aquarius'],'Vishakha':['Dhanishtha','Capricorn'],
-      'Anuradha':['Shravana','Capricorn'],'Jyeshtha':['Uttara Ashadha','Sagittarius'],'Mula':['Purva Ashadha','Sagittarius'],'Purva Ashadha':['Mula','Sagittarius'],
-      'Uttara Ashadha':['Jyeshtha','Scorpio'],'Shravana':['Anuradha','Scorpio'],'Dhanishtha':['Vishakha','Libra'],'Shatabhisha':['Swati','Libra'],
-      'Purva Bhadrapada':['Chitra','Virgo'],'Uttara Bhadrapada':['Hasta','Virgo'],'Revati':['Uttara Phalguni','Leo']
-    };
-    const sunNakIdx=nakIndexOfLon(lon(sun));
-    let sunNak=sunNakIdx>=0?nakEN[sunNakIdx]:'';
-    if(sun?.nakshatra){
-      const q=String(sun.nakshatra).toLowerCase().replace(/[\s_-]+/g,'');
-      const nakAliases={mrigashira:'Mrigashira',mrigashirsha:'Mrigashira',mriga:'Mrigashira',punarvasu:'Punarvasu',pushya:'Pushya',ashlesha:'Ashlesha',magha:'Magha',purvaphalguni:'Purva Phalguni',uttaraphalguni:'Uttara Phalguni',chitra:'Chitra',vishakha:'Vishakha',anuradha:'Anuradha',jyeshtha:'Jyeshtha',mula:'Mula',purvaashadha:'Purva Ashadha',uttaraashadha:'Uttara Ashadha',shravan:'Shravana',shravana:'Shravana',dhanishtha:'Dhanishtha',shatabhisha:'Shatabhisha',purvabhadrapada:'Purva Bhadrapada',uttarabhadrapada:'Uttara Bhadrapada',revati:'Revati'};
-      const ix=nakEN.findIndex(n=>q.includes(n.toLowerCase().replace(/\s+/g,'')));
-      if(ix>=0)sunNak=nakEN[ix]; else if(nakAliases[q])sunNak=nakAliases[q];
-    }
-    const md=mudakkuBySunNak[sunNak]||null;
-    const mudNak=md?.[0]||'—', mudRasi=md?.[1]||'—';
-    const mudNakPlanets=ps.filter(p=>{const ni=nakIndexOfLon(lon(p));return ni>=0&&nakEN[ni]===mudNak;}).map(pName);
-    const mudRasiIndex=enR.indexOf(mudRasi);
-    const mudRasiPlanets=ps.filter(p=>signOfLon(lon(p))===mudRasiIndex).map(pName);
-    const mudRasiText=md?`${ta?taR[enR.indexOf(mudRasi)]:mudRasi} · ${ta?'உள்ள கிரகங்கள்':'Planets'}: ${uniqJoin(mudRasiPlanets)}`:'—';
-    const mudNakText=md?`${ta?nakTA[nakEN.indexOf(mudNak)]:mudNak} · ${ta?'உள்ள கிரகங்கள்':'Planets'}: ${uniqJoin(mudNakPlanets)}`:'—';
-
-    const rows=[
-      [ta?'புஷ்கர நவாம்சம்':'Pushkara Navamsa',uniqJoin(push)],
-      [ta?'வர்க்கோத்தமம்':'Vargottama',uniqJoin(vargo)],
-      [ta?'கிரக யுத்தம் / யுதி':'Graha Yutha',yuthaGroups.join(' · ')||(ta?'கிரக யுத்தம் இல்லை':'No Graha Yuddha')],
-      [ta?'யோகி':'Yogi',yogi],
-      [ta?'சஹ யோகி':'Saha Yogi',sahyogi],
-      [ta?'அவ யோகி':'Ava Yogi',avayogi],
-      [ta?'சந்தான திதி':'Santana Thithi',specialTithiText(santanaTithi)],
-      [ta?'தான திதி':'Dana Thithi',specialTithiText(danaTithi)],
-      [ta?'கர்ம திதி':'Karma Thithi',specialTithiText(karmaTithi)],
-      // Keep Bhava Special Features intact. Only the Thithi NUMBER is hidden
-      // in the Thithi Soonyam result; the section itself must remain visible.
-      [ta?'திதி சூன்யம்':'Thithi Soonyam',shunyaText],
-      [ta?'முடக்கு ராசி':'Mudakku Rasi',mudRasiText],
-      [ta?'முடக்கு நட்சத்திரம்':'Mudakku Nakshatra',mudNakText]
-    ];
-    return `<div class="adv-section bhava-special-features"><h3>🔎 ${ta?'பாவ சிறப்பு அம்சங்கள்':'Bhava Special Features'}</h3><div class="adv-table-wrap"><table class="adv-wide bhava-special-table"><thead><tr><th>${ta?'அம்சம்':'Feature'}</th><th>${ta?'கிரகங்கள் / முடிவு':'Planets / Result'}</th></tr></thead><tbody>${rows.map(r=>`<tr><th>${escv(r[0])}</th><td>${escv(r[1])}</td></tr>`).join('')}</tbody></table></div></div>`;
-  }
-
-  function mountBhavaSpecialFeatures(d,birthPanchang,rootId){
+  async function mountBhavaSpecialFeatures(d,birthPanchang,rootId){
     const root=document.getElementById(rootId);
     if(!root) return;
-    // Always remove an older instance before mounting the current one.
     root.querySelectorAll('.bhava-special-features').forEach(el=>el.remove());
+    const {buildBhavaSpecialFeatures}=await import('./offline/bhava-special-features.browser.mjs?v=20261215-bhava-v1');
+    const model=buildBhavaSpecialFeatures(d,birthPanchang,getHoroscopeLang());
+    const ta=getHoroscopeLang()!=='en';
+    const html=`<div class="adv-section bhava-special-features"><h3>🔎 ${ta?'பாவ சிறப்பு அம்சங்கள்':'Bhava Special Features'}</h3><div class="adv-table-wrap"><table class="adv-wide bhava-special-table"><thead><tr><th>${ta?'அம்சம்':'Feature'}</th><th>${ta?'கிரகங்கள் / முடிவு':'Planets / Result'}</th></tr></thead><tbody>${(model?.rows||[]).map(row=>`<tr><th>${esc(row.feature)}</th><td>${esc(row.result)}</td></tr>`).join('')}</tbody></table></div></div>`;
     const host=root.querySelector('.part1-chart-analysis') || root.querySelector('.smv-advanced-part') || root;
-    // buildBhavaSpecialFeatures() returns an HTML STRING, not a DOM Node.
-    // appendChild(string) throws TypeError, so the old code silently failed
-    // inside loadAdvancedAstrology's catch blocks and the whole module vanished.
-    host.insertAdjacentHTML('beforeend', buildBhavaSpecialFeatures(d,birthPanchang));
+    host.insertAdjacentHTML('beforeend',html);
     const mounted=root.querySelector('.bhava-special-features');
-    // If Advanced Analysis has already been organized, ensure this newly
-    // mounted section is routed into Part I / Chart Analysis immediately.
     try{
       const advancedBox=root.classList?.contains('advanced-astro-grid')
         ? root
         : (root.querySelector('.advanced-astro-grid') || root.querySelector('.smv-advanced-shell')?.parentElement);
       const route=advancedBox?.__smvRouteAdvancedSections;
       if(typeof route==='function') route();
-    }catch(_routeErr){ /* rendering must not fail because of organization */ }
+    }catch(_routeErr){ /* section routing does not affect calculation */ }
     return mounted;
   }
 
-  // V339: show sign dignity before friendly/enemy relationship. This is a
-  // display-layer reconciliation; no longitude, Shadbala or house is altered.
   function smvV339Dignity(p){
     const names={'சூரியன்':'Sun','சந்திரன்':'Moon','செவ்வாய்':'Mars','புதன்':'Mercury','குரு':'Jupiter','சுக்கிரன்':'Venus','சனி':'Saturn'};
     const name=names[p?.name], s=p?.strength||{},lon=Number(p?.longitude);
@@ -1040,69 +805,13 @@
 
 
 
-/* SMV V8 NUMEROLOGY — source: user-provided Numerology.pdf (pp. 1–8).
-   Body Number = birth-day digit total; Life Number = full DOB digit total;
-   Name Number = source A–Z value table. Source pair matrix is keyed by Body-Life. */
+/* Shared SMV V8 Numerology renderer; Website and Native use the same calculation module. */
 (function(){
-  const MATRIX={"1-1":[["1,10,19,28","6,15,24","4,13,22,31"],["மஞ்சள்","இளம் நீலம்"],["கனகபுஷ்பராகம்","மாணிக்கம்","தங்கபுஷ்பராகம்"],["கருப்பு","சிகப்பு","காப்பிகலர்"],["8,17,26"]],"1-2":[["1,10,19,28","6,15,24","7,16,25"],["இளம்மஞ்சள்","லேசான நீலம்","இளம்பச்சை"],["கனகபுஷ்பராகம்","முத்து","வைடுரியம்"],["கருப்பு","சிகப்பு"],["8,17,26","9,18,27"]],"1-3":[["1,10,19,28","3,12,21,30","5,14,23"],["இளம்மஞ்சள்","இளம்நீலம்","ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ நிறம்"],["கனகபுஷ்பராகம்","எமிதிஸ்ட்"],["கருப்பு","பச்சை"],["8,17,26"]],"1-4":[["1,10,19,28","6,15,24"],["மஞ்சள்","இளம்நீலம்"],["கனகபுஷ்பராகம்","இளம்நீலக்கல்"],["கருப்பு","சிவப்பு"],["8,17,26"]],"1-5":[["1,10,19,28","5,14,23","6,15,24"],["மஞ்சள்","இளம்நீலம்","சாம்பல்நிறம்"],["மாணிக்கம்","வைரம்","கனகபுஷ்பராகம்"],["கருப்பு","காப்பிகலர்"],["8,17,26"]],"1-6":[["1,10,19,28","6,15,24","9,18,27"],["மஞ்சள்","இளம்நீலம்","பச்சை"],["கனகபுஷ்பராகம்","மாணிக்கம்","மரகதம்"],["கருப்பு","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30","8,17,26"]],"1-7":[["1,10,19,28","2,11,20,29","6,15,24"],["மஞ்சள்","இளம்நீலம்","இளம்பச்சை"],["கனகபுஷ்பராகம்","தங்கபுஷ்பராகம்","வைடுரியம்","முத்து"],["கருப்பு","சிவப்பு"],["9,18,27","8,17,26"]],"1-8":[["1,10,19,28","5,14,23","6,15,24"],["மஞ்சள்","நீலம்"],["தங்கபுஷ்பராகம்","கனகபுஷ்பராகம்"],["கருப்பு","சிவப்பு"],["8,17,26"]],"1-9":[["1,10,19,28","9,18,27","6,15,24"],["மஞ்சள்","நீலம்"],["கனகபுஷ்பராகம்","மாணிக்கம்","தங்கபுஷ்பராகம்"],["கருப்பு","பச்சை"],["7,16,25","8,17,26"]],"2-1":[["7,16,25","6,15,24","1,10,19,28"],["மஞ்சள்","வெளிர்நீலம்","இளம்பச்சை"],["தங்கபுஷ்பராகம்","வைடுரியம்","முத்து"],["கருப்பு","சிவப்பு"],["9,18,27","8,17,26"]],"2-2":[["7,16,25","6,15,24"],["பச்சை","இளநீலம்"],["வைடுரியம்","முத்து"],["சிகப்பு"],["9,18,27"]],"2-3":[["7,16,25","3,12,21,30","5,14,23"],["இளம்மஞ்சள்","இளநீலம்"],["வைடுரியம்","முத்து"],["சிகப்பு"],["9,18,27","6,15,24"]],"2-4":[["6,15,24","2,11,20,29","1,10,19,28"],["இளம்மஞ்சள்","இளநீலம்","பச்சை"],["வைடுரியம்","முத்து"],["கருப்பு","சிவப்பு"],["9,18,27","8,17,26"]],"2-5":[["7,16,25","5,14,23","6,15,24"],["பச்சை","சாம்பல்நிறம்"],["வைடுரியம்","முத்து","சந்திரகாந்தக்கல்"],["சிவப்பு"],["9,18,27"]],"2-6":[["7,16,25","6,15,24"],["இளநீலம்","பச்சை"],["வைடுரியம்","சந்திரகாந்தக்கல்","ஜேட்"],["சிவப்பு","ஆரஞ்சு","ரோஸ்","கத்தரிப்பூ"],["9,18,27"]],"2-7":[["6,15,24","7,16,25"],["இளம்மஞ்சள்","வெளிர்நீலம்","பச்சை"],["வைடுரியம்","முத்து","சந்திரகாந்தக்கல்","ஜேட்"],["சிவப்பு"],["9,18,27"]],"2-8":[["7,16,25","5,14,23","6,15,24"],["பச்சை","கருநீலம்","மஞ்சள்"],["வைடுரியம்","முத்து","சந்திரகாந்தக்கல்"],["கருப்பு","சிவப்பு"],["9,18,27"]],"2-9":[["6,15,24","5,14,23"],["இளநீலம்","இளம்மஞ்சள்"],["வைடுரியம்","முத்து","சந்திரகாந்தக்கல்"],["சிவப்பு"],["9,18,27"]],"3-1":[["3,12,21,30","9,18,27","1,10,19,28"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","நீலம்","மஞ்சள்"],["தங்கபுஷ்பராகம்","கனகபுஷ்பராகம்","எமிதிஸ்ட்"],["கருப்பு","பச்சை"],["6,15,24"]],"3-2":[["3,12,21,30","7,16,25","5,14,23"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["எமிதிஸ்ட்","சந்திரகாந்தக்கல்","டைகர்ஸ் ஐ"],["பச்சை","சிகப்பு"],["6,15,24","9,18,27"]],"3-3":[["3,12,21,30","9,18,27","5,14,23"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["எமிதிஸ்ட்"],["பச்சை"],["6,15,24"]],"3-4":[["3,12,21,30","1,10,19,28"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","இளம்மஞ்சள்","இளம்நீலம்"],["கனகபுஷ்பராகம்","எமிதிஸ்ட்"],["பச்சை"],["6,15,24"]],"3-5":[["3,12,21,30","5,14,23","9,18,27"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","சாம்பல்நிறம்","இளம்நீலம்"],["எமிதிஸ்ட்","வைரம்","சிர்கான்"],["பச்சை"],["6,15,24"]],"3-6":[["1,10,19,28","9,18,27"],["இளநீலம்","இளமஞ்சள்"],["தங்கபுஷ்பராகம்","கனகபுஷ்பராகம்","வெண்புஷ்பராகம்"],[],[]],"3-7":[["2,11,20,29","3,12,21,30"],["இளநீலம்","ஆரஞ்சு","கத்தரிப்பூ","மஞ்சள்"],["எமிதிஸ்ட்","வைடுரியம்"],["சிகப்பு"],["6,15,24"]],"3-8":[["3,12,21,30","5,14,23","1,10,19"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","மஞ்சள்"],["எமிதிஸ்ட்","நீலக்கல்"],["சிகப்பு","கருப்பு","பச்சை"],["6,15,24","8,17,26"]],"3-9":[["3,12,21,30","5,14,23","1,10,19"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","சிகப்பு"],["எமிதிஸ்ட்","பவளம்","நவரத்தினம்"],["பச்சை"],["6,15,24","2,11,20,29","7,16,25"]],"4-1":[["1,10,19,28","6,15,24"],["மஞ்சள்","நீலம்"],["கோமேதகம்","இளம்நீலக்கல்"],["கருப்பு","சிகப்பு"],["8,17,26"]],"4-2":[["6,15,24","1,10,19,28"],["மஞ்சள்","இளம்நீலம்","சந்தனகலர்","வெளிர்பச்சை"],["கோமேதகம்","இளம்நீலக்கல்"],["கருப்பு","சிகப்பு","காபிகலர்"],["8,17,26"]],"4-3":[["1,10,19,28","3,12,21,30"],["மஞ்சள்","இளம்நீலம்","கத்தரிப்பூ","ரோஸ்","ஆரஞ்சு"],["கோமேதகம்","இளம்நீலக்கல்"],["கருப்பு","சிகப்பு","பச்சை"],["8,17,26","6,15,24"]],"4-4":[["1,10,19,28","6,15,24"],["மஞ்சள்","இளம்நீலம்","சந்தனகலர்"],["கோமேதகம்","வெளிர்நீலக்கல்"],["கருப்பு","சிகப்பு","காபிகலர்"],["8,17,26"]],"4-5":[["1,10,19,28","6,15,24","5,14,23"],["மஞ்சள்","இளம்நீலம்","சந்தனகலர்","சாம்பல்நிறம்"],["கோமேதகம்","வைரம்","இளம்நீலக்கல்"],["கருப்பு","சிகப்பு","காபிகலர்"],["8,17,26"]],"4-6":[["1,10,19,28","6,15,24"],["மஞ்சள்","இளம்நீலம்","இளம்பச்சை"],["கோமேதகம்","இளம்நீலக்கல்"],["கருப்பு","சிகப்பு","கத்தரிப்பூ"],["8,17,26","3,12,21,30"]],"4-7":[["6,15,24","1,10,19,28"],["மஞ்சள்","இளம்நீலம்","இளம்பச்சை"],["கோமேதகம்","இளம்நீலக்கல்"],["கருப்பு","சிகப்பு","காபிகலர்"],["8,17,26","9,18,27"]],"4-8":[["1,10,19,28","6,15,24","5,14,23"],["மஞ்சள்","நீலம்","இளம்நீலம்"],["கோமேதகம்","நீலக்கல்"],["கருப்பு","சிகப்பு","காபிகலர்"],["8,17,26"]],"4-9":[["6,15,24","1,10,19,28","5,14,23"],["மஞ்சள்","நீலம்","சிவப்பு"],["கோமேதகம்","இளம்நீலக்கல்"],["கருப்பு","காபிகலர்"],["8,17,26","2,11,20,29","7,16,25"]],"5-1":[["5,14,23","1,10,19,28","6,15,24"],["சாம்பல்நிறம்","மஞ்சள்","இளநீலம்"],["வைரம்","ஜிர்கான்","கனகபுஷ்பராகம்"],["கருப்பு"],[]],"5-2":[["5,14,23","7,16,25"],["சாம்பல்நிறம்","இளம்பச்சை","இளநீலம்"],["வைரம்","ஜிர்கான்","டைகர்ஸ் ஐ","மூன்ஸ்டோன்"],["சிகப்பு"],["9,18,27"]],"5-3":[["5,14,23","3,12,21,30","9,18,27"],["இளநீலம்","சாம்பல்நிறம்","ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["வைரம்","ஜிர்கான்","எமிதிஸ்ட்"],["பச்சை"],["6,15,24"]],"5-4":[["5,14,23","1,10,19,28","6,15,24"],["இளமஞ்சள்","இளநீலம்","சாம்பல்நிறம்"],["வைரம்","ஜிர்கான்","கோமேதகம்"],["கருப்பு"],[]],"5-5":[["5,14,23","9,18,27","3,12,21,30"],["சாம்பல்நிறம்"],["வைரம்","ஜிர்கான்"],[],[]],"5-6":[["5,14,23","6,15,24","1,10,19,28"],["சாம்பல்நிறம்","இளம்பச்சை","இளநீலம்"],["வைரம்","ஜிர்கான்","மரகதம்"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30"]],"5-7":[["5,14,23","2,11,20,29","6,15,24"],["சாம்பல்நிறம்","பச்சை","இளநீலம்","இளமஞ்சள்"],["வைரம்","ஜிர்கான்"],["சிகப்பு"],["9,18,27"]],"5-8":[["5,14,23","6,15,24","1,10,19,28"],["நீலம்","சாம்பல்நிறம்"],["வைரம்","ஜிர்கான்"],["கருப்பு","சிகப்பு"],[]],"5-9":[["5,14,23","9,18,27","6,15,24","3,12,21,30"],["சிகப்பு","சாம்பல்நிறம்"],["வைரம்","ஜிர்கான்","பவளம்"],["பச்சை"],["2,11,20,29","7,16,25"]],"6-1":[["1,10,19,28","6,15,24","9,18,27"],["மஞ்சள்","பச்சை"],["எமரால்ட் (மரகதம்)"],["ஆரஞ்சு","ரோஸ்"],["3,12,21,30"]],"6-2":[["6,15,24","7,16,25","1,10,19,28"],["பச்சை","இளநீலம்"],["மரகதம்","ஜேட்","டைகர்ஸ் ஐ","மூன்ஸ்டோன்"],["சிகப்பு","ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30"]],"6-3":[["1,10,19,28","9,18,27"],["இளம்மஞ்சள்","இளநீலம்"],["தங்கபுஷ்பராகம்","கனகபுஷ்பராகம்"],[],[]],"6-4":[["6,15,24","1,10,19,28"],["பச்சை","இளநீலம்","மஞ்சள்"],["மரகதம்","கோமேதகம்"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","கருப்பு","சிவப்பு"],["3,12,21,30"]],"6-5":[["6,15,24","1,10,19,28","5,14,23"],["பச்சை","நீலம்","சாம்பல்நிறம்","மஞ்சள்"],["மரகதம்"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30"]],"6-6":[["1,10,19,28","6,15,24","9,18,27"],["பச்சை","வெளிர்நீலம்"],["மரகதம்"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30"]],"6-7":[["6,15,24","2,11,20,29"],["பச்சை","இளநீலம்","இளம்மஞ்சள்"],["மரகதம்","ஜேட்"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ","சிவப்பு"],["3,12,21,30","9,18,27"]],"6-8":[["6,15,24","5,14,23"],["நீலம்","பச்சை","மஞ்சள்"],["மரகதம்","நீலக்கல்"],["கருப்பு","சிவப்பு","ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30"]],"6-9":[["6,15,24","9,18,27"],["இளம்பச்சை","சிகப்பு","இளநீலம்"],["மரகதம்","பவளம்"],["ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["3,12,21,30"]],"7-1":[["6,15,24","1,10,19,28","2,11,20,29"],["பச்சை","மஞ்சள்","நீலம்","சந்தனநிறம்"],["மூன்ஸ்டோன்","முத்து","வைடுரியம்","தங்கபுஷ்பராகம்","கனகபுஷ்பராகம்"],["கருப்பு","சிகப்பு"],["9,18,27","8,17,26"]],"7-2":[["6,15,24","2,11,20,29"],["பச்சை","இளநீலம்","மஞ்சள்"],["வைடுரியம்","சந்திரகாந்தக்கல்","டைகர்ஸ் ஐ"],["சிகப்பு"],["9,18,27"]],"7-3":[["2,11,20,29","5,14,23","3,12,21,30"],["இளநீலம்","இளம்மஞ்சள்"],["வைடுரியம்","முத்து","மூன்ஸ்டோன்","டைகர்ஸ் ஐ"],["சிகப்பு"],["9,18,27","6,15,24"]],"7-4":[["6,15,24","1,10,19,28","2,11,20,29"],["பச்சை","மஞ்சள்","நீலம்"],["வைடுரியம்","மூன்ஸ்டோன்","கோமேதகம்","டைகர்ஸ் ஐ"],["சிகப்பு","கருப்பு"],["9,18,27","8,17,26"]],"7-5":[["2,11,20,29","5,14,23","6,15,24"],["பச்சை","மஞ்சள்","சாம்பல்நிறம்","லேசானநீலம்"],["வைடுரியம்","டைகர்ஸ் ஐ","மூன்ஸ்டோன்","வைரம்"],["சிகப்பு","கருப்பு"],["9,18,27"]],"7-6":[["2,11,20,29","6,15,24","1,10,19,28"],["பச்சை","இளநீலம்","இளம்மஞ்சள்"],["வைடுரியம்","மூன்ஸ்டோன்","டைகர்ஸ் ஐ"],["ரோஸ்","ஆரஞ்சு","சிகப்பு","கத்தரிப்பூ"],["9,18,27","3,12,21,30"]],"7-7":[["2,11,20,29","6,15,24","5,14,23"],["பச்சை","இளநீலம்","இளம்மஞ்சள்"],["வைடுரியம்","முத்து","மூன்ஸ்டோன்","டைகர்ஸ் ஐ"],["சிகப்பு"],["9,18,27"]],"7-8":[["2,11,20,29","5,14,23","6,15,24"],["பச்சை","நீலம்","மஞ்சள்"],["வைடுரியம்","மூன்ஸ்டோன்","டைகர்ஸ் ஐ"],["சிகப்பு"],["9,18,27","8,17,26"]],"7-9":[["6,15,24","5,14,23"],["இளநீலம்","இளம்மஞ்சள்","மஞ்சள்"],["வைடுரியம்","மூன்ஸ்டோன்","டைகர்ஸ் ஐ"],[],[]],"8-1":[["5,14,23","6,15,24","1,10,19,28"],["நீலம்","மஞ்சள்"],["நீலக்கல்","கனகபுஷ்பராகம்","நீல அக்வாமரின்"],["கருப்பு","சிகப்பு"],["8,17,26"]],"8-2":[["5,14,23","6,15,24","7,16,25"],["நீலம்","பச்சை","மஞ்சள்"],["நீலக்கல்","வைடுரியம்","சந்திரகாந்தக்கல்","டைகர்ஸ் ஐ"],["கருப்பு","சிகப்பு"],["9,18,27","8,17,26"]],"8-3":[["5,14,23","3,12,21,30","1,10,19,28"],["நீலம்","மஞ்சள்","கத்தரிப்பூ"],["நீலக்கல்","எமிதிஸ்ட்"],["கருப்பு","சிகப்பு","பச்சை"],["8,17,26","6,15,24"]],"8-4":[["5,14,23","6,15,24","1,10,19,28"],["நீலம்","மஞ்சள்"],["நீலக்கல்","இளம்நீலக்கல்","கோமேதகம்"],["கருப்பு","சிகப்பு"],["9,18,27"]],"8-5":[["5,14,23","6,15,24","1,10,19,28"],["நீலம்","மஞ்சள்","சாம்பல்நிறம்"],["நீலக்கல்","வைரம்"],["கருப்பு","சிகப்பு"],["8,17,26"]],"8-6":[["5,14,23","6,15,24","1,10,19,28"],["நீலம்","பச்சை","மஞ்சள்"],["நீலக்கல்","மரகதம்"],["கருப்பு","சிகப்பு"],["3,12,21,30","8,17,26"]],"8-7":[["5,14,23","6,15,24"],["நீலம்","மஞ்சள்","பச்சை"],["முத்து","நீலக்கல்","வைடுரியம்","மூன்ஸ்டோன்"],["கருப்பு","சிகப்பு"],["8,17,26"]],"8-8":[["5,14,23","6,15,24","1,10,19,28"],["நீலம்","மஞ்சள்"],["நீலக்கல்"],["கருப்பு","சிகப்பு"],["9,18,27"]],"8-9":[["5,14,23","6,15,24","9,18,27","1,10,19,28"],["நீலம்","மஞ்சள்"],["நீலக்கல்","நீல அக்வாமரின்"],["கருப்பு","பச்சை"],["8,17,26","7,16,25","2,11,20,29"]],"9-1":[["5,14,23","6,15,24","9,18,27","1,10,19,28"],["இளநீலம்","மஞ்சள்","சிகப்பு"],["பவளம்","மாணிக்கம்","கனகபுஷ்பராகம்","தங்கபுஷ்பராகம்","நவரத்தினம்"],["கருப்பு","பச்சை"],["2,11,20,29","7,16,25"]],"9-2":[["6,15,24","5,14,23"],["இளநீலம்","மஞ்சள்","நீலம்"],["மூன்ஸ்டோன்","வைடுரியம்","டைகர்ஸ் ஐ"],[],[]],"9-3":[["9,18,27","5,14,23","3,12,21,30"],["இளநீலம்","மஞ்சள்","சிகப்பு","கத்தரிப்பூ","ரோஸ்","ஆரஞ்சு"],["பவளம்","எமிதிஸ்ட்","நவரத்தினம்"],["பச்சை"],["2,11,20,29","7,16,25"]],"9-4":[["9,18,27","5,14,23","1,10,19,28","6,15,24"],["இளநீலம்","சிகப்பு","இளம்மஞ்சள்"],["பவளம்","கோமேதகம்","இளம்நீலக்கல்","நவரத்தினம்"],["பச்சை","கருப்பு"],["2,11,20,29","7,16,25"]],"9-5":[["9,18,27","5,14,23","6,15,24"],["இளநீலம்","சிகப்பு","சாம்பல்நிறம்"],["பவளம்","வைரம்","நவரத்தினம்"],["பச்சை"],["2,11,20,29","7,16,25"]],"9-6":[["9,18,27","1,10,19,28","6,15,24"],["இளநீலம்","சிகப்பு","இளம்மஞ்சள்"],["பவளம்"],["கரும்பச்சை","ரோஸ்","ஆரஞ்சு","கத்தரிப்பூ"],["2,11,20,29","7,16,25"]],"9-7":[["6,15,24"],["இளநீலம்","மஞ்சள்"],["மூன்ஸ்டோன்","வைடுரியம்"],[],[]],"9-8":[["6,15,24","5,14,23","9,18,27"],["சிகப்பு","நீலம்","மஞ்சள்"],["பவளம்","நீலக்கல்"],["கருப்பு","காப்பிகலர்","பச்சை"],["2,11,20,29","7,16,25","8,17,26"]],"9-9":[["6,15,24","5,14,23","9,18,27"],["சிகப்பு","நீலம்","மஞ்சள்"],["பவளம்"],["பச்சை"],["2,11,20,29","7,16,25"]]};
-  const PLANETS={1:['Sun','சூரியன்'],2:['Moon','சந்திரன்'],3:['Jupiter','குரு'],4:['Rahu','ராகு'],5:['Mercury','புதன்'],6:['Venus','சுக்கிரன்'],7:['Ketu','கேது'],8:['Saturn','சனி'],9:['Mars','செவ்வாய்']};
-  const LETTER={A:1,J:1,I:1,Y:1,Q:1,B:2,K:2,R:2,C:3,G:3,L:3,S:3,D:4,M:4,T:4,E:5,H:5,N:5,X:5,U:6,V:6,W:6,O:7,Z:7,F:8,P:8};
-  const COLOR_EN={'மஞ்சள்':'Yellow','இளம் நீலம்':'Light Blue','இளநீலம்':'Light Blue','இளம்மஞ்சள்':'Light Yellow','இளமஞ்சள்':'Light Yellow','லேசான நீலம்':'Pale Blue','லேசானநீலம்':'Pale Blue','வெளிர்நீலம்':'Pale Blue','பச்சை':'Green','இளம்பச்சை':'Light Green','வெளிர்பச்சை':'Pale Green','நீலம்':'Blue','கருநீலம்':'Dark Blue','சாம்பல்நிறம்':'Grey','ரோஸ்':'Rose / Pink','ஆரஞ்சு':'Orange','கத்தரிப்பூ':'Violet','கத்தரிப்பூ நிறம்':'Violet','சிகப்பு':'Red','சிவப்பு':'Red','சந்தனகலர்':'Sandal','சந்தனநிறம்':'Sandal','கருப்பு':'Black','காப்பிகலர்':'Coffee / Brown','கரும்பச்சை':'Dark Green'};
-  const GEM_EN={'கனகபுஷ்பராகம்':'Kanaka Pushparagam','மாணிக்கம்':'Ruby','தங்கபுஷ்பராகம்':'Thanga Pushparagam','முத்து':'Pearl','வைடுரியம்':"Cat's Eye",'எமிதிஸ்ட்':'Amethyst','இளம்நீலக்கல்':'Light Blue Stone','வெளிர்நீலக்கல்':'Pale Blue Stone','மரகதம்':'Emerald','எமரால்ட் (மரகதம்)':'Emerald','சந்திரகாந்தக்கல்':'Moonstone','மூன்ஸ்டோன்':'Moonstone','ஜேட்':'Jade','டைகர்ஸ் ஐ':"Tiger's Eye",'கோமேதகம்':'Hessonite','வைரம்':'Diamond','சிர்கான்':'Zircon','ஜிர்கான்':'Zircon','பவளம்':'Coral','நவரத்தினம்':'Navaratna','நீலக்கல்':'Blue Sapphire','நீல அக்வாமரின்':'Blue Aquamarine','வெண்புஷ்பராகம்':'White Pushparagam'};
-  const reduce=n=>{n=Math.abs(Number(n)||0); while(n>9)n=String(n).split('').reduce((a,c)=>a+(+c||0),0); return n||0;};
-  const tamilToLatin=(src)=>{
-    let s=String(src||'').normalize('NFC');
-    const indep={'அ':'A','ஆ':'A','இ':'I','ஈ':'I','உ':'U','ஊ':'U','எ':'E','ஏ':'E','ஐ':'AI','ஒ':'O','ஓ':'O','ஔ':'AU'};
-    const cons={'க':'K','ங':'N','ச':'S','ஞ':'N','ட':'T','ண':'N','த':'T','ந':'N','ப':'P','ம':'M','ய':'Y','ர':'R','ல':'L','வ':'V','ழ':'L','ள':'L','ற':'R','ன':'N','ஜ':'J','ஷ':'S','ஸ':'S','ஹ':'H'};
-    const vowel={'ா':'A','ி':'I','ீ':'I','ு':'U','ூ':'U','ெ':'E','ே':'E','ை':'AI','ொ':'O','ோ':'O','ௌ':'AU'};
-    let out='';
-    for(let i=0;i<s.length;i++){
-      const ch=s[i];
-      if(indep[ch]){out+=indep[ch];continue;}
-      if(cons[ch]){
-        const nx=s[i+1]||''; out+=cons[ch];
-        if(nx==='்'){i++;continue;}
-        if(vowel[nx]){out+=vowel[nx];i++;continue;}
-        out+='A'; continue;
-      }
-      if(/[A-Za-z]/.test(ch))out+=ch.toUpperCase();
-    }
-    return out;
-  };
-  const calc=(name,dob)=>{
-    const parts=String(dob||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if(!parts)return null;
-    const y=parts[1],m=parts[2],d=parts[3];
-    const body=reduce(Number(d));
-    const life=reduce((y+m+d).split('').reduce((a,c)=>a+(+c||0),0));
-    const latin=/[\u0B80-\u0BFF]/.test(String(name||''))?tamilToLatin(name):String(name||'').toUpperCase();
-    const nameTotal=[...latin].reduce((a,c)=>a+(LETTER[c]||0),0);
-    const nameNumber=nameTotal?reduce(nameTotal):0;
-    return {body,life,nameNumber,nameTotal,latin,profile:MATRIX[body+'-'+life]||null};
-  };
-  const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const list=(arr,lang,kind)=>{if(!arr||!arr.length)return lang==='ta'?'இல்லை':'None'; return arr.map(x=>lang==='ta'?x:(kind==='color'?(COLOR_EN[x]||x):kind==='gem'?(GEM_EN[x]||x):x)).join(', ');};
-  window.__smvRenderNumerologyModule=function(name,dob,lang){
-    const ta=lang==='ta', r=calc(name,dob);
-    if(!r)return `<div class="adv-section numerology-module"><p class="small">${ta?'எண் கணிதத்திற்கு பிறந்த தேதி தேவை.':'Date of birth is required for Numerology.'}</p></div>`;
-    const p=r.profile||[[],[],[],[],[]];
-    const planet=n=>n?(ta?PLANETS[n][1]:PLANETS[n][0]):'—';
-    const num=n=>n?`${n} (${planet(n)})`:'—';
-    const rows=[
-      [ta?'பிறந்த தேதி':'Date of Birth',dob],
-      [ta?'பெயர்':'Name',name||'—'],
-      [ta?'உடல் எண்':'Body Number',num(r.body)],
-      [ta?'உயிர் எண்':'Life Number',num(r.life)],
-      [ta?'பெயர் எண்':'Name Number',num(r.nameNumber)],
-      [ta?'யோகமான தேதிகள்':'Lucky Dates',list(p[0],lang)],
-      [ta?'யோகமான நிறங்கள்':'Lucky Colors',list(p[1],lang,'color')],
-      [ta?'யோகமான மோதிரக்கல்':'Lucky Gemstones',list(p[2],lang,'gem')],
-      [ta?'ஆகாத நிறங்கள்':'Unfavourable Colors',list(p[3],lang,'color')],
-      [ta?'ஆகாத தேதிகள்':'Unfavourable Dates',list(p[4],lang)]
-    ];
-    const trs=rows.map(x=>`<tr><th style="text-align:left;white-space:normal">${esc(x[0])}</th><td>${esc(x[1])}</td></tr>`).join('');
-    const translit=/[\u0B80-\u0BFF]/.test(String(name||''))?`<p class="small" style="margin-top:10px">${ta?'குறிப்பு: PDF-இல் பெயர் எண் A–Z எழுத்து மதிப்புகளால் கொடுக்கப்பட்டுள்ளது. தமிழ் பெயர் உள்ளீட்டில் phonetic transliteration செய்து அதே A–Z மதிப்புகள் பயன்படுத்தப்படுகின்றன.':'Note: the source defines Name Number with A–Z values. Tamil-script names are phonetically transliterated before applying the same A–Z values.'}</p>`:'';
-    return `<div class="adv-section numerology-module"><h3>🔢 ${ta?'எண் கணித முடிவு':'Numerology Result'}</h3><div class="adv-table-wrap"><table class="adv-wide"><tbody>${trs}</tbody></table></div>${translit}</div>`;
+  let modulePromise;
+  window.__smvRenderNumerologyModule = async function(name, dob, lang) {
+    modulePromise ||= import('./offline/numerology.browser.mjs?v=20261215-shared-numerology-v1');
+    const module = await modulePromise;
+    return module.renderNumerologyModule(name, dob, lang);
   };
 })();
 
@@ -1144,7 +853,7 @@
     if(ishtaSection&&bhavaSection)ishtaSection.insertAdjacentElement('afterend',bhavaSection);
   }
 
-  function renderAdvancedAstrology(data, lang, rootId){
+  async function renderAdvancedAstrology(data, lang, rootId){
     window.__smvDeitiesData=data;
     const box=document.getElementById(rootId); if(!box)return;
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1451,7 +1160,7 @@
     try{
       const __numName=(lang==='ta'?document.getElementById('tamilAstroName')?.value:document.getElementById('englishAstroName')?.value)||'';
       const __numDob=(lang==='ta'?document.getElementById('tamilDob')?.value:document.getElementById('englishDob')?.value)||data?.birthDate||data?.date||'';
-      if(typeof window.__smvRenderNumerologyModule==='function') h+=window.__smvRenderNumerologyModule(__numName,__numDob,lang);
+      if(typeof window.__smvRenderNumerologyModule==='function') h+=await window.__smvRenderNumerologyModule(__numName,__numDob,lang);
     }catch(__numErr){console.warn('Numerology section failed:',__numErr);}
 
     const pendingBhavaSpecial=box.querySelector('.bhava-special-features');
@@ -2081,6 +1790,37 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       root.insertAdjacentHTML('beforeend',h);
     }catch(e){root.insertAdjacentHTML('beforeend',`<div class="error"><b>${ta?'கோச்சாரம் / பஞ்சாங்கம் உருவாக்க முடியவில்லை.':'Transit / Panchang could not be calculated.'}</b><p class="small">${esc(e?.message||e)}</p></div>`);}
   }
+  async function renderSharedAdvancedTransitAnalysis(natal, transit, lang, rootId){
+    const root=document.getElementById(rootId); if(!root)return;
+    const ta=lang==='ta';
+    const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    try{
+      const {buildAdvancedTransitDetails}=await import('./offline/advanced-transit-details.browser.mjs?v=20261215-advanced-transit-v1');
+      const details=buildAdvancedTransitDetails(natal,transit,lang,natal?.sahams?.items||[]);
+      const table=(heads,rows)=>`<div class="adv-table-wrap"><table class="adv-wide"><thead><tr>${heads.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${heads.length}">${ta?'தரவு இல்லை':'No data.'}</td></tr>`}</tbody></table></div>`;
+      const parts=[
+        [ta?'ஜன்ம ராசியிலிருந்து கோச்சாரம்':'Transits from Janma Rasi',[ta?'கிரகம்':'Planet',ta?'ராசி':'Rasi',ta?'சந்திரனிலிருந்து பாவம்':'House from Moon',ta?'நிலை':'Status',ta?'பொதுப் பலன்':'General Result'],details.transitsFromJanmaRasi.map(x=>[x.planet,x.rasi,x.houseFromMoon,x.status,x.meaning])],
+        [ta?'லக்னத்திலிருந்து கோச்சாரம்':'Transits from Natal Lagna',[ta?'கிரகம்':'Planet',ta?'ராசி':'Rasi',ta?'லக்னத்திலிருந்து பாவம்':'House from Lagna',ta?'நீளவியல்':'Longitude'],details.transitsFromNatalLagna.map(x=>[x.planet,x.rasi,x.houseFromLagna,x.longitude])],
+        [ta?'நடப்பு–பிறப்பு கிரகத் தொடர்புகள்':'Transit–Natal Planet Contacts',[ta?'கோச்சார கிரகம்':'Transit Planet',ta?'பிறப்பு கிரகம்':'Natal Planet',ta?'தூரம்':'Orb',ta?'இயக்கம்':'Motion'],details.transitNatalContacts.map(x=>[x.transitPlanet,x.natalPlanet,x.orb,x.motion])],
+        [ta?'நவாம்ச (D9) செயல்படுத்தல்':'Navamsa (D9) Activation',[ta?'கோச்சார கிரகம்':'Transit Planet',ta?'D9 ராசி':'D9 Sign',ta?'செயல்படும் பிறப்பு கிரகங்கள்':'Activated Natal Planets'],details.d9Activations.map(x=>[x.planet,x.d9Rasi,x.activatedPlanets])],
+        [ta?'பிறப்பு சஹம் அருகாமை':'Transit Near Natal Sahams',[ta?'கிரகம்':'Planet',ta?'சஹம்':'Saham',ta?'தூரம்':'Orb',ta?'ராசி':'Rasi'],details.sahamContacts.map(x=>[x.planet,x.saham,x.orb,x.rasi])],
+        [ta?'மூர்த்தி பலன்':'Murthi Results',[ta?'கிரகம்':'Planet',ta?'ராசி':'Rasi',ta?'சந்திரனிலிருந்து பாவம்':'House from Moon',ta?'மூர்த்தி':'Murthi',ta?'பலன்':'Result'],details.murthis.map(x=>[x.planet,x.rasi,x.houseFromMoon,x.murthi,x.result])],
+        [ta?'ராசி கோச்சார வேதை':'Rasi Gochara Vedha',[ta?'கிரகம்':'Planet',ta?'கோச்சார ராசி':'Transit Rasi',ta?'பாவம்':'House',ta?'வேதை பாவம்':'Vedha House',ta?'தடுக்கும் கிரகங்கள்':'Obstructors'],details.vedha.map(x=>[x.planet,x.transitRasi,x.house,x.vedhaHouse,x.obstructors])],
+        [ta?'தாரா பலன் மற்றும் சிறப்பு நட்சத்திரங்கள்':'Tara Results & Special Nakshatras',[ta?'கிரகம்':'Planet',ta?'நட்சத்திரம்':'Nakshatra',ta?'ஜன்மத்திலிருந்து எண்ணிக்கை':'Count from Janma',ta?'தாரை':'Tara',ta?'நிலை':'Result',ta?'சிறப்பு நட்சத்திரம்':'Special Star'],details.taras.map(x=>[x.planet,x.nakshatra,x.count,x.tara,x.result,x.special])],
+        [ta?'சிறப்பு நட்சத்திர வரையறைகள்':'Special Nakshatra Definitions',[ta?'வகை':'Name',ta?'எண்ணிக்கை':'Count',ta?'நட்சத்திரம்':'Nakshatra',ta?'குறிக்கும் துறை':'Indication'],details.specialNakshatras.map(x=>[x.name,x.count,x.nakshatra,x.area])],
+        [ta?'நட்சத்திர அடிப்படையிலான பார்வைகள்':'Nakshatra-based Aspects',[ta?'கிரகம்':'Planet',ta?'மூல நட்சத்திரம்':'From Star',ta?'இடைவெளி':'Offset',ta?'பார்வை பெறும் நட்சத்திரம்':'Aspected Star',ta?'தன்மை':'Nature'],details.nakshatraAspects.map(x=>[x.planet,x.fromNakshatra,x.offset,x.toNakshatra,x.nature])],
+        [ta?'நட்சத்திரம் – உடல் பகுதிகள்':'Nakshatra & Body Parts',[ta?'கிரகக் குழு':'Planet Group',ta?'நட்சத்திர எண்ணிக்கை':'Star Count',ta?'உடல் பகுதி':'Body Part',ta?'பொதுப் பலன்':'General Result'],details.bodyParts.map(x=>[x.planet,x.starCount,x.bodyPart,x.result])],
+        [ta?'லட்டா':'Latta',[ta?'கிரகம்':'Planet',ta?'நடப்பு நட்சத்திரம்':'Transit Star',ta?'எண்ணிக்கை':'Count',ta?'திசை':'Direction',ta?'லட்டா நட்சத்திரம்':'Latta Star',ta?'ஜன்ம / லக்னத் தொடர்பு':'Janma / Lagna Hit'],details.latta.map(x=>[x.planet,x.transitNakshatra,x.count,x.direction,x.lattaNakshatra,x.janmaLagnaHit])],
+      ];
+      const html=`<div class="adv-section v5-module shared-advanced-transit"><h3>🌟 ${ta?'விரிவான நட்சத்திரக் கோச்சார ஆய்வு':'Detailed Nakshatra Transit Analysis'}</h3><p class="small"><b>${ta?'ஜன்ம நட்சத்திரம்':'Janma Nakshatra'}:</b> ${esc(details.janmaNakshatra)} · <b>${ta?'லக்ன நட்சத்திரம்':'Lagna Nakshatra'}:</b> ${esc(details.lagnaNakshatra)}</p>${parts.map(([heading,heads,rows])=>`<h4>${esc(heading)}</h4>${table(heads,rows)}`).join('')}</div>`;
+      const target=root.querySelector?.('.smv-advanced-part.transit-analysis')||root;
+      target.insertAdjacentHTML('beforeend',html);
+    }catch(error){
+      const target=root.querySelector?.('.smv-advanced-part.transit-analysis')||root;
+      target.insertAdjacentHTML('beforeend',`<div class="error">${ta?'விரிவான கோச்சார ஆய்வை உருவாக்க முடியவில்லை.':'Detailed transit analysis could not be generated.'} ${esc(error?.message||error)}</div>`);
+    }
+  }
+
   function renderBookTransitAnalysis(natal, transit, lang, rootId){
     const root=document.getElementById(rootId); if(!root)return;
     const ta=lang==='ta';
@@ -2295,12 +2035,12 @@ try{
       const {buildSubhaJanana}=await import('./subha-janana.mjs');
       const subhaJanana=await buildSubhaJanana(bp||{requested:{date,time}},fullChart,{...birthMetadata,date,time,lat:Number(lat),lon:Number(lon)},lang);
       if(birthSlot) birthSlot.innerHTML=await renderBirthTimePanchang(bp||{requested:{date,time}},lang,date,time,subhaJanana,birthMetadata.name);
-      if(bp) mountBhavaSpecialFeatures({...((chart&&typeof chart==='object')?chart:{}), ...((bp&&typeof bp==='object')?bp:{})},bp,rootId);
+      if(bp) await mountBhavaSpecialFeatures({...((chart&&typeof chart==='object')?chart:{}), ...((bp&&typeof bp==='object')?bp:{})},bp,rootId);
 
       window.__smvAdvancedDataByRoot=window.__smvAdvancedDataByRoot||{};
       window.__smvAdvancedDataByRoot[rootId]=advancedData;
       try{
-       renderAdvancedAstrology(
+       await renderAdvancedAstrology(
   window.__smvApplyKotaNameCalculation(
     {
       ...((chart&&typeof chart==='object')?chart:{}),
@@ -2319,8 +2059,7 @@ try{
           transitSlot.innerHTML='';
           renderTransitPanchang(tr||{},pr||{},lang,transitSlot.id);
           const _natalForTransit={...(chart||{}),sahams:advancedData?.v5?.sahams||chart?.sahams||{}};
-          renderTopic26SpecialNakshatraDetails(_natalForTransit,tr||{},lang,rootId);
-          renderBookTransitAnalysis(_natalForTransit,tr||{},lang,rootId);
+          await renderSharedAdvancedTransitAnalysis(_natalForTransit,tr||{},lang,rootId);
         }
 
         root.__smvRouteAdvancedSections?.();

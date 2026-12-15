@@ -3,6 +3,7 @@ package in.smvastroservices.horoscope;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.View;
@@ -113,17 +114,39 @@ final class SudarshanaChakraView extends View {
                 canvas.drawLine(x1, y1, x2, y2, line);
             }
 
-            float mid = (radius + innerRadius) / 2f;
-            numberPaint.setTextSize(Math.max(dp(8), band * 0.20f));
-            planetPaint.setTextSize(Math.max(dp(6), band * 0.14f));
             for (int h = 0; h < 12; h++) {
+                float start = -105f + h * 30f;
+                Path wedge = annularSector(cx, cy, radius, innerRadius, start, 30f);
+                int save = canvas.save();
+                canvas.clipPath(wedge);
+
                 double angle = Math.toRadians(-90 + h * 30 + 15);
-                float x = cx + (float) Math.cos(angle) * mid;
-                float y = cy + (float) Math.sin(angle) * mid;
-                canvas.drawText(rasiNumbers[r][h], x, y - dp(1), numberPaint);
-                if (!planetLabels[r][h].isEmpty()) {
-                    canvas.drawText(planetLabels[r][h], x, y + dp(8), planetPaint);
+                float middleRadius = (radius + innerRadius) / 2f;
+                float numberRadius = innerRadius + band * 0.68f;
+                float planetRadius = innerRadius + band * 0.31f;
+                float numberX = cx + (float) Math.cos(angle) * numberRadius;
+                float numberY = cy + (float) Math.sin(angle) * numberRadius;
+                float planetX = cx + (float) Math.cos(angle) * planetRadius;
+                float planetY = cy + (float) Math.sin(angle) * planetRadius;
+
+                // Text is kept inside the annular sector. The available width is
+                // the local 30-degree chord, not the full ring width; this prevents
+                // labels and sign numbers from crossing the radial separator lines.
+                float numberWidth = Math.max(dp(8), 2f * numberRadius
+                        * (float) Math.sin(Math.toRadians(15)) - dp(5));
+                numberPaint.setTextSize(Math.max(dp(7), Math.min(dp(10), band * 0.19f)));
+                drawFittedText(canvas, rasiNumbers[r][h], numberX, numberY + dp(2),
+                        numberPaint, numberWidth, dp(6));
+
+                String labels = planetLabels[r][h];
+                if (!labels.isEmpty()) {
+                    float labelWidth = Math.max(dp(8), 2f * planetRadius
+                            * (float) Math.sin(Math.toRadians(15)) - dp(5));
+                    planetPaint.setTextSize(Math.max(dp(5), Math.min(dp(7), band * 0.13f)));
+                    drawFittedText(canvas, labels, planetX, planetY + dp(2),
+                            planetPaint, labelWidth, dp(4));
                 }
+                canvas.restoreToCount(save);
             }
         }
 
@@ -148,6 +171,42 @@ final class SudarshanaChakraView extends View {
             canvas.drawText("சந்திரன்", cx, cy + dp(2), centerPaint);
             canvas.drawText("சூரியன்", cx, cy + dp(10), centerPaint);
         }
+    }
+
+    private Path annularSector(float cx, float cy, float outerRadius, float innerRadius,
+                               float startDegrees, float sweepDegrees) {
+        RectF outerOval = new RectF(cx - outerRadius, cy - outerRadius,
+                cx + outerRadius, cy + outerRadius);
+        RectF innerOval = new RectF(cx - innerRadius, cy - innerRadius,
+                cx + innerRadius, cy + innerRadius);
+        Path path = new Path();
+        path.arcTo(outerOval, startDegrees, sweepDegrees, true);
+        double end = Math.toRadians(startDegrees + sweepDegrees);
+        path.lineTo(cx + (float) Math.cos(end) * innerRadius,
+                cy + (float) Math.sin(end) * innerRadius);
+        path.arcTo(innerOval, startDegrees + sweepDegrees, -sweepDegrees, false);
+        path.close();
+        return path;
+    }
+
+    private void drawFittedText(Canvas canvas, String value, float x, float baseline,
+                                Paint paint, float maxWidth, float minimumScaleWidth) {
+        String text = value == null ? "" : value.trim();
+        if (text.isEmpty()) return;
+        float measured = paint.measureText(text);
+        if (measured <= 0f) return;
+        float originalScale = paint.getTextScaleX();
+        float scale = Math.min(1f, maxWidth / measured);
+        // Use horizontal scaling only as a final fit adjustment; the original
+        // font size remains legible and the wedge clipping is the hard boundary.
+        paint.setTextScaleX(Math.max(0.48f, scale));
+        if (measured * paint.getTextScaleX() > maxWidth && maxWidth < minimumScaleWidth) {
+            paint.setTextSize(Math.max(dp(4), paint.getTextSize() * 0.82f));
+            measured = paint.measureText(text);
+            paint.setTextScaleX(Math.max(0.4f, Math.min(1f, maxWidth / Math.max(1f, measured))));
+        }
+        canvas.drawText(text, x, baseline, paint);
+        paint.setTextScaleX(originalScale);
     }
 
     private int dp(float value) {

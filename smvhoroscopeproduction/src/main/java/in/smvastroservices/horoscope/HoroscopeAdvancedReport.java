@@ -1,6 +1,7 @@
 package in.smvastroservices.horoscope;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -115,9 +116,10 @@ final class HoroscopeAdvancedReport {
         dasaAnalysis(phase4);
         tajakaAnalysis(advanced);
         transitAnalysis(advanced);
+        additionalAnalysis(advanced, chart);
     }
 
-    /** First layer: the four PR #865 main headings. */
+    /** First layer: the five main Advanced Analysis headings. */
     private void showMainMenu(JSONObject advanced, JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
         renderTarget = navigationHost;
@@ -139,6 +141,10 @@ final class HoroscopeAdvancedReport {
                 title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"),
                 title("கோட்டா, சுதர்சன, சர்வதோபத்ர சக்கரங்கள்", "Kota, Sudarshana and Sarvatobhadra Chakras"),
                 () -> showCategory("transit", advanced, chart, phase4));
+        addNavigationSection(navigationHost,
+                title("V. பரிகாரம், எண் கணிதம் & வழிபாட்டு குறிப்புகள்", "V. Remedies, Numerology & Worship References"),
+                title("பரிகாரம், எண் கணிதம், மந்திரம், அதிதேவதை, தெய்வங்கள்", "Remedies, Numerology, Mantras, Adhidevatas and Deities"),
+                () -> showCategory("additional", advanced, chart, phase4));
     }
 
     /** Second layer: the section headings under the chosen main heading. */
@@ -157,6 +163,7 @@ final class HoroscopeAdvancedReport {
             else if ("dasa".equals(key)) dasaAnalysis(phase4);
             else if ("tajaka".equals(key)) tajakaAnalysis(advanced);
             else if ("transit".equals(key)) transitAnalysis(advanced);
+            else if ("additional".equals(key)) additionalAnalysis(advanced, chart);
         } finally {
             captureSections = false;
             renderTarget = navigationHost;
@@ -271,13 +278,13 @@ final class HoroscopeAdvancedReport {
         JSONObject specialLagnas = phase1 == null ? null : phase1.optJSONObject("specialLagnas");
         JSONObject bhavaFeatures = advanced.optJSONObject("bhavaSpecialFeatures");
         if (bhavaFeatures == null && phase1 != null) bhavaFeatures = phase1.optJSONObject("bhavaSpecialFeatures");
-        addItemsTable(card, bhavaFeatures == null ? null : bhavaFeatures.optJSONArray("items"),
-                new String[]{title("சிறப்பு அம்சம்", "Special Feature"), title("பாவம்", "House"),
-                        title("கிரகம்", "Planet"), title("விளக்கம்", "Description")},
-                new String[]{"name", "house", "planet", "description"});
-        if (bhavaFeatures == null || bhavaFeatures.optJSONArray("items") == null) {
-            unavailableInside(card, title("வர்கோத்தமம், யோகி, சகயோகி, அவயோகி, முடக்கு ராசி / நட்சத்திரம் ஆகிய பாவச் சிறப்பு தரவுகள் இந்த native payload-ல் வழங்கப்படவில்லை.",
-                    "Vargottama, Yogi, Saha Yogi, Ava Yogi and Mudakku feature rows are not present in this native payload."));
+        addItemsTable(card, bhavaFeatures == null ? null : bhavaFeatures.optJSONArray("rows"),
+                new String[]{title("சிறப்பு அம்சம்", "Special Feature"),
+                        title("கிரகங்கள் / முடிவு", "Planets / Result")},
+                new String[]{"feature", "result"});
+        if (bhavaFeatures == null || bhavaFeatures.optJSONArray("rows") == null) {
+            unavailableInside(card, title("பாவச் சிறப்பு கணக்கீட்டுத் தரவு கிடைக்கவில்லை.",
+                    "Bhava Special Features calculation data is unavailable."));
         }
         JSONObject pushkara = v5 == null ? null : v5.optJSONObject("pushkaraNavamsa");
         addSubTitle(card, title("புஷ்கர நவாம்சம்", "Pushkara Navamsa"));
@@ -481,7 +488,7 @@ final class HoroscopeAdvancedReport {
                         ret.optString("returnDate") + " " + ret.optString("returnTime"));
             }
             JSONObject muntha = tajaka.optJSONObject("muntha");
-            if (muntha != null) addKeyValue(card, "Muntha",
+            if (muntha != null) addKeyValue(card, title("முன்தா", "Muntha"),
                     muntha.optString("rasi") + " · " + title("பாவம் ", "House ") + muntha.optString("house"));
             addKeyValue(card, title("ஆண்டு அதிபதி", "Year Lord"), tajaka.optString("yearLord", "—"));
 
@@ -519,7 +526,8 @@ final class HoroscopeAdvancedReport {
         JSONObject kota = advanced.optJSONObject("kota");
         JSONObject sudarshana = advanced.optJSONObject("sudarshana");
         JSONObject sbc = advanced.optJSONObject("sarvatobhadra");
-        if (kota == null && sudarshana == null && sbc == null) return;
+        if (kota == null && sudarshana == null && sbc == null
+                && advanced.optJSONObject("transitDetails") == null) return;
         heading(title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"));
 
         LinearLayout card = section(title("கோட்டா சக்கரம்", "Kota Chakra"));
@@ -556,7 +564,9 @@ final class HoroscopeAdvancedReport {
             for (int r = 0; rings != null && r < rings.length(); r++) {
                 JSONObject ring = rings.optJSONObject(r);
                 if (ring == null) continue;
-                addSubTitle(card, ring.optString("name"));
+                addSubTitle(card, title(
+                        r == 0 ? "லக்ன வளையம்" : (r == 1 ? "சந்திர வளையம்" : "சூரிய வளையம்"),
+                        r == 0 ? "Lagna Ring" : (r == 1 ? "Chandra Ring" : "Surya Ring")));
                 addItemsTable(card, ring.optJSONArray("houses"),
                         new String[]{title("பாவம்", "House"), title("ராசி எண்", "Rasi No."),
                                 title("கிரகங்கள்", "Planets")},
@@ -585,6 +595,102 @@ final class HoroscopeAdvancedReport {
                             title("கிழமைகள்", "Weekdays")},
                     new String[]{"name", "tithis", "weekdays"});
         }
+        addAdvancedTransitDetails(advanced.optJSONObject("transitDetails"));
+    }
+
+    private void addAdvancedTransitDetails(JSONObject details) {
+        if (details == null) {
+            unavailable(title("விரிவான கோச்சாரத் தரவு கிடைக்கவில்லை.",
+                    "Detailed transit data is not present in this result."));
+            return;
+        }
+        LinearLayout card = section(title("விரிவான கோச்சார ஆய்வு", "Detailed Transit Analysis"));
+        addKeyValue(card, title("ஜன்ம நட்சத்திரம்", "Janma Nakshatra"),
+                details.optString("janmaNakshatra", "—"));
+        addKeyValue(card, title("லக்ன நட்சத்திரம்", "Lagna Nakshatra"),
+                details.optString("lagnaNakshatra", "—"));
+
+        addSubTitle(card, title("ஜன்ம ராசியிலிருந்து கோச்சாரம்", "Transits from Janma Rasi"));
+        addItemsTable(card, details.optJSONArray("transitsFromJanmaRasi"),
+                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
+                        title("சந்திரனிலிருந்து பாவம்", "House from Moon"),
+                        title("நிலை", "Status"), title("பொதுப் பலன்", "General Result")},
+                new String[]{"planet", "rasi", "houseFromMoon", "status", "meaning"});
+
+        addSubTitle(card, title("லக்னத்திலிருந்து கோச்சாரம்", "Transits from Natal Lagna"));
+        addItemsTable(card, details.optJSONArray("transitsFromNatalLagna"),
+                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
+                        title("லக்னத்திலிருந்து பாவம்", "House from Lagna"), title("நீளவியல்", "Longitude")},
+                new String[]{"planet", "rasi", "houseFromLagna", "longitude"});
+
+        addSubTitle(card, title("நடப்பு – பிறப்பு கிரகத் தொடர்புகள்", "Transit – Natal Planet Contacts"));
+        addItemsTable(card, details.optJSONArray("transitNatalContacts"),
+                new String[]{title("கோச்சார கிரகம்", "Transit Planet"),
+                        title("பிறப்பு கிரகம்", "Natal Planet"), title("தூரம்", "Orb"),
+                        title("இயக்கம்", "Motion")},
+                new String[]{"transitPlanet", "natalPlanet", "orb", "motion"});
+
+        addSubTitle(card, title("நவாம்ச (D9) செயல்படுத்தல்", "Navamsa (D9) Activation"));
+        addItemsTable(card, details.optJSONArray("d9Activations"),
+                new String[]{title("கோச்சார கிரகம்", "Transit Planet"),
+                        title("D9 ராசி", "D9 Sign"), title("செயல்படும் பிறப்பு கிரகங்கள்", "Activated Natal Planets")},
+                new String[]{"planet", "d9Rasi", "activatedPlanets"});
+
+        addSubTitle(card, title("பிறப்பு சஹம் அருகாமை", "Transit Near Natal Sahams"));
+        addItemsTable(card, details.optJSONArray("sahamContacts"),
+                new String[]{title("கிரகம்", "Planet"), title("சஹம்", "Saham"),
+                        title("தூரம்", "Orb"), title("ராசி", "Rasi")},
+                new String[]{"planet", "saham", "orb", "rasi"});
+
+        addSubTitle(card, title("மூர்த்தி பலன்", "Murthi Results"));
+        addItemsTable(card, details.optJSONArray("murthis"),
+                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
+                        title("சந்திரனிலிருந்து பாவம்", "House from Moon"),
+                        title("மூர்த்தி", "Murthi"), title("பலன்", "Result")},
+                new String[]{"planet", "rasi", "houseFromMoon", "murthi", "result"});
+
+        addSubTitle(card, title("ராசி கோச்சார வேதை", "Rasi Gochara Vedha"));
+        addItemsTable(card, details.optJSONArray("vedha"),
+                new String[]{title("கிரகம்", "Planet"), title("கோச்சார ராசி", "Transit Rasi"),
+                        title("பாவம்", "House"), title("வேதை பாவம்", "Vedha House"),
+                        title("தடுக்கும் கிரகங்கள்", "Obstructors")},
+                new String[]{"planet", "transitRasi", "house", "vedhaHouse", "obstructors"});
+
+        addSubTitle(card, title("தாரா பலன் மற்றும் சிறப்பு நட்சத்திரங்கள்", "Tara Results & Special Nakshatras"));
+        addItemsTable(card, details.optJSONArray("taras"),
+                new String[]{title("கிரகம்", "Planet"), title("நட்சத்திரம்", "Nakshatra"),
+                        title("ஜன்மத்திலிருந்து எண்ணிக்கை", "Count from Janma"),
+                        title("தாரை", "Tara"), title("நிலை", "Result"),
+                        title("சிறப்பு நட்சத்திரம்", "Special Star")},
+                new String[]{"planet", "nakshatra", "count", "tara", "result", "special"});
+
+        addSubTitle(card, title("சிறப்பு நட்சத்திர வரையறைகள்", "Special Nakshatra Definitions"));
+        addItemsTable(card, details.optJSONArray("specialNakshatras"),
+                new String[]{title("வகை", "Name"), title("எண்ணிக்கை", "Count"),
+                        title("நட்சத்திரம்", "Nakshatra"), title("குறிக்கும் துறை", "Indication")},
+                new String[]{"name", "count", "nakshatra", "area"});
+
+        addSubTitle(card, title("நட்சத்திர அடிப்படையிலான பார்வைகள்", "Nakshatra-based Aspects"));
+        addItemsTable(card, details.optJSONArray("nakshatraAspects"),
+                new String[]{title("கிரகம்", "Planet"), title("மூல நட்சத்திரம்", "From Star"),
+                        title("இடைவெளி", "Offset"), title("பார்வை பெறும் நட்சத்திரம்", "Aspected Star"),
+                        title("தன்மை", "Nature")},
+                new String[]{"planet", "fromNakshatra", "offset", "toNakshatra", "nature"});
+
+        addSubTitle(card, title("நட்சத்திரம் – உடல் பகுதிகள்", "Nakshatra & Body Parts"));
+        addItemsTable(card, details.optJSONArray("bodyParts"),
+                new String[]{title("கிரகக் குழு", "Planet Group"), title("நட்சத்திர எண்ணிக்கை", "Star Count"),
+                        title("உடல் பகுதி", "Body Part"), title("பொதுப் பலன்", "General Result")},
+                new String[]{"planet", "starCount", "bodyPart", "result"});
+
+        addSubTitle(card, title("லட்டா", "Latta"));
+        addItemsTable(card, details.optJSONArray("latta"),
+                new String[]{title("கிரகம்", "Planet"), title("நடப்பு நட்சத்திரம்", "Transit Star"),
+                        title("எண்ணிக்கை", "Count"), title("திசை", "Direction"),
+                        title("லட்டா நட்சத்திரம்", "Latta Star"),
+                        title("ஜன்ம / லக்னத் தொடர்பு", "Janma / Lagna Hit")},
+                new String[]{"planet", "transitNakshatra", "count", "direction", "lattaNakshatra", "janmaLagnaHit"});
+        addKeyValue(card, title("ஆய்வு முறை", "Method"), details.optString("method", "—"));
     }
 
     // ---------------------------------------------------------------------
@@ -742,23 +848,58 @@ final class HoroscopeAdvancedReport {
     }
 
     private void addPrastaraTables(LinearLayout card, JSONArray rows) {
+        List<JSONObject> available = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
         for (int i = 0; rows != null && i < rows.length(); i++) {
             JSONObject item = rows.optJSONObject(i);
             if (item == null) continue;
             JSONArray prastara = item.optJSONArray("prastara");
-            if (prastara == null) continue;
-            addSubTitle(card, HoroscopeText.word(item.optString("planet"), en));
-            List<String[]> table = new ArrayList<>();
-            table.add(new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"});
-            for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
-                JSONArray row = prastara.optJSONArray(sign);
-                String[] cells = new String[9];
-                cells[0] = HoroscopeText.rasi(sign, en);
-                for (int j = 0; j < 8; j++) cells[j + 1] = row == null ? "—" : String.valueOf(row.optInt(j));
-                table.add(cells);
-            }
-            addTable(card, table);
+            if (prastara == null || prastara.length() == 0) continue;
+            available.add(item);
+            labels.add(HoroscopeText.word(item.optString("planet"), en));
         }
+        if (available.isEmpty()) {
+            unavailableInside(card, title("பிரஸ்தார அஷ்டகவர்க்கத் தரவு கிடைக்கவில்லை.",
+                    "Prastara Ashtakavarga data is unavailable."));
+            return;
+        }
+        addSubTitle(card, title("கிரகத்தைத் தேர்ந்தெடுக்கவும்", "Select Planet"));
+        Spinner selector = new Spinner(context);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
+                android.R.layout.simple_spinner_item, labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        selector.setAdapter(adapter);
+        card.addView(selector, matchWrap());
+        LinearLayout selectedTable = new LinearLayout(context);
+        selectedTable.setOrientation(LinearLayout.VERTICAL);
+        card.addView(selectedTable, matchWrap());
+        selector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                JSONObject item = available.get(Math.max(0, Math.min(position, available.size() - 1)));
+                renderPrastaraPlanetTable(selectedTable, item);
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent) { selectedTable.removeAllViews(); }
+        });
+        selector.setSelection(0);
+        renderPrastaraPlanetTable(selectedTable, available.get(0));
+    }
+
+    private void renderPrastaraPlanetTable(LinearLayout selectedTable, JSONObject item) {
+        selectedTable.removeAllViews();
+        JSONArray prastara = item == null ? null : item.optJSONArray("prastara");
+        if (prastara == null || prastara.length() == 0) return;
+        List<String[]> table = new ArrayList<>();
+        table.add(en
+                ? new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"}
+                : new String[]{"ராசி", "சூ", "சந்", "செ", "பு", "கு", "சு", "ச", "ல"});
+        for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
+            JSONArray row = prastara.optJSONArray(sign);
+            String[] cells = new String[9];
+            cells[0] = HoroscopeText.rasi(sign, en);
+            for (int j = 0; j < 8; j++) cells[j + 1] = row == null ? "—" : String.valueOf(row.optInt(j));
+            table.add(cells);
+        }
+        addTable(selectedTable, table);
     }
 
     private void addRelationshipTable(LinearLayout card, JSONObject relations) {
@@ -1238,6 +1379,186 @@ final class HoroscopeAdvancedReport {
         }
     }
 
+    // ---------------------------------------------------------------------
+    // V. Website Advanced Analysis reference modules (existing payload only).
+    // ---------------------------------------------------------------------
+
+    private void additionalAnalysis(JSONObject advanced, JSONObject chart) {
+        heading(title("V. பரிகாரம், எண் கணிதம் & வழிபாட்டு குறிப்புகள்",
+                "V. Remedies, Numerology & Worship References"));
+
+        JSONObject remedies = advanced.optJSONObject("remedies");
+        LinearLayout card = section(title("14. பரிகார வழிகாட்டல்", "14. Remedial Guidance"));
+        JSONArray remedyRows = remedies == null ? null : remedies.optJSONArray("rows");
+        if (remedyRows == null || remedyRows.length() == 0) {
+            unavailableInside(card, title("பரிகாரத் தரவு கிடைக்கவில்லை.", "Remedial guidance data is unavailable."));
+        } else {
+            List<String[]> table = new ArrayList<>();
+            table.add(new String[]{title("கிரகம்", "Planet"), title("ரத்தினம்", "Gemstone"),
+                    title("உலோகம்", "Metal"), title("நற்செயல்", "Suggested Good Deed"),
+                    title("தானிய வகை", "Grain"), title("தெய்வம்", "Deity")});
+            for (int i = 0; i < remedyRows.length(); i++) {
+                JSONObject item = remedyRows.optJSONObject(i);
+                if (item == null) continue;
+                table.add(new String[]{
+                        HoroscopeText.word(item.optString("planet"), en),
+                        remedyText(item.optString("gemstone"), "gemstone"),
+                        remedyText(item.optString("metal"), "metal"),
+                        remedyText(item.optString("goodDeed"), "goodDeed"),
+                        remedyText(item.optString("grain"), "grain"),
+                        remedyText(item.optString("deity"), "deity")
+                });
+            }
+            addTable(card, table);
+            addSubTitle(card, title("பொதுக் குறிப்பு", "General Note"));
+            unavailableInside(card, title(
+                    "இவை Website-ல் உள்ள பொதுவான கிரகப் பரிகாரக் குறிப்புகள் மட்டுமே; தனிப்பட்ட ஜாதகத் தீர்ப்பு அல்லது ரத்தினம் அணிய வேண்டிய கட்டாய ஆலோசனை அல்ல.",
+                    "These are general planet-wise reference suggestions from the Website, not a personalised prescription or a requirement to wear a gemstone."));
+        }
+
+        card = section(title("15. எண் கணிதப் பகுப்பாய்வு", "15. Numerology Analysis"));
+        JSONObject numerology = advanced.optJSONObject("numerology");
+        if (numerology == null || !numerology.optBoolean("available", false)) {
+            unavailableInside(card, title("பிறந்த தேதி / பெயர் அடிப்படையிலான எண் கணிதத் தரவு கிடைக்கவில்லை.",
+                    "Birth-date and name-based Numerology data is unavailable."));
+        } else {
+            addKeyValue(card, title("உடல் எண்", "Body Number"), numerology.optString("body", "—"));
+            addKeyValue(card, title("உயிர் எண்", "Life Number"), numerology.optString("life", "—"));
+            addKeyValue(card, title("பெயர் எண்", "Name Number"), numerology.optString("nameNumber", "—"));
+            addKeyValue(card, title("பெயர் எழுத்து மதிப்பு", "Name Letter Total"), numerology.optString("nameTotal", "—"));
+            JSONArray profile = numerology.optJSONArray("profile");
+            if (profile != null) {
+                addSubTitle(card, title("யோகமான தேதிகள்", "Lucky Dates"));
+                addKeyValue(card, title("தேதிகள்", "Dates"), profile.length() > 0 ? jsonStrings(profile.optJSONArray(0)) : "—");
+                addSubTitle(card, title("யோகமான நிறங்கள்", "Lucky Colours"));
+                addKeyValue(card, title("நிறங்கள்", "Colours"), profile.length() > 1 ? jsonStrings(profile.optJSONArray(1)) : "—");
+                addSubTitle(card, title("யோகமான ரத்தினங்கள்", "Lucky Gemstones"));
+                addKeyValue(card, title("ரத்தினங்கள்", "Gemstones"), profile.length() > 2 ? jsonStrings(profile.optJSONArray(2)) : "—");
+                addSubTitle(card, title("ஒத்துவராத நிறங்கள்", "Unfavourable Colours"));
+                addKeyValue(card, title("நிறங்கள்", "Colours"), profile.length() > 3 ? jsonStrings(profile.optJSONArray(3)) : "—");
+                addSubTitle(card, title("ஒத்துவராத தேதிகள்", "Unfavourable Dates"));
+                addKeyValue(card, title("தேதிகள்", "Dates"), profile.length() > 4 ? jsonStrings(profile.optJSONArray(4)) : "—");
+            }
+            addKeyValue(card, title("மூல ஆதாரம்", "Source"), en
+                    ? numerology.optString("source", "SMV V8 Numerology")
+                    : "SMV எண் கணித மூல அட்டவணை (பயனர் வழங்கிய எண் கணித நூல், பக். 1–8)");
+        }
+
+        card = section(title("16. தினசரி மந்திரங்கள்", "16. Daily Mantras"));
+        JSONArray mantras = advanced.optJSONArray("dailyMantras");
+        addItemsTable(card, mantras,
+                new String[]{title("மந்திரம் / பயன்பாடு", "Mantra / Purpose"), title("மந்திர உரை", "Mantra Text")},
+                new String[]{"title", "mantra"});
+        if (mantras == null || mantras.length() == 0) {
+            unavailableInside(card, title("மந்திரத் தரவு கிடைக்கவில்லை.", "Mantra data is unavailable."));
+        }
+
+        card = section(title("17. அதிதேவதைகள்", "17. Adhidevatas"));
+        JSONObject adhidevatas = advanced.optJSONObject("adhidevatas");
+        if (adhidevatas == null) {
+            unavailableInside(card, title("அதிதேவதைத் தரவு கிடைக்கவில்லை.", "Adhidevata reference data is unavailable."));
+        } else {
+            addSubTitle(card, title("27 நட்சத்திரங்கள்", "27 Nakshatras"));
+            addItemsTable(card, adhidevatas.optJSONArray("nakshatras"),
+                    new String[]{title("நட்சத்திரம்", "Nakshatra"), title("அதிதேவதை", "Adhidevata")},
+                    new String[]{"name", "deity"});
+            addSubTitle(card, title("சுக்ல பக்ஷ திதிகள்", "Shukla Paksha Tithis"));
+            addItemsTable(card, adhidevatas.optJSONArray("shuklaTithis"),
+                    new String[]{title("திதி", "Tithi"), title("அதிதேவதை", "Adhidevata")},
+                    new String[]{"name", "deity"});
+            addSubTitle(card, title("கிருஷ்ண பக்ஷ திதிகள்", "Krishna Paksha Tithis"));
+            addItemsTable(card, adhidevatas.optJSONArray("krishnaTithis"),
+                    new String[]{title("திதி", "Tithi"), title("அதிதேவதை", "Adhidevata")},
+                    new String[]{"name", "deity"});
+            addSubTitle(card, title("27 யோகங்கள்", "27 Yogas"));
+            addItemsTable(card, adhidevatas.optJSONArray("yogas"),
+                    new String[]{title("யோகம்", "Yoga"), title("அதிதேவதை", "Adhidevata")},
+                    new String[]{"name", "deity"});
+            addSubTitle(card, title("11 கரணங்கள்", "11 Karanas"));
+            addItemsTable(card, adhidevatas.optJSONArray("karanas"),
+                    new String[]{title("கரணம்", "Karana"), title("கிரக / கரண அதிபதி", "Planet / Karana Lord"),
+                            title("விலங்கு", "Animal"), title("அதிதேவதை", "Adhidevata"),
+                            title("வழிபாட்டுத் தலம்", "Worship Temple")},
+                    new String[]{"name", "lord", "animal", "deity", "temple"});
+        }
+
+        card = section(title("18. தெய்வச் சுட்டுகள் — D20 / D9 / ஜைமினி", "18. Deity Indications — D20 / D9 / Jaimini"));
+        JSONArray deities = advanced.optJSONArray("deities");
+        addItemsTable(card, deities,
+                new String[]{title("தெய்வ வகை", "Deity Type"), title("கணக்கீட்டு அடிப்படை", "Calculation Basis"),
+                        title("கிரகம் / ராசி", "Planet / Sign"), title("முதன்மைத் தெய்வம்", "Primary Deity"),
+                        title("அவதாரச் சுட்டு", "Avatar Indication"), title("விளக்கம்", "Explanation")},
+                new String[]{"type", "basis", "indicator", "primaryDeity", "avatar", "explanation"});
+        if (deities == null || deities.length() == 0) {
+            unavailableInside(card, title("D20 / D9 / ஜைமினி தெய்வச் சுட்டுத் தரவு கிடைக்கவில்லை.",
+                    "D20 / D9 / Jaimini deity-indication data is unavailable."));
+        }
+
+        card = section(title("19. அவகஹடா நட்சத்திர விவரங்கள்", "19. Avakhada Nakshatra Details"));
+        JSONObject avakhada = advanced.optJSONObject("avakhada");
+        addItemsTable(card, avakhada == null ? null : avakhada.optJSONArray("rows"),
+                new String[]{title("கிரகம்", "Planet"), title("நட்சத்திரம்", "Nakshatra"),
+                        title("பாதம்", "Pada"), title("நட்சத்திர எண்", "Star Number"),
+                        title("ராசி", "Rasi"), title("பாகை", "Degree"),
+                        title("வக்கிரம்", "Retrograde")},
+                new String[]{"planet", "nakshatra", "pada", "starIndex", "rasi", "degree", "retrograde"});
+    }
+
+    private String remedyText(String raw, String field) {
+        if (en || raw == null || raw.isEmpty()) return raw == null || raw.isEmpty() ? "—" : raw;
+        if ("gemstone".equals(field)) {
+            if ("Ruby".equals(raw)) return "மாணிக்கம்";
+            if ("White pearl".equals(raw)) return "முத்து";
+            if ("Red coral".equals(raw)) return "பவளம்";
+            if ("Emerald".equals(raw)) return "மரகதம்";
+            if ("Yellow sapphire".equals(raw)) return "மஞ்சள் புஷ்பராகம்";
+            if ("Diamond".equals(raw)) return "வைரம்";
+            if ("Blue sapphire".equals(raw)) return "நீலக்கல்";
+            if (raw.startsWith("Hessonite")) return "கோமேதகம்";
+            if ("Cat’s eye".equals(raw) || "Cat's eye".equals(raw)) return "வைடூரியம்";
+        }
+        if ("metal".equals(field)) {
+            if ("Gold".equals(raw)) return "தங்கம்";
+            if ("Silver / Platinum".equals(raw)) return "வெள்ளி / பிளாட்டினம்";
+            if ("Copper".equals(raw)) return "செம்பு";
+            if ("Iron / Silver".equals(raw)) return "இரும்பு / வெள்ளி";
+            if ("Silver".equals(raw)) return "வெள்ளி";
+        }
+        if ("grain".equals(field)) {
+            if ("Wheat".equals(raw)) return "கோதுமை";
+            if ("Rice".equals(raw)) return "அரிசி";
+            if ("Toor daal".equals(raw)) return "துவரம் பருப்பு";
+            if ("Moong daal".equals(raw)) return "பாசிப்பருப்பு";
+            if ("Chick peas".equals(raw)) return "கொண்டைக்கடலை";
+            if ("Whitish grain".equals(raw)) return "வெள்ளைத் தானியம்";
+            if ("Sesame seeds".equals(raw)) return "எள்";
+            if ("Black gram daal".equals(raw)) return "உளுந்து";
+        }
+        if ("goodDeed".equals(field)) {
+            if (raw.startsWith("Temple service")) return "கோயில் சேவை / கோயிலுக்குத் தானம்";
+            if (raw.startsWith("Music institute")) return "இசைக் கல்வி நிலையத்திற்கு உதவி";
+            if (raw.startsWith("Physical exercise")) return "உடற்பயிற்சி / பள்ளி உடற்பயிற்சிக் கூடத்திற்கு உதவி";
+            if (raw.startsWith("Support scholars")) return "அறிஞர்களுக்கு ஆதரவு / அறிஞரின் ஆசி பெறுதல்";
+            if (raw.startsWith("Respect/support")) return "அறிஞர் அல்லது குருவை மதித்து ஆதரித்தல்";
+            if (raw.startsWith("Read poetry")) return "கவிதை வாசித்தல் / கவிஞருக்கு உதவி";
+            if (raw.startsWith("Physical labour")) return "உழைப்புப் பணி / தொழிலாளர்களுக்கு உதவி";
+            if (raw.startsWith("Support research")) return "ஆராய்ச்சிக்கு ஆதரவு / புனித யாத்திரை";
+            if (raw.equals("Meditation")) return "தியானம்";
+        }
+        if ("deity".equals(field)) {
+            if (raw.startsWith("Shiva / Rama")) return "சிவன் / ராமர்";
+            if (raw.startsWith("Gauri /")) return "கௌரி / லலிதா / சரஸ்வதி / கிருஷ்ணர்";
+            if (raw.startsWith("Hanuman /")) return "ஆஞ்சநேயர் / ருத்ரர் / கார்த்திகேயர் / நரசிம்மர்";
+            if (raw.startsWith("Vishnu /")) return "விஷ்ணு / நாராயணர் / புத்தர்";
+            if (raw.startsWith("Hayagreeva /")) return "ஹயக்ரீவர் / விஷ்ணு / பரமேஸ்வரர் / தத்தாத்ரேயர் / குரு";
+            if (raw.startsWith("Lakshmi /")) return "லட்சுமி / பார்வதி";
+            if (raw.startsWith("Durga /")) return "துர்க்கை / நரசிம்மர்";
+            if ("Ganesha".equals(raw)) return "விநாயகர்";
+            if (raw.startsWith("Vishnu / Brahma")) return "விஷ்ணு / பிரம்மா";
+        }
+        return raw;
+    }
+
     private void addMissingAdditionalNotes(LinearLayout card, JSONObject advanced) {
         addSubTitle(card, title("கிடைக்கும் கூடுதல் கணக்கீடுகள்", "Additional Available Calculations"));
         if (advanced.optJSONObject("numerology") == null) {
@@ -1260,6 +1581,13 @@ final class HoroscopeAdvancedReport {
 
     private LinearLayout section(String name) {
         LinearLayout card = NativeUi.addSectionCard(renderTarget, context, name);
+        card.setBackground(boxBackground(0xFFFFFCF5, 0xFFD5BC93, 12));
+        card.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 10));
+        View sectionHeading = card.getChildAt(0);
+        if (sectionHeading instanceof TextView) {
+            styleHeadingBox((TextView) sectionHeading, 2);
+        }
         if (captureSections) capturedSections.add(new ReportSection(name, card));
         return card;
     }
@@ -1271,7 +1599,9 @@ final class HoroscopeAdvancedReport {
         view.setTypeface(android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD));
         view.setTextColor(NativeUi.INK);
         view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setPadding(0, NativeUi.dpValue(context, 16), 0, NativeUi.dpValue(context, 7));
+        view.setPadding(NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 11),
+                NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 11));
+        styleHeadingBox(view, 1);
         renderTarget.addView(view, matchWrap());
     }
 
@@ -1281,8 +1611,28 @@ final class HoroscopeAdvancedReport {
         NativeUi.styleLabel(view);
         view.setTag("SMV_ADV_SUBTITLE");
         view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 5));
+        view.setPadding(NativeUi.dpValue(context, 9), NativeUi.dpValue(context, 8),
+                NativeUi.dpValue(context, 9), NativeUi.dpValue(context, 8));
+        view.setBackground(boxBackground(0xFFFFF8E9, 0xFFE1CFAE, 8));
         parent.addView(view, matchWrap());
+    }
+
+    private GradientDrawable boxBackground(int fill, int stroke, int radiusDp) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(fill);
+        background.setCornerRadius(NativeUi.dpValue(context, radiusDp));
+        background.setStroke(NativeUi.dpValue(context, 1), stroke);
+        return background;
+    }
+
+    private void styleHeadingBox(TextView view, int level) {
+        int fill = level == 1 ? 0xFFFFF5E4 : 0xFFFFFBF2;
+        int stroke = level == 1 ? 0xFFB58B54 : 0xFFD8C4A3;
+        view.setBackground(boxBackground(fill, stroke, level == 1 ? 10 : 8));
+        view.setPadding(NativeUi.dpValue(context, level == 1 ? 12 : 9),
+                NativeUi.dpValue(context, level == 1 ? 10 : 8),
+                NativeUi.dpValue(context, level == 1 ? 12 : 9),
+                NativeUi.dpValue(context, level == 1 ? 10 : 8));
     }
 
     private void addKeyValue(LinearLayout parent, String key, String value) {
@@ -1333,6 +1683,12 @@ final class HoroscopeAdvancedReport {
     private void addNavigationSection(LinearLayout parent, String headingText,
                                       String detail, Runnable action) {
         LinearLayout item = NativeUi.addSectionCard(parent, context, headingText);
+        item.setBackground(boxBackground(0xFFFFFCF5, 0xFFD5BC93, 12));
+        item.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 10));
+        if (item.getChildAt(0) instanceof TextView) {
+            styleHeadingBox((TextView) item.getChildAt(0), 2);
+        }
         TextView detailView = new TextView(context);
         detailView.setText(detail);
         detailView.setTextColor(NativeUi.MUTED);
@@ -1351,7 +1707,9 @@ final class HoroscopeAdvancedReport {
         view.setText(value);
         NativeUi.styleLabel(view);
         view.setGravity(Gravity.CENTER_HORIZONTAL);
-        view.setPadding(0, NativeUi.dpValue(context, 10), 0, NativeUi.dpValue(context, 8));
+        view.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9));
+        view.setBackground(boxBackground(0xFFFFF8E9, 0xFFE1CFAE, 8));
         view.setClickable(true);
         view.setFocusable(true);
         view.setOnClickListener(v -> action.run());
@@ -1362,6 +1720,7 @@ final class HoroscopeAdvancedReport {
         if ("chart".equals(key)) return "I. ஜாதகப் பகுப்பாய்வு";
         if ("dasa".equals(key)) return "II. தசா பகுப்பாய்வு";
         if ("tajaka".equals(key)) return "III. தாஜகப் பகுப்பாய்வு";
+        if ("additional".equals(key)) return "V. பரிகாரம், எண் கணிதம் & வழிபாட்டு குறிப்புகள்";
         return "IV. கோச்சாரப் பகுப்பாய்வு";
     }
 
@@ -1369,6 +1728,7 @@ final class HoroscopeAdvancedReport {
         if ("chart".equals(key)) return "I. Chart Analysis";
         if ("dasa".equals(key)) return "II. Dasa Analysis";
         if ("tajaka".equals(key)) return "III. Tajaka Analysis";
+        if ("additional".equals(key)) return "V. Remedies, Numerology & Worship References";
         return "IV. Transit Analysis";
     }
 
