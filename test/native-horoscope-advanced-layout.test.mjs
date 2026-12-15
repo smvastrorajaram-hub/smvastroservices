@@ -604,3 +604,34 @@ test('Advanced and Prediction main headings open a separate full-screen report r
   assert.ok(activity.includes('setContentView(fullScreen)'));
   assert.ok(activity.includes('displayScreen(SCREEN_HOROSCOPE)'));
 });
+
+
+test('Tamil advanced report localizes remaining direct Rasi, Nakshatra and special-sign values', () => {
+  assert.ok(source.includes('HoroscopeText.word(tajaka.optString("yearLord", "—"), en)'));
+  assert.ok(source.includes('HoroscopeText.word(details.optString("janmaNakshatra", "—"), en)'));
+  assert.ok(source.includes('HoroscopeText.word(details.optString("lagnaNakshatra", "—"), en)'));
+  assert.ok(source.includes('HoroscopeText.word(jaimini.optString("karakamsha"'));
+  assert.ok(source.includes('displayArray(signs, "signs")'));
+  assert.ok(source.includes('displayArray(item.optJSONArray("relatedVimshottariNakshatras")'));
+  assert.ok(source.includes('private String rasiValue(Object value)'));
+  assert.ok(source.includes('return en ? raw : HoroscopeText.word(raw, false)'));
+});
+
+test('Mantra Roman letters are explicitly identified as Sanskrit phonetic transliteration', () => {
+  assert.ok(source.includes('title("சமஸ்கிருத மந்திர உரை", "Sanskrit Mantra Text")'));
+  assert.ok(source.includes('சமஸ்கிருத மந்திரங்களின் உச்சரிப்பு வடிவம்; ஆங்கிலப் பொருள் அல்ல'));
+  assert.ok(source.includes('phonetic transliterations of Sanskrit mantras, not English translations'));
+});
+
+test('Native 43-domain predictions are recalculated and rendered in the selected language', () => {
+  const activity = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
+  assert.ok(activity.includes('options.put("language", language)'));
+  assert.ok(activity.includes('language.equals(lastResult.optString("predictionsLanguage"))'));
+  assert.ok(engine.includes('deep.engine.predictAll(chart, {'));
+  assert.ok(engine.includes('language, model, refMs, gender'));
+  assert.ok(engine.includes('globalThis.SMVDeepEnglish.build'));
+});
