@@ -697,9 +697,56 @@ final class MarriageCompatibilityReport {
         if (rows.size() > 1) addTable(card, rows);
         else unavailableInside(card, title("அடுத்த 15 ஆண்டுகளில் ஒப்பிடக்கூடிய தசைக் கால ஒட்டுமொத்த அட்டவணை கிடைக்கவில்லை.",
                 "No overlapping Dasa periods could be assembled for the next 15 years."));
+
+        addSubTitle(card, title("இருவரின் புக்தி கால ஒத்திசைவு",
+                "Overlapping Bhukti Periods for Both Partners"));
+        List<String[]> bhuktiRows = new ArrayList<>();
+        bhuktiRows.add(new String[]{title("பெண் மகாதசை / புக்தி", "Bride MD / Bhukti"),
+                title("ஆண் மகாதசை / புக்தி", "Groom MD / Bhukti"),
+                title("தொடக்கம்", "Overlap Start"), title("முடிவு", "Overlap End")});
+        for (int i = 0; i < bride.length(); i++) {
+            JSONObject b = bride.optJSONObject(i);
+            JSONArray bSubs = dashaSubPeriods(b);
+            if (b == null || bSubs == null) continue;
+            for (int j = 0; j < groom.length(); j++) {
+                JSONObject g = groom.optJSONObject(j);
+                JSONArray gSubs = dashaSubPeriods(g);
+                if (g == null || gSubs == null) continue;
+                for (int bi = 0; bi < bSubs.length(); bi++) {
+                    JSONObject ba = bSubs.optJSONObject(bi);
+                    if (ba == null) continue;
+                    String bs = ba.optString("start", ba.optString("startDate", ""));
+                    String be = ba.optString("end", ba.optString("endDate", ""));
+                    if (bs.isEmpty() || be.isEmpty()) continue;
+                    for (int gi = 0; gi < gSubs.length(); gi++) {
+                        JSONObject ga = gSubs.optJSONObject(gi);
+                        if (ga == null) continue;
+                        String gs = ga.optString("start", ga.optString("startDate", ""));
+                        String ge = ga.optString("end", ga.optString("endDate", ""));
+                        if (gs.isEmpty() || ge.isEmpty()) continue;
+                        String overlapStart = bs.compareTo(gs) >= 0 ? bs : gs;
+                        String overlapEnd = be.compareTo(ge) <= 0 ? be : ge;
+                        if (overlapStart.compareTo(today) < 0) overlapStart = today;
+                        if (overlapEnd.compareTo(limit) > 0) overlapEnd = limit;
+                        if (overlapStart.compareTo(overlapEnd) < 0) {
+                            bhuktiRows.add(new String[]{
+                                    b.optString("lord", b.optString("name", "—")) + " / "
+                                            + ba.optString("lord", ba.optString("name", "—")),
+                                    g.optString("lord", g.optString("name", "—")) + " / "
+                                            + ga.optString("lord", ga.optString("name", "—")),
+                                    overlapStart, overlapEnd
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        if (bhuktiRows.size() > 1) addTable(card, bhuktiRows);
+        else unavailableInside(card, title("இருவரின் புக்தி துணைக் காலங்கள் ஒன்றாக ஒப்பிடக்கூடிய வடிவில் இல்லை.",
+                "Bhukti sub-period dates are not available in a comparable structure for both charts."));
         note(card, title(
-                "இந்த அட்டவணை இருவரின் கணக்கிடப்பட்ட மகாதசை தேதிகள் ஒட்டும் பகுதிகளை மட்டும் காட்டுகிறது; நிகழ்வு உறுதிப்படுத்தல் அல்ல.",
-                "This table shows only date overlaps between the two calculated Mahadasha sequences; it is not a guaranteed event forecast."));
+                "இந்த அட்டவணைகள் கணக்கிடப்பட்ட விம்சோத்தரி மகாதசை மற்றும் கிடைக்கக்கூடிய புக்தி தேதிகளின் ஒட்டுமொத்தத்தை மட்டும் காட்டுகின்றன. எதிர்கால நிகழ்வுகளுக்கான உறுதி அல்ல.",
+                "These tables show overlaps in the calculated Vimshottari Mahadasha and available Bhukti dates only. They are not guarantees of future events."));
     }
 
     private void predictionCategories(JSONObject bundle) {
@@ -827,14 +874,27 @@ final class MarriageCompatibilityReport {
 
     private JSONArray dashaPeriods(JSONObject result) {
         if (result == null) return null;
+        JSONObject chart = result.optJSONObject("chart");
+        JSONObject dashas = chart == null ? null : chart.optJSONObject("dashas");
+        JSONArray periods = dashas == null ? null : dashas.optJSONArray("periods");
+        if (periods == null && dashas != null) periods = dashas.optJSONArray("mahadashas");
+        if (isPeriodArray(periods)) return periods;
         List<JSONArray> candidates = new ArrayList<>();
-        collectDashaArrays(result.optJSONObject("chart"), candidates, 0);
+        collectDashaArrays(chart, candidates, 0);
         collectDashaArrays(result.optJSONObject("phase4"), candidates, 0);
         JSONArray best = null;
         for (JSONArray candidate : candidates) {
             if (best == null || candidate.length() > best.length()) best = candidate;
         }
         return best;
+    }
+
+    private JSONArray dashaSubPeriods(JSONObject mahadasha) {
+        if (mahadasha == null) return null;
+        JSONArray result = mahadasha.optJSONArray("antardashas");
+        if (result == null) result = mahadasha.optJSONArray("bhuktis");
+        if (result == null) result = mahadasha.optJSONArray("subPeriods");
+        return result;
     }
 
     private void collectDashaArrays(Object value, List<JSONArray> output, int depth) {
