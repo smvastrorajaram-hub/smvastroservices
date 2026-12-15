@@ -16,7 +16,9 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 
 /**
@@ -31,6 +33,7 @@ final class HoroscopeAdvancedReport {
     private LinearLayout navigationHost;
     private boolean captureSections;
     private final List<ReportSection> capturedSections = new ArrayList<>();
+    private final Deque<Runnable> backStack = new ArrayDeque<>();
     private String activeCategoryKey = "";
     private boolean en;
     private boolean pdfLayout;
@@ -64,6 +67,7 @@ final class HoroscopeAdvancedReport {
     void render(JSONObject result, HoroscopeChartView.Style style, boolean english, boolean pdf) {
         en = english;
         pdfLayout = pdf;
+        backStack.clear();
         chartStyle = style == null ? HoroscopeChartView.Style.SOUTH : style;
         if (result == null) return;
         JSONObject advanced = result.optJSONObject("advanced");
@@ -88,6 +92,14 @@ final class HoroscopeAdvancedReport {
         // with a tap-through hierarchy. PDF retains the full continuous report.
         renderTarget = navigationHost;
         showMainMenu(advanced, chart, result.optJSONObject("phase4"));
+    }
+
+    /** Called by Activity.onBackPressed() to unwind nested report lists without visible Back buttons. */
+    boolean handleBackPressed() {
+        if (pdfLayout || backStack.isEmpty()) return false;
+        Runnable previous = backStack.pop();
+        previous.run();
+        return true;
     }
 
     private void renderAllSections(JSONObject advanced, JSONObject chart, JSONObject phase4) {
@@ -123,6 +135,7 @@ final class HoroscopeAdvancedReport {
 
     /** Second layer: the section headings under the chosen main heading. */
     private void showCategory(String key, JSONObject advanced, JSONObject chart, JSONObject phase4) {
+        backStack.push(() -> showMainMenu(advanced, chart, phase4));
         activeCategoryKey = key;
         navigationHost.removeAllViews();
         capturedSections.clear();
@@ -140,8 +153,6 @@ final class HoroscopeAdvancedReport {
             renderTarget = navigationHost;
         }
         heading(title(categoryTamil(key), categoryEnglish(key)));
-        addBackButton(navigationHost, title("‹ முதன்மைப் பட்டியல்", "‹ Main headings"),
-                () -> showMainMenu(advanced, chart, phase4));
         for (ReportSection section : capturedSections) {
             section.subSections = extractSubSections(section.card);
             String detail = section.subSections.isEmpty()
@@ -162,8 +173,6 @@ final class HoroscopeAdvancedReport {
                                     JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
         heading(section.title);
-        addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
-                () -> showCategory(activeCategoryKey, advanced, chart, phase4));
         for (ReportSubSection sub : section.subSections) {
             addClickableSubHeading(navigationHost, sub.title,
                     () -> showSubSectionDetail(section, sub, advanced, chart, phase4));
@@ -172,6 +181,8 @@ final class HoroscopeAdvancedReport {
 
     private void showSection(ReportSection section, JSONObject advanced,
                              JSONObject chart, JSONObject phase4) {
+        String previousCategory = activeCategoryKey;
+        backStack.push(() -> showCategory(previousCategory, advanced, chart, phase4));
         if (section.subSections == null || section.subSections.isEmpty()) {
             showSectionDetail(section, advanced, chart, phase4);
         } else {
@@ -182,10 +193,9 @@ final class HoroscopeAdvancedReport {
     /** Detail page opened only after a subheading is touched. */
     private void showSubSectionDetail(ReportSection section, ReportSubSection sub,
                                       JSONObject advanced, JSONObject chart, JSONObject phase4) {
+        backStack.push(() -> showSubSectionMenu(section, advanced, chart, phase4));
         navigationHost.removeAllViews();
         heading(sub.title);
-        addBackButton(navigationHost, title("‹ துணைப் பிரிவுகள்", "‹ Subheadings"),
-                () -> showSubSectionMenu(section, advanced, chart, phase4));
         if (sub.content.getParent() instanceof ViewGroup) {
             ((ViewGroup) sub.content.getParent()).removeView(sub.content);
         }
@@ -195,8 +205,7 @@ final class HoroscopeAdvancedReport {
     private void showSectionDetail(ReportSection section, JSONObject advanced,
                                    JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
-        addBackButton(navigationHost, title("‹ தலைப்புகள்", "‹ Headings"),
-                () -> showCategory(activeCategoryKey, advanced, chart, phase4));
+        heading(section.title);
         if (section.card.getParent() instanceof ViewGroup) {
             ((ViewGroup) section.card.getParent()).removeView(section.card);
         }
@@ -1263,16 +1272,6 @@ final class HoroscopeAdvancedReport {
         view.setFocusable(true);
         view.setOnClickListener(v -> action.run());
         parent.addView(view, matchWrap());
-    }
-
-    private void addBackButton(LinearLayout parent, String label, Runnable action) {
-        android.widget.Button back = new android.widget.Button(context);
-        back.setText(label);
-        NativeUi.styleCompactButton(back);
-        LinearLayout.LayoutParams lp = matchWrap();
-        lp.bottomMargin = NativeUi.dpValue(context, 8);
-        parent.addView(back, lp);
-        back.setOnClickListener(v -> action.run());
     }
 
     private String categoryTamil(String key) {
