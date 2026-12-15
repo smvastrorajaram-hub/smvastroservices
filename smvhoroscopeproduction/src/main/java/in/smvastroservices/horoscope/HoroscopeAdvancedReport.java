@@ -1150,8 +1150,9 @@ final class HoroscopeAdvancedReport {
     private void addAyurdayaResearch(LinearLayout card, JSONObject phase4, JSONObject advanced) {
         JSONObject research = advanced == null ? null : advanced.optJSONObject("ayurdayaResearch");
         JSONObject cgRajan = research == null ? null : research.optJSONObject("cgRajan");
+        JSONObject bvRaman = research == null ? null : research.optJSONObject("bvRaman");
         addCGRajanAyurdaya(card, cgRajan);
-        addBVRamanResearchNotice(card);
+        addBVRamanAyurdaya(card, bvRaman);
         addPvrAyurdayaResearch(card, phase4);
     }
 
@@ -1301,12 +1302,78 @@ final class HoroscopeAdvancedReport {
         return method;
     }
 
-    private void addBVRamanResearchNotice(LinearLayout card) {
-        addSubTitle(card, title("பி.வி. ராமன் அஷ்டகவர்க்க ஆயுள் ஆய்வு", 
-                "B.V. Raman Ashtakavarga Ayurdaya Research"));
-        addKeyValue(card, title("வெளியீட்டு நிலை", "Publication status"),
-                title("இந்த module-ன் source customerDisplayAllowed: false என்று குறிப்பிடுகிறது. எனவே அதன் ஆய்வு வேட்பாளர் எண்கள் customer horoscope முடிவில் காட்டப்படவில்லை.",
-                        "The source module marks customerDisplayAllowed: false. Its research-candidate numbers are therefore not displayed in customer Horoscope results."));
+    private void addBVRamanAyurdaya(LinearLayout card, JSONObject data) {
+        addSubTitle(card, title("அஷ்டகவர்க்க ஆயுர்த்தாயம்", "Ashtakavarga Ayurdaya"));
+        addKeyValue(card, title("முக்கிய குறிப்பு", "Important note"),
+                title("இவை பாரம்பரிய ஆயுர்த்தாய முறையின் கணக்கீட்டு மதிப்பீடுகள் மட்டுமே; உண்மையான ஆயுளையோ மரண நேரத்தையோ உறுதியாகக் கூறுபவை அல்ல.",
+                        "This is a traditional Ayurdaya calculation only; it does not establish actual lifespan or predict the time of death."));
+
+        JSONObject chapter = data == null ? null : data.optJSONObject("chapterXXVI");
+        List<String[]> numericRows = new ArrayList<>();
+        numericRows.add(new String[]{
+                title("கிரகம்", "Planet"), title("ராசி பிண்டம்", "Rasi Pinda"),
+                title("கிரக பிண்டம்", "Graha Pinda"), title("சோத்ய பிண்டம்", "Sodhya Pinda"),
+                title("ஆயுர்த்தாயம் (சந்திர ஆண்டு: வருடம்/மாதம்/நாள்/நாழிகை)",
+                        "Ayurdaya (lunar-year units: y/mo/d/nazhi)")
+        });
+        String[] grahas = {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"};
+        JSONObject planets = chapter == null ? null : chapter.optJSONObject("planets");
+        String[] tamilGrahas = {"சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி"};
+        for (int i = 0; i < grahas.length; i++) {
+            JSONObject item = planets == null ? null : planets.optJSONObject(grahas[i]);
+            JSONObject harana = item == null ? null : item.optJSONObject("harana");
+            numericRows.add(new String[]{
+                    title(tamilGrahas[i], grahas[i]),
+                    item == null ? "—" : item.optString("rasiPinda", "—"),
+                    item == null ? "—" : item.optString("grahaPinda", "—"),
+                    item == null ? "—" : item.optString("sodyaPinda", "—"),
+                    formatAyurdayaYears(harana == null ? null : harana.opt("unroundedNetLunarYears"))
+            });
+        }
+        numericRows.add(new String[]{
+                title("மொத்த சந்திர ஆண்டு", "Total lunar years"), "", "", "",
+                formatAyurdayaYears(chapter == null ? null : chapter.opt("netLunarYears"))
+        });
+        numericRows.add(new String[]{
+                title("ஆயுர்த்தாய மொத்தம் — சூரிய ஆண்டு (334/365 மாற்றம்)",
+                        "Ayurdaya total — solar years (334/365 conversion)"), "", "", "",
+                formatAyurdayaYears(chapter == null ? null : chapter.opt("solarYearsCandidate"))
+        });
+        addTable(card, numericRows);
+
+        JSONObject chapterXIV = data == null ? null : data.optJSONObject("chapterXIV");
+        JSONArray rules = chapterXIV == null ? null : chapterXIV.optJSONArray("rules");
+        String[] categories = {"Balarishta", "Antidote", "Alpayu", "Madhyayu", "Purnayu"};
+        String[] tamilCategories = {
+                "பாலாரிஷ்டம் — பொருந்திய விதிகள்",
+                "பாலாரிஷ்டம் தொடர்பான நிவர்த்தி விதிகள்",
+                "அல்பாயுள் விதிகள்",
+                "மத்தியாயுள் விதிகள்",
+                "பூர்ணாயுள் விதிகள்"
+        };
+        List<String[]> ruleRows = new ArrayList<>();
+        ruleRows.add(new String[]{title("வகை", "Category"),
+                title("ஜாதகத்தில் பொருந்திய ஜோதிட விதி", "Astrological rule matched in the horoscope")});
+        int matchedCount = 0;
+        for (int categoryIndex = 0; categoryIndex < categories.length; categoryIndex++) {
+            for (int i = 0; rules != null && i < rules.length(); i++) {
+                JSONObject rule = rules.optJSONObject(i);
+                if (rule == null || !"MATCHED".equals(rule.optString("status"))
+                        || !categories[categoryIndex].equals(rule.optString("category"))) continue;
+                String category = en ? categories[categoryIndex] : tamilCategories[categoryIndex];
+                String description = en
+                        ? rule.optString("title", rule.optString("sourceDescription", "Matched horoscope rule"))
+                        : rule.optString("titleTamil", "ஜாதகத்தில் பொருந்திய விதி");
+                ruleRows.add(new String[]{category, description});
+                matchedCount++;
+            }
+        }
+        if (matchedCount == 0) {
+            ruleRows.add(new String[]{"—", title(
+                    "கிடைத்த ஜாதகத் தரவிலிருந்து எந்த விதியையும் உறுதியாகப் பொருத்த முடியவில்லை.",
+                    "No rule could be confirmed from the available horoscope inputs")});
+        }
+        addTable(card, ruleRows);
     }
 
     private String formatAyurdayaYears(Object raw) {
@@ -1479,9 +1546,7 @@ final class HoroscopeAdvancedReport {
         addKeyValue(card, title("நிர்யாண சூல தசை", "Niryaana Shoola Dasa"),
                 title("முழுத் தசை அட்டவணை II. தசா பகுப்பாய்வில் ஒரே இடத்தில் காட்டப்படுகிறது.",
                         "The complete Dasa sequence is shown once in section II. Dasa Analysis."));
-        addKeyValue(card, title("அஷ்டகவர்க்க ஆயுர்த்தாயம்", "Ashtakavarga Ayurdaya"),
-                title("B.V. ராமன் ஆய்வு module customerDisplayAllowed: false எனக் குறிக்கப்பட்டுள்ளதால், அதன் ஆய்வு வேட்பாளர் எண்கள் customer Horoscope முடிவில் வெளியிடப்படவில்லை.",
-                        "The B.V. Raman research module is marked customerDisplayAllowed: false, so its research-candidate numbers are not published in customer Horoscope results."));
+
         String caution = longevity.optString("caution",
                 "These classical research methods are not infallible and do not produce a certain lifespan or death date.");
         addKeyValue(card, title("ஆய்வு எச்சரிக்கை", "Research Caution"),
