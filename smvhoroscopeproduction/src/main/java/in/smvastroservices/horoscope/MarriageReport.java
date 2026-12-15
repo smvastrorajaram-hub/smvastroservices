@@ -81,7 +81,7 @@ final class MarriageReport {
                             "Nakshatra Compatibility — 11 Factors"));
             note(card, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
                     "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
-            if (porutham != null) poruthamBlock(card, porutham, null, null);
+            if (porutham != null) poruthamBlock(card, porutham, null, null, true);
             return;
         }
         if ("basicBirth".equals(result.optString("mode"))) {
@@ -96,7 +96,7 @@ final class MarriageReport {
                             "Nakshatra Compatibility — 11 Factors"));
             note(basic, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
                     "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
-            if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
+            if (porutham != null) poruthamBlock(basic, porutham, bride, groom, true);
             return;
         }
         JSONObject bride = result.optJSONObject("bride");
@@ -106,7 +106,7 @@ final class MarriageReport {
         couple(bride, groom);
         LinearLayout basic = NativeUi.addSectionCard(host, context,
                 t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
-        if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
+        if (porutham != null) poruthamBlock(basic, porutham, bride, groom, false);
         JSONObject deep = result.optJSONObject("deep");
         if (deep != null) deepBlock(deep);
         if (includeLifeResults) lifeContainers(bride, groom);
@@ -138,7 +138,8 @@ final class MarriageReport {
 
     // ---------------------------------------------------------------- basic porutham
 
-    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom) {
+    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom,
+                               boolean showBasicExplanations) {
         int total = p.optInt("total", 10);
         int score = p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
@@ -166,7 +167,59 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
+        if (showBasicExplanations) poruthamExplanations(card, p);
+    }
 
+    /**
+     * Mirrors the Website Nakshatra result: ten factor explanations, the additional Nadi
+     * review, and the combined interpretation. This is deliberately enabled only in the
+     * two Basic flows; the existing full Marriage Matching report remains unchanged.
+     */
+    private void poruthamExplanations(LinearLayout card, JSONObject p) {
+        JSONArray notes = p.optJSONArray("notes");
+        JSONObject nadi = p.optJSONObject("nadi");
+        JSONObject reading = p.optJSONObject("reading");
+        if ((notes == null || notes.length() == 0) && nadi == null && reading == null) return;
+
+        subTitle(card, t("ஒவ்வொரு நட்சத்திரப் பொருத்தத்தின் விளக்கம்", "Individual Porutham Explanations"));
+        for (int i = 0; notes != null && i < notes.length(); i++) {
+            JSONObject item = notes.optJSONObject(i);
+            if (item == null) continue;
+            String name = item.optString("name", t("பொருத்தம்", "Porutham"));
+            String verdict = item.optBoolean("ok")
+                    ? t("பொருந்தும்", "MATCH") : t("பொருந்தாது", "NO MATCH");
+            subTitle(card, name + " — " + verdict);
+            paragraph(card, item.optString("text", ""));
+        }
+
+        if (nadi != null) {
+            String verdict = nadi.optBoolean("ok")
+                    ? t("பொருந்துகிறது", "Different Nadi")
+                    : t("ஒரே நாடி — விலக்கு ஆய்வு தேவை", "Same Nadi — review cancellation");
+            subTitle(card, nadi.optString("label", t("நாடி — 11-வது கூடுதல் ஆய்வு", "Nadi — 11th additional review"))
+                    + " — " + verdict);
+            StringBuilder explanation = new StringBuilder();
+            String note = nadi.optString("verdict", "");
+            String detail = nadi.optString("detail", "");
+            if (!note.trim().isEmpty()) explanation.append(note);
+            if (!detail.trim().isEmpty()) {
+                if (explanation.length() > 0) explanation.append(" · ");
+                explanation.append(detail);
+            }
+            if (explanation.length() > 0) paragraph(card, explanation.toString());
+        }
+
+        if (reading != null) {
+            JSONArray lines = reading.optJSONArray("lines");
+            if (lines != null && lines.length() > 0) {
+                subTitle(card, reading.optString("title",
+                        t("நட்சத்திரப் பொருத்தத்தின் ஒருங்கிணைந்த பலன்", "Combined Nakshatra Interpretation")));
+                for (int i = 0; i < lines.length(); i++) {
+                    String line = lines.optString(i, "");
+                    if (!line.trim().isEmpty()) paragraph(card, line);
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- deep analysis
@@ -497,7 +550,14 @@ final class MarriageReport {
             row.setWeightSum(weightSum);
             for (int c = 0; c < values.length; c++) {
                 TextView cell = NativeUi.tableCell(context, values[c], r == 0);
-                cell.setGravity(Gravity.CENTER_VERTICAL);
+                cell.setTextSize(r == 0 ? 11.5f : 12f);
+                cell.setGravity(r == 0 || (resultFlags != null && c == flagColumn)
+                        ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+                cell.setIncludeFontPadding(false);
+                cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+                cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+                cell.setLineSpacing(dp(1), 1.0f);
+                cell.setPadding(dp(4), dp(6), dp(4), dp(6));
                 cell.setMinWidth(0);
                 if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
                     Boolean flag = resultFlags.get(r);
@@ -507,8 +567,10 @@ final class MarriageReport {
                     }
                 }
                 float weight = c < weights.length ? weights[c] : 1f;
-                row.addView(cell, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+                cellParams.setMargins(dp(1), dp(1), dp(1), dp(1));
+                row.addView(cell, cellParams);
             }
             table.addView(row, matchWrap());
         }
@@ -524,11 +586,11 @@ final class MarriageReport {
             // Couple details: label + equal partner columns. Porutham: readable
             // name/result columns with the widest share reserved for the evidence.
             if (header[0] == null || header[0].trim().isEmpty()) {
-                return new float[]{0.25f, 0.375f, 0.375f};
+                return new float[]{0.28f, 0.36f, 0.36f};
             }
-            return new float[]{0.30f, 0.25f, 0.45f};
+            return new float[]{0.30f, 0.30f, 0.40f};
         }
-        if (columns == 4) return new float[]{0.14f, 0.36f, 0.18f, 0.32f};
+        if (columns == 4) return new float[]{0.14f, 0.32f, 0.20f, 0.34f};
         if (columns == 2) return new float[]{0.35f, 0.65f};
         float[] equal = new float[Math.max(1, columns)];
         for (int i = 0; i < equal.length; i++) equal[i] = 1f;
