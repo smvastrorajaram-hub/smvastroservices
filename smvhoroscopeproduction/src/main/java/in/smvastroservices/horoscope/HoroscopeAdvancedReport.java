@@ -103,7 +103,8 @@ final class HoroscopeAdvancedReport {
     }
 
     private void renderAllSections(JSONObject advanced, JSONObject chart, JSONObject phase4) {
-        heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
+        NativeUi.addCreamTitleBox(renderTarget, context,
+                "மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis");
         chartAnalysis(advanced, chart, phase4);
         dasaAnalysis(phase4);
         tajakaAnalysis(advanced);
@@ -114,7 +115,8 @@ final class HoroscopeAdvancedReport {
     private void showMainMenu(JSONObject advanced, JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
         renderTarget = navigationHost;
-        heading(title("மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"));
+        NativeUi.addCreamTitleBox(renderTarget, context,
+                "மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis");
         addNavigationSection(navigationHost,
                 title("I. ஜாதகப் பகுப்பாய்வு", "I. Chart Analysis"),
                 title("13 பிரிவுகள்", "13 sections"),
