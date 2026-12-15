@@ -34,14 +34,8 @@ test('native Porutham gives the website result for the Ashlesha/Cancer bride and
     assert.equal(report.rows.length, 10);
     assert.deepEqual(report.rows.map(row => row.ok),
       [false, false, false, true, true, true, false, true, true, true]);
-    assert.ok(report.reading.lines.length > 0);
-    assert.equal(report.notes.length, 10, 'exactly ten individual explanations are returned; Nadi remains a separate eleventh check');
-    assert.deepEqual(report.notes.map(note => note.name), language === 'en'
-      ? ['Dina / Tara', 'Gana', 'Mahendra', 'Sthree Deergha', 'Yoni', 'Rasi', 'Rasi Lord', 'Vasya', 'Rajju', 'Vedha']
-      : ['தினம் / தாரா', 'கணம்', 'மகேந்திரம்', 'ஸ்திரீ தீர்க்கம்', 'யோனி', 'ராசி', 'ராசி அதிபதி', 'வசியம்', 'ரஜ்ஜு', 'வேதை']);
-    assert.deepEqual(report.notes.map(note => note.ok), report.rows.map(row => row.ok));
-    assert.ok(report.notes.every(note => typeof note.text === 'string' && note.text.trim().length > 0));
-    assert.ok(report.notes.every(note => !/nadi|நாடி/i.test(note.name)));
+    assert.equal(report.reading, undefined, 'the old combined married-life reading is not part of Basic Porutham');
+    assert.equal(report.notes, undefined, 'individual Porutham explanation payloads are removed');
     assert.ok(report.nadi && typeof report.nadi.ok === 'boolean');
   }
   const english = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language: 'en'});
@@ -229,7 +223,8 @@ test('Basic Rasi/Nakshatra mode shows all three requested headings without inven
   assert.ok(report.includes('t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores")'));
   assert.ok(report.includes('t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")'));
   assert.ok(starBranch.includes('Nakshatra Compatibility — 11 Factors'));
-  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
+  assert.ok(starBranch.includes('basicStarPoruthamAnalysisBlock(porutham)'));
 
   const unavailable = report.slice(
     report.indexOf('private void basicSummaryUnavailableForStarOnly()'),
@@ -262,7 +257,7 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(engine.includes('if (input.includeDeepSummary === true)'));
   assert.ok(engine.includes('deepSummary = {'));
   assert.ok(engine.includes('pillars: (report.pillars || []).map'));
-  assert.ok(engine.includes("filter(section => section.id === 'summary')"));
+  assert.ok(engine.includes("filter(section => section.id === 'summary' || section.id === 'porutham')"));
   assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
   assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
   assert.ok(report.includes('basicSevenAspectBlock(summary);'));
@@ -273,19 +268,10 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
   assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
   assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
-  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
-  assert.ok(report.includes('poruthamFactorNotes(card, p)'));
-  assert.ok(report.includes('Individual Porutham Explanations'));
-  assert.doesNotMatch(report, /poruthamHumanReading|நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்/,
-    'The separate combined married-life reading is not substituted for the individual explanations.');
-  const factorNotesStart = report.indexOf('private void poruthamFactorNotes');
-  const factorNotesEnd = report.indexOf('// ---------------------------------------------------------------- deep analysis', factorNotesStart);
-  const factorNotesRenderer = report.slice(factorNotesStart, factorNotesEnd);
-  assert.ok(factorNotesStart >= 0 && factorNotesEnd > factorNotesStart);
-  assert.ok(factorNotesRenderer.includes('item.optString("name"'));
-  assert.ok(factorNotesRenderer.includes('item.optString("text"'));
-  assert.doesNotMatch(factorNotesRenderer, /optJSONObject\("nadi"\)|optJSONArray\("nadi"\)/,
-    'The ten individual explanations are rendered; the existing Nadi table row is not duplicated.');
+  assert.doesNotMatch(report, /poruthamFactorNotes|Individual Porutham Explanations|optJSONArray\("notes"\)/,
+    'the ten repeated individual explanations are no longer rendered');
+  assert.ok(report.includes('basicStarPoruthamAnalysisBlock(porutham);'));
+  assert.ok(report.includes('basicDeepPoruthamBlock(summary);'));
 
   const starBranch = report.slice(
     report.indexOf('if ("star".equals(result.optString("mode")))'),
@@ -295,10 +281,11 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   const firstBirthObject = report.indexOf('JSONObject bride = result.optJSONObject("bride");', birthStart);
   const fullModeStart = report.indexOf('JSONObject bride = result.optJSONObject("bride");', firstBirthObject + 1);
   const birthBranch = report.slice(birthStart, fullModeStart);
-  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
-  assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom, true)'));
-  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom, true)'),
-    'Full / Deep Marriage Matching results also show the individual factor explanations.');
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
+  assert.ok(starBranch.includes('basicStarPoruthamAnalysisBlock(porutham)'));
+  assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom)'));
+  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom)'),
+    'Full / Deep Marriage Matching keeps the result table without repeating the ten explanations.');
 
   assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
   assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
