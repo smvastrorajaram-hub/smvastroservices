@@ -31,6 +31,7 @@ final class HoroscopeReport {
     private final Context context;
     private final LinearLayout host;
     private HoroscopeAdvancedReport advancedReport;
+    private HoroscopePredictionReport predictionReport;
     private boolean en;
     private boolean pdfLayout;
     // 0 = Basic, 1 = Advanced, 2 = Prediction.
@@ -94,15 +95,16 @@ final class HoroscopeReport {
             JSONObject predictions = result.optJSONObject("predictions");
             String predictionError = result.has("predictionsError")
                     ? result.optString("predictionsError", "") : null;
-            new HoroscopePredictionReport(context, host, english, pdfLayout)
-                    .render(predictions, predictionError, result.optBoolean("predictionsPending"));
+            predictionReport = new HoroscopePredictionReport(context, host, english, pdfLayout);
+            predictionReport.render(predictions, predictionError, result.optBoolean("predictionsPending"));
         }
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
     }
 
-    /** Lets the Android system Back key return through Advanced Analysis subheadings. */
+    /** Lets the Android system Back key unwind Prediction and Advanced report pages. */
     boolean handleBackPressed() {
+        if (predictionReport != null && predictionReport.handleBackPressed()) return true;
         return advancedReport != null && advancedReport.handleBackPressed();
     }
 
