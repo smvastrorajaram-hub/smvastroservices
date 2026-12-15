@@ -282,14 +282,13 @@ final class MarriageCompatibilityReport {
         JSONArray planets = chart == null ? null : chart.optJSONArray("planets");
         addSubTitle(card, person + " · " + title("ஷட்பலம்", "Shadbala"));
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{title("கிரகம்", "Planet"), "Shadbala", "Virupa", "Rupa", "Rank"});
+        rows.add(new String[]{title("கிரகம்", "Planet"), title("மொத்த விரூபம்", "Total Virupa"), title("ரூபம்", "Rupa"), title("தரம்", "Rank")});
         for (int i = 0; planets != null && i < planets.length(); i++) {
             JSONObject p = planets.optJSONObject(i);
             JSONObject s = p == null ? null : p.optJSONObject("strength6");
             if (s == null || !s.optBoolean("available", false)) continue;
             rows.add(new String[]{p.optString("name"), s.optString("totalVirupa", "—"),
-                    s.optString("totalVirupa", "—"), s.optString("totalRupa", "—"),
-                    s.optString("rankText", "—")});
+                    s.optString("totalRupa", "—"), s.optString("rankText", "—")});
         }
         if (rows.size() > 1) addTable(card, rows);
         else unavailableInside(card, title("ஷட்பலத் தரவு கிடைக்கவில்லை.", "Shadbala data unavailable."));
@@ -446,7 +445,54 @@ final class MarriageCompatibilityReport {
                     "Comparable start/end dates for both Vimshottari Dasa sequences are unavailable."));
             return;
         }
-        String startLimit = java.timeUnavailableDate();
+        String today = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .format(new java.util.Date());
+        String limit;
+        try {
+            int year = Integer.parseInt(today.substring(0, 4)) + 15;
+            limit = String.format(java.util.Locale.US, "%04d%s", year, today.substring(4));
+        } catch (Exception error) {
+            unavailableInside(card, title("15 ஆண்டு காலவரம்பை உருவாக்க முடியவில்லை.",
+                    "Could not determine the 15-year outlook boundary."));
+            return;
+        }
+
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{title("பெண் மகாதசை", "Bride Mahadasha"),
+                title("ஆண் மகாதசை", "Groom Mahadasha"),
+                title("ஒத்திசையும் தொடக்கம்", "Overlap Start"),
+                title("ஒத்திசையும் முடிவு", "Overlap End")});
+        for (int i = 0; i < bride.length(); i++) {
+            JSONObject b = bride.optJSONObject(i);
+            if (b == null) continue;
+            String bStart = b.optString("start", b.optString("startDate", ""));
+            String bEnd = b.optString("end", b.optString("endDate", ""));
+            if (bStart.isEmpty() || bEnd.isEmpty()) continue;
+            for (int j = 0; j < groom.length(); j++) {
+                JSONObject g = groom.optJSONObject(j);
+                if (g == null) continue;
+                String gStart = g.optString("start", g.optString("startDate", ""));
+                String gEnd = g.optString("end", g.optString("endDate", ""));
+                if (gStart.isEmpty() || gEnd.isEmpty()) continue;
+                String overlapStart = bStart.compareTo(gStart) >= 0 ? bStart : gStart;
+                String overlapEnd = bEnd.compareTo(gEnd) <= 0 ? bEnd : gEnd;
+                if (overlapStart.compareTo(today) < 0) overlapStart = today;
+                if (overlapEnd.compareTo(limit) > 0) overlapEnd = limit;
+                if (overlapStart.compareTo(overlapEnd) < 0) {
+                    rows.add(new String[]{
+                            b.optString("lord", b.optString("rasi", "—")),
+                            g.optString("lord", g.optString("rasi", "—")),
+                            overlapStart, overlapEnd
+                    });
+                }
+            }
+        }
+        if (rows.size() > 1) addTable(card, rows);
+        else unavailableInside(card, title("அடுத்த 15 ஆண்டுகளில் ஒப்பிடக்கூடிய தசைக் கால ஒட்டுமொத்த அட்டவணை கிடைக்கவில்லை.",
+                "No overlapping Dasa periods could be assembled for the next 15 years."));
+        note(card, title(
+                "இந்த அட்டவணை இருவரின் கணக்கிடப்பட்ட மகாதசை தேதிகள் ஒட்டும் பகுதிகளை மட்டும் காட்டுகிறது; நிகழ்வு உறுதிப்படுத்தல் அல்ல.",
+                "This table shows only date overlaps between the two calculated Mahadasha sequences; it is not a guaranteed event forecast."));
     }
 
     private void predictionCategories(JSONObject bundle) {
