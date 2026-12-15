@@ -12,6 +12,9 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 /**
  * Native renderer for the shared 43-area Horoscope Prediction Engine.
  * Interactive reports expand one of the eleven life categories on demand.
@@ -62,6 +65,8 @@ final class HoroscopePredictionReport {
     private final LinearLayout host;
     private final boolean english;
     private final boolean pdfLayout;
+    private LinearLayout navigationHost;
+    private final Deque<Runnable> backStack = new ArrayDeque<>();
 
     HoroscopePredictionReport(Context context, LinearLayout host, boolean english, boolean pdfLayout) {
         this.context = context;
@@ -71,6 +76,27 @@ final class HoroscopePredictionReport {
     }
 
     void render(JSONObject predictions, String error, boolean pending) {
+        backStack.clear();
+        host.removeAllViews();
+        if (pdfLayout) {
+            renderContinuous(predictions, error, pending);
+            return;
+        }
+        navigationHost = new LinearLayout(context);
+        navigationHost.setOrientation(LinearLayout.VERTICAL);
+        host.addView(navigationHost, matchWrap());
+        showMainMenu(predictions, error, pending);
+    }
+
+    /** Android system Back key moves from result -> subheading list -> main headings. */
+    boolean handleBackPressed() {
+        if (pdfLayout || backStack.isEmpty()) return false;
+        Runnable previous = backStack.pop();
+        previous.run();
+        return true;
+    }
+
+    private void renderContinuous(JSONObject predictions, String error, boolean pending) {
         LinearLayout root = NativeUi.addSectionCard(host, context,
                 t("V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions"));
         if (predictions == null || !predictions.optBoolean("available", false)) {
@@ -143,9 +169,136 @@ final class HoroscopePredictionReport {
         }
     }
 
+    /** Main headings for the 11 life categories. */
+    private void showMainMenu(JSONObject predictions, String error, boolean pending) {
+        navigationHost.removeAllViews();
+        NativeUi.addCreamTitleBox(navigationHost, context,
+                "V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions");
+        if (predictions == null || !predictions.optBoolean("available", false)) {
+            String message = pending
+                    ? t("43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…",
+                            "Generating all 43 evidence-based life-area predictions…")
+                    : error == null || error.trim().isEmpty()
+                    ? t("43 வாழ்க்கைப் பலன்கள் இன்னும் கணக்கிடப்படவில்லை.",
+                            "The 43 life-area predictions have not been calculated yet.")
+                    : t("பலன்களைக் கணக்கிட முடியவில்லை: ", "Prediction calculation failed: ") + error;
+            note(navigationHost, message, !pending);
+            return;
+        }
+
+        JSONObject areas = predictions.optJSONObject("areas");
+        JSONArray order = predictions.optJSONArray("order");
+        int rendered = 0;
+        for (Category category : CATEGORIES) {
+            int available = 0;
+            for (String id : category.ids) {
+                if (areas != null && areas.optJSONObject(id) != null) available++;
+            }
+            if (available == 0) continue;
+            rendered += available;
+            addNavigationSection(navigationHost, category.title(english),
+                    available + "/" + category.ids.length + "  ·  "
+                            + t("துணைப் பிரிவுகள்", "topics"),
+                    () -> showCategory(category, predictions));
+        }
+
+        if (rendered != 43 || order == null || order.length() != 43) {
+            note(navigationHost, t("முழுமையான அறிக்கை உருவாகவில்லை: ", "The prediction report is incomplete: ")
+                    + rendered + "/43 " + t("தலைப்புகள் கிடைத்தன.", "areas are available."), true);
+        } else {
+            note(navigationHost, t("ஒரு தலைப்பைத் தொட்டு அதன் துணைப் பிரிவுகளையும், அடுத்து ஒவ்வொரு பலனையும் தனித்தனியாகத் திறக்கலாம். கைப்பேசியின் Back பொத்தான் முந்தைய தலைப்புக்குத் திரும்பும்.",
+                    "Tap a category, then a topic, to open its result on a separate screen. The phone Back key returns to the previous heading."), false);
+        }
+    }
+
+    /** Subheadings belonging to the selected main category. */
+    private void showCategory(Category category, JSONObject predictions) {
+        backStack.push(() -> showMainMenu(predictions, null, false));
+        navigationHost.removeAllViews();
+        heading(navigationHost, category.title(english));
+        JSONObject areas = predictions == null ? null : predictions.optJSONObject("areas");
+        for (String id : category.ids) {
+            JSONObject area = areas == null ? null : areas.optJSONObject(id);
+            if (area == null) continue;
+            String title = area.optString("title", id);
+            String band = area.optString("band", "");
+            String detail = band.isEmpty()
+                    ? t("பலனைத் திறக்கவும்", "Open result")
+                    : t("ஜாதக ஆதரவு நிலை: ", "Chart support: ") + band;
+            addNavigationSection(navigationHost, title, detail,
+                    () -> showAreaDetail(category, id, predictions));
+        }
+    }
+
+    /** Selected topic result, with that topic's title at the top of its own page. */
+    private void showAreaDetail(Category category, String id, JSONObject predictions) {
+        backStack.push(() -> showCategory(category, predictions));
+        navigationHost.removeAllViews();
+        JSONObject areas = predictions == null ? null : predictions.optJSONObject("areas");
+        JSONObject area = areas == null ? null : areas.optJSONObject(id);
+        if (area == null) {
+            heading(navigationHost, t("இந்தப் பலன் கிடைக்கவில்லை.", "This result is unavailable."));
+            return;
+        }
+        heading(navigationHost, area.optString("title", id));
+        addArea(navigationHost, id, area, false);
+    }
+
+    private void addNavigationSection(LinearLayout parent, String title, String detail, Runnable action) {
+        TextView trigger = text(title, true);
+        NativeUi.styleDashaBar(trigger, false);
+        trigger.setTextSize(14);
+        trigger.setGravity(Gravity.CENTER);
+        trigger.setMinHeight(NativeUi.dpValue(context, 50));
+        trigger.setMaxLines(3);
+        trigger.setClickable(true);
+        trigger.setFocusable(true);
+        trigger.setOnClickListener(view -> action.run());
+        LinearLayout.LayoutParams triggerParams = matchWrap();
+        triggerParams.topMargin = NativeUi.dpValue(context, 7);
+        parent.addView(trigger, triggerParams);
+
+        if (detail != null && !detail.trim().isEmpty()) {
+            TextView detailView = text(detail, false);
+            detailView.setTextColor(NativeUi.MUTED);
+            detailView.setTextSize(12);
+            detailView.setGravity(Gravity.CENTER);
+            detailView.setPadding(0, NativeUi.dpValue(context, 4), 0, NativeUi.dpValue(context, 2));
+            parent.addView(detailView, matchWrap());
+        }
+    }
+
+    private void heading(LinearLayout parent, String value) {
+        TextView view = text(value, true);
+        view.setTextSize(18);
+        view.setTextColor(Color.parseColor("#8E1B2E"));
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(0, NativeUi.dpValue(context, 14), 0, NativeUi.dpValue(context, 6));
+        parent.addView(view, matchWrap());
+        View bar = new View(context);
+        bar.setBackgroundColor(NativeUi.BORDER_GOLD);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                NativeUi.dpValue(context, 46), NativeUi.dpValue(context, 3));
+        params.gravity = Gravity.CENTER_HORIZONTAL;
+        params.bottomMargin = NativeUi.dpValue(context, 10);
+        parent.addView(bar, params);
+    }
+
     private void addArea(LinearLayout parent, String id, JSONObject area) {
+        addArea(parent, id, area, true);
+    }
+
+    private void addArea(LinearLayout parent, String id, JSONObject area, boolean includeTitle) {
         String title = area.optString("title", id);
-        LinearLayout block = NativeUi.addSectionCard(parent, context, title);
+        LinearLayout block;
+        if (includeTitle) {
+            block = NativeUi.addSectionCard(parent, context, title);
+        } else {
+            block = new LinearLayout(context);
+            block.setOrientation(LinearLayout.VERTICAL);
+            block.setPadding(0, NativeUi.dpValue(context, 8), 0, NativeUi.dpValue(context, 6));
+            parent.addView(block, matchWrap());
+        }
         String band = area.optString("band", "");
         if (!band.isEmpty()) {
             TextView assessment = text(t("ஜாதக ஆதரவு நிலை: ", "Chart support: ") + band, true);
