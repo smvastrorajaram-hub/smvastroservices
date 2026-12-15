@@ -368,9 +368,13 @@ final class HoroscopeAdvancedReport {
                 new String[]{"planet", "C", "P", "A", "M", "G", "L", "sound", "index", "formula"});
         addSubTitle(card, title("செயல் நிலை — பாரம்பரிய பலன் குறிப்பு",
                 "Activity State — Traditional Result Notes"));
-        addItemsTable(card, activityRows,
-                new String[]{title("கிரகம்", "Planet"), title("பலன்", "Prediction")},
-                new String[]{"planet", "prediction"});
+        if (en) {
+            addItemsTable(card, activityRows,
+                    new String[]{title("கிரகம்", "Planet"), title("பலன்", "Prediction")},
+                    new String[]{"planet", "prediction"});
+        } else {
+            unavailableInside(card, "இந்தப் பாரம்பரிய பலன் விளக்கங்கள் தமிழாக்கத்திற்கான ஆய்வில் உள்ளன; ஆங்கில உரை தமிழ்ப் பகுதியில் கலக்காமல் தனியாக வைக்கப்பட்டுள்ளது.");
+        }
 
         // 7. Arudhas and Jaimini.
         card = section(title("7. ஆருடங்கள் & ஜைமினி ஆய்வு", "7. Arudhas & Jaimini Analysis"));
@@ -1693,9 +1697,6 @@ final class HoroscopeAdvancedReport {
                 case "Very little": return "மிகக் குறைவு";
                 default: return raw;
             }
-        }
-        if ("prediction".equals(field)) {
-            return "இந்தப் பலன் குறிப்பு இணையதள மூலத்தில் ஆங்கில உரையாக மட்டுமே உள்ளது.";
         }
         return null;
     }
