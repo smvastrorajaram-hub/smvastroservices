@@ -78,6 +78,9 @@ test('Native Prediction report groups all 43 areas into the requested 11 categor
   assert.ok(renderer.includes('private void showCategory('));
   assert.ok(renderer.includes('private void showAreaDetail('));
   assert.ok(renderer.includes('backStack.push(() -> showCategory(category, predictions))'));
+  assert.ok(renderer.includes('host.addView(navigationHost, matchWrap())'));
+  assert.ok(!renderer.includes('host.removeAllViews()'),
+    'Prediction must not clear Basic/Advanced sections already rendered in the report');
   assert.ok(!renderer.includes('addBackButton'));
   const report = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
