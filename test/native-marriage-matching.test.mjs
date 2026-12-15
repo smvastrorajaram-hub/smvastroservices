@@ -267,19 +267,33 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
   assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
   assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
-  assert.doesNotMatch(report, /p\.optJSONObject\("reading"\)/,
-    'marriage-life reading is not rendered in Basic, Advanced or Prediction matching output');
-  assert.doesNotMatch(report, /p\.optJSONArray\("notes"\)/,
-    'per-Porutham explanation notes are not rendered in any matching mode');
-  assert.doesNotMatch(report,
-    /நட்சத்திரப் பொருத்தத்தின் பலன்கள்|நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்|ஒவ்வொரு பொருத்தத்தின் விளக்கம்|Implications for married life|Explanation of each Porutham/);
+  assert.ok(report.includes('p.optJSONArray("notes")'));
+  assert.ok(report.includes('p.optJSONObject("reading")'));
+  assert.ok(report.includes('reading.optJSONArray("lines")'));
+  assert.ok(report.includes('poruthamExplanations(card, p)'));
+  assert.ok(report.includes('nadi.optString("verdict", "")'));
+  assert.ok(report.includes('for (int i = 0; notes != null && i < notes.length(); i++)'));
+
+  const starBranch = report.slice(
+    report.indexOf('if ("star".equals(result.optString("mode")))'),
+    report.indexOf('if ("basicBirth".equals(result.optString("mode"))')
+  );
+  const birthStart = report.indexOf('if ("basicBirth".equals(result.optString("mode"))');
+  const birthBranch = report.slice(birthStart, report.indexOf('JSONObject bride = result.optJSONObject("bride");', birthStart + 1));
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
+  assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom, true)'));
+  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom, false)'),
+    'The existing full Marriage Matching results do not gain the Basic-only explanation block.');
 
   assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
   assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
   assert.ok(report.includes('0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));'));
-  assert.ok(report.includes('return new float[]{0.25f, 0.375f, 0.375f};'));
-  assert.ok(report.includes('return new float[]{0.30f, 0.25f, 0.45f};'));
-  assert.ok(report.includes('return new float[]{0.14f, 0.36f, 0.18f, 0.32f};'));
+  assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
+  assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
+  assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
+  assert.ok(report.includes('return new float[]{0.28f, 0.36f, 0.36f};'));
+  assert.ok(report.includes('return new float[]{0.30f, 0.30f, 0.40f};'));
+  assert.ok(report.includes('return new float[]{0.14f, 0.32f, 0.20f, 0.34f};'));
   assert.ok(report.includes('table(card, rows, null, -1);'));
   assert.ok(report.includes('table(card, rows, flags, 1);'));
   assert.ok(report.includes('table(body, rows, flags, 3);'));
@@ -327,6 +341,33 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
   const screen = await read(javaDir + 'MarriageMatchingScreen.java');
   assert.match(screen, /if \(startMs < todayMs\)/);
   assert.match(screen, /No forecast was generated for a past date/);
+});
+
+
+test('Basic Nakshatra report exposes ten per-factor Website explanations plus the 11th Nadi review in both languages', () => {
+  const bride = manualMoonLongitude(3, 8);
+  const groom = manualMoonLongitude(1, 3);
+  for (const language of ['ta', 'en']) {
+    const report = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language});
+    assert.equal(report.rows.length, 10);
+    assert.equal(report.notes.length, 10);
+    assert.ok(report.notes.every(item => item.name && item.text),
+      'Every scored Porutham factor has its translated Website explanation.');
+    assert.ok(report.nadi && report.nadi.label && report.nadi.detail && report.nadi.verdict,
+      'Nadi remains a separate 11th review outside the /10 score.');
+    assert.ok(report.reading && report.reading.title && report.reading.lines.length > 0,
+      'The combined Website interpretation is available for the Basic result.');
+  }
+});
+
+test('Marriage table column boxes use matched weights and compact Tamil-safe cell settings', async () => {
+  const report = await read(javaDir + 'MarriageReport.java');
+  assert.ok(report.includes('return new float[]{0.28f, 0.36f, 0.36f};'));
+  assert.ok(report.includes('return new float[]{0.30f, 0.30f, 0.40f};'));
+  assert.ok(report.includes('return new float[]{0.14f, 0.32f, 0.20f, 0.34f};'));
+  assert.ok(report.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
+  assert.ok(report.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
+  assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
 });
 
 test('Marriage Matching PDF uses the same A4 print width without changing included report results', async () => {
