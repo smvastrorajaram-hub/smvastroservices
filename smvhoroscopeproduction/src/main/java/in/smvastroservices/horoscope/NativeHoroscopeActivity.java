@@ -232,6 +232,7 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.stylePage(page);
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
+        addInAppBackButton(page);
         NativeUi.addGap(page, this, 4);
         NativeUi.addCreamTitleBox(page, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
 
@@ -456,6 +457,10 @@ public final class NativeHoroscopeActivity extends Activity {
         parent.addView(button, lp);
     }
 
+    private void addInAppBackButton(LinearLayout parent) {
+        addHomeAction(parent, "Back / திரும்பு", this::navigateBackInApp);
+    }
+
     private ScrollView createScrollPage() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -480,6 +485,7 @@ public final class NativeHoroscopeActivity extends Activity {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
         NativeUi.addHeader(body, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
+        addInAppBackButton(body);
         NativeUi.addCreamTitleBox(body, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
         TextView mode = text(advancedMarriageMode
                 ? "மேம்பட்ட திருமணப் பொருத்தம் / Advanced Marriage Compatibility"
@@ -502,6 +508,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView buildMarriageRasiScreen() {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
+        addInAppBackButton(body);
         NativeUi.addCreamTitleBox(body, this,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
@@ -560,6 +567,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView buildMarriageBirthScreen() {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
+        addInAppBackButton(body);
         NativeUi.addCreamTitleBox(body, this,
                 advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
                 advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
@@ -601,6 +609,14 @@ public final class NativeHoroscopeActivity extends Activity {
     private void navigateTo(int target) {
         navigationStack.push(currentScreen);
         displayScreen(target);
+    }
+
+    private void navigateBackInApp() {
+        if (!navigationStack.isEmpty()) {
+            displayScreen(navigationStack.pop());
+            return;
+        }
+        displayScreen(SCREEN_HOME);
     }
 
     private void displayScreen(int screen) {
