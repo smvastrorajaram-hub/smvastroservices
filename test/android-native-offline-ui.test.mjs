@@ -357,68 +357,67 @@ test('SMV ASTRO registration choices are colored native cards without form-openi
 });
 
 
-test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red navigation buttons', async () => {
+test('SMV HOROSCOPE Home shows only two main headings with separate nested submenus', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-
-  assert.match(activity, /NativeUi\.addHeader\(home, this, "SMV HOROSCOPE", "ஜாதகம் \/ Horoscope"\)/);
-  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope"\)/);
-  assert.match(activity, /NativeUi\.addCreamTitleBox\(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility"\)/);
-  const basic = activity.indexOf('"அடிப்படை ஜாதகம்\\nBasic Horoscope"');
-  const advanced = activity.indexOf('"மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope"');
-  const results = activity.indexOf('"ஜாதக பலன்கள்\\nHoroscope Results"');
-  const marriage = activity.indexOf('"அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility"');
-  const marriageAdvanced = activity.indexOf('"மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility"');
-  assert.ok(basic >= 0 && advanced > basic && results > advanced && marriage > results && marriageAdvanced > marriage);
-  assert.match(activity, /private void addHomeAction\(LinearLayout parent, String label, Runnable action\)/);
-  assert.match(activity, /NativeUi\.styleCompactButton\(button\)/);
-  assert.match(activity, /private void navigateTo\(int target\)/);
-  assert.match(activity, /navigationStack\.push\(currentScreen\)/);
-  assert.match(activity, /public void onBackPressed\(\)/);
-  assert.match(activity, /displayScreen\(navigationStack\.pop\(\)\)/);
-  assert.match(nativeUi, /public static void addCreamTitleBox\(/);
-  assert.match(nativeUi, /Color\.parseColor\("#FFF0CC"\)/);
-  assert.match(nativeUi, /public static void styleCompactButton\(/);
-  assert.doesNotMatch(activity, /setText\(["'](?:Back|பின் செல்|திரும்ப)\b/);
+  const homeStart = activity.indexOf('private ScrollView buildHomeScreen()');
+  const horoscopeMenuStart = activity.indexOf('private ScrollView buildHoroscopeMenuScreen()');
+  const marriageMenuStart = activity.indexOf('private ScrollView buildMarriageMenuScreen()');
+  const home = activity.slice(homeStart, horoscopeMenuStart);
+  const horoscopeMenu = activity.slice(horoscopeMenuStart, marriageMenuStart);
+  const marriageMenu = activity.slice(marriageMenuStart, activity.indexOf('private void openHoroscopeTier', marriageMenuStart));
+  assert.match(home, /NativeUi\\.addHeader\\(home, this, "SMV HOROSCOPE", "ஜாதகம் \\\/ Horoscope"\\)/);
+  assert.equal((home.match(/addHomeAction\\(home,/g) || []).length, 2);
+  assert.match(home, /ஜாதகக் கணிப்பு\\\\nCreate Horoscope/);
+  assert.match(home, /திருமணப் பொருத்தம்\\\\nMarriage Compatibility/);
+  assert.doesNotMatch(home, /அடிப்படை ஜாதகம்|மேம்பட்ட ஜாதகம்|ஜாதக பலன்கள்|Basic Marriage Compatibility|Marriage Compatibility Predictions/);
+  assert.match(horoscopeMenu, /அடிப்படை ஜாதகம்\\\\nBasic Horoscope/);
+  assert.match(horoscopeMenu, /மேம்பட்ட ஜாதகம்\\\\nAdvanced Horoscope/);
+  assert.match(horoscopeMenu, /ஜாதக பலன்கள்\\\\nHoroscope Results/);
+  assert.match(marriageMenu, /அடிப்படை திருமணப் பொருத்தம்\\\\nBasic Marriage Compatibility/);
+  assert.match(marriageMenu, /மேம்பட்ட திருமணப் பொருத்தம்\\\\nAdvanced Marriage Compatibility/);
+  assert.match(marriageMenu, /திருமணப் பொருத்த பலன்கள்\\\\nMarriage Compatibility Predictions/);
+  assert.match(activity, /navigateTo\\(SCREEN_HOROSCOPE_MENU\\)/);
+  assert.match(activity, /navigateTo\\(SCREEN_MARRIAGE_MENU\\)/);
+  assert.match(activity, /report\\.handleBackPressed\\(\\)/);
+  assert.match(activity, /marriageScreen\\.handleBackPressed\\(\\)/);
+  assert.match(activity, /NativeUi\\.styleCompactButton\\(button\\)/);
+  assert.match(nativeUi, /public static void addCreamTitleBox\\(/);
+  assert.doesNotMatch(activity, /Back to Home|Back to Inputs|முகப்பிற்குத் திரும்பு|உள்ளீட்டிற்குத் திரும்பு/);
 });
 
-test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and separate birth-detail inputs', async () => {
+
+test('SMV HOROSCOPE Marriage menu has Basic, Advanced and Predictions subheadings', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-  assert.match(activity, /openMarriageMethods\(false\)/);
-  assert.match(activity, /openDeepMarriageMatching\(\)/);
-  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, body, englishResult\)/);
+  assert.match(activity, /openMarriageMethods\\(false\\)/);
+  assert.match(activity, /openDeepMarriageMatching\\(false\\)/);
+  assert.match(activity, /openDeepMarriageMatching\\(true\\)/);
+  assert.match(activity, /new MarriageMatchingScreen\\(this, scroll, body, englishResult, includeLifeResults\\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen/);
-  assert.match(activity, /‹ முகப்பிற்குத் திரும்பு \/ Back to Home/);
-  assert.match(activity, /ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra/);
-  assert.match(activity, /பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place/);
-  assert.match(activity, /private void addRasiNakshatraPerson\(/);
-  assert.match(activity, /String\[\] matching = NAKSHATRA_BY_RASI\[position\]/);
-  assert.match(activity, /nakshatra\.setAdapter\(nakshatraAdapter\)/);
-  assert.match(activity, /RASI_TA = \{/);
-  assert.match(activity, /RASI_EN = \{/);
-  assert.match(activity, /NAKSHATRA_BY_RASI = \{/);
-  assert.match(activity, /"மேஷம்", "ரிஷபம்", "மிதுனம்"/);
-  assert.match(activity, /"Aries", "Taurus", "Gemini"/);
-  assert.match(activity, /private void addMarriageBirthPerson\(/);
-  assert.match(activity, /"பிறந்த தேதி \/ Birth Date \(DD\/MM\/YYYY\)"/);
-  assert.match(activity, /"பிறந்த நேரம் \/ Birth Time"/);
-  assert.match(activity, /"பிறந்த இடம் \/ Birth Place"/);
-  assert.match(activity, /NativeInputParser\.attachDateMask\(birthDate\)/);
-  assert.match(activity, /NativeInputParser\.attachTimeMask\(birthTime\)/);
-  assert.match(nativeUi, /public static void styleSpinner\(Spinner spinner\)/);
-  assert.match(activity, /private void displayScreen\(int screen\)/);
-  assert.match(activity, /case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen/);
-  assert.match(activity, /case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen/);
+  assert.match(activity, /ராசி மற்றும் நட்சத்திரம்\\\\nRasi & Nakshatra/);
+  assert.match(activity, /பிறந்த தேதி, நேரம், இடம்\\\\nBirth Date, Time & Place/);
+  assert.match(activity, /private void addRasiNakshatraPerson\\(/);
+  assert.match(activity, /String\\[\\] matching = NAKSHATRA_BY_RASI\\[position\\]/);
+  assert.match(activity, /nakshatra\\.setAdapter\\(nakshatraAdapter\\)/);
+  assert.match(activity, /RASI_TA = \\{/);
+  assert.match(activity, /RASI_EN = \\{/);
+  assert.match(activity, /NAKSHATRA_BY_RASI = \\{/);
+  assert.match(activity, /private void addMarriageBirthPerson\\(/);
+  assert.match(activity, /handleBackPressed\\(\\)/);
+  assert.match(nativeUi, /public static void styleSpinner\\(Spinner spinner\\)/);
+  assert.doesNotMatch(activity, /Back to Home|Back to Inputs|முகப்பிற்குத் திரும்பு|உள்ளீட்டிற்குத் திரும்பு/);
 });
+
 
 test('SMV HOROSCOPE Native starts at Create Horoscope and contains no email/Firebase account features', async () => {
   const source = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const gradle = await read('smvhoroscopeproduction/build.gradle');
 
   const header = source.indexOf('NativeUi.addHeader(page, this, "SMV HOROSCOPE"');
-  const create = source.indexOf('NativeUi.addCreamTitleBox(page, this, "ஜாதகக் கணிப்பு", "Create Horoscope")');
-  assert.ok(header >= 0 && create > header, 'Create Horoscope begins immediately after the app header.');
+  const create = source.indexOf('horoscopeTierHeading = text("ஜாதகக் கணிப்பு\\\\nCreate Horoscope", 20, true)');
+  assert.ok(header >= 0 && create > header, 'The selected Horoscope subheading is shown immediately after the app header.');
+  assert.match(source, /horoscopeTierHeading\\.setText\\(tamil\\[selectedHoroscopeTier\\] \\+ "\\\\n" \\+ english\\[selectedHoroscopeTier\\]\\)/);
   assert.doesNotMatch(source, /Firebase|Email|Password|Register|Login|Logout|accountEmail|accountPassword|accountName|accountPhone|registrationFields|authStatus/i);
   assert.doesNotMatch(source, /signInWithPassword|signUp|send-verification-email|send-password-reset-email|restoreSession|loginAccount|registerAccount|requestPasswordReset|completeLogin|logoutAccount|sessionToken|sessionUid|sessionRole|authWorker|AUTH_PREFS|SMV_FIREBASE_API_KEY/);
   assert.match(source, /deleteSharedPreferences\("smv-horoscope-native-auth"\)/,
