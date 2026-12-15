@@ -92,7 +92,7 @@ final class HoroscopeReport {
             String predictionError = result.has("predictionsError")
                     ? result.optString("predictionsError", "") : null;
             new HoroscopePredictionReport(context, host, english, pdfLayout)
-                    .render(predictions, predictionError);
+                    .render(predictions, predictionError, result.optBoolean("predictionsPending"));
         }
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
