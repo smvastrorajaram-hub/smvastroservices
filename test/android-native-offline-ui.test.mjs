@@ -403,7 +403,9 @@ test('SMV HOROSCOPE selects Basic, Advanced and Prediction report tiers independ
   assert.match(report, /void setReportTier\(int tier\)/);
   assert.match(report, /if \(reportTier >= 1\)/);
   assert.match(report, /if \(reportTier >= 2\)/);
-  assert.match(report, /43-domain life Prediction Engine is not yet connected/);
+  assert.match(report, /private void renderPredictionCategories\(LinearLayout parent\)/);
+  assert.match(report, /11\. Life Events & Future/);
+  assert.match(report, /individualized evidence-based prediction engine is not yet connected/);
 });
 
 test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/Prediction directly to birth details', async () => {
@@ -701,4 +703,30 @@ test('SMV HOROSCOPE Native report provides a separate A4 PDF download through An
   assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
   assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
   assert.match(activity, /PDF downloaded successfully/);
+});
+
+
+test('Native Marriage Compatibility collects separate Bride/Groom data, calculates both charts and exports its own PDF', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageCompatibilityReport.java');
+  const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  const engine = await read('public/horoscope/native-horoscope-engine.mjs');
+  assert.match(activity, /class MarriagePersonInput/);
+  assert.match(activity, /NativeOfflinePlaceSearch\.search\(getApplicationContext\(\), query, 40\)/);
+  assert.match(activity, /private void attachMarriageLocationAutocomplete\(MarriagePersonInput person\)/);
+  assert.match(activity, /brideMarriageInput = addMarriageBirthPerson/);
+  assert.match(activity, /groomMarriageInput = addMarriageBirthPerson/);
+  assert.match(activity, /runtime\.calculateMatching\(brideInput\)/);
+  assert.match(activity, /runtime\.calculateMatching\(groomInput\)/);
+  assert.match(activity, /runtime\.transit\(brideTransitInput\)/);
+  assert.match(activity, /runtime\.transit\(groomTransitInput\)/);
+  assert.match(activity, /REQUEST_CREATE_MARRIAGE_PDF/);
+  assert.match(activity, /private void writeNativeMarriagePdf\(File outputFile\)/);
+  assert.match(activity, /new MarriageCompatibilityReport\(this, marriageReportHost\)/);
+  assert.match(runtime, /CompletableFuture<JSONObject> calculateMatching\(JSONObject input\)/);
+  assert.match(runtime, /CompletableFuture<JSONObject> transit\(JSONObject input\)/);
+  assert.match(engine, /export async function transit\(input\)/);
+  assert.match(report, /15-Year Combined Marriage Life Outlook/);
+  assert.match(report, /Ten Nakshatra Porutham/);
+  assert.match(report, /Individualized narrative Prediction Engine is not yet connected/);
 });
