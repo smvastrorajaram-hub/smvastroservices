@@ -31,7 +31,7 @@ export async function full(body){
  // Reuse the Website's shared SMV Numerology formula/matrix, and the Website's
  // existing D20/Varga placements for deity-reference output.
  const extras=buildAdditionalReferences(chart,adv,lang);
- adv.numerology=calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||'');
+ adv.numerology=calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||'',lang);
  adv.dailyMantras=extras.dailyMantras;
  adv.adhidevatas=extras.adhidevatas;
  adv.deities=extras.deities;
