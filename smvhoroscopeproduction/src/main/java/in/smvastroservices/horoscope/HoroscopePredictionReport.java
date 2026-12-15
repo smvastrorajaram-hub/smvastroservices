@@ -65,14 +65,21 @@ final class HoroscopePredictionReport {
     private final LinearLayout host;
     private final boolean english;
     private final boolean pdfLayout;
+    private final Runnable onNavigation;
     private LinearLayout navigationHost;
     private final Deque<Runnable> backStack = new ArrayDeque<>();
 
     HoroscopePredictionReport(Context context, LinearLayout host, boolean english, boolean pdfLayout) {
+        this(context, host, english, pdfLayout, () -> { });
+    }
+
+    HoroscopePredictionReport(Context context, LinearLayout host, boolean english,
+                              boolean pdfLayout, Runnable onNavigation) {
         this.context = context;
         this.host = host;
         this.english = english;
         this.pdfLayout = pdfLayout;
+        this.onNavigation = onNavigation == null ? () -> { } : onNavigation;
     }
 
     void render(JSONObject predictions, String error, boolean pending) {
@@ -213,6 +220,7 @@ final class HoroscopePredictionReport {
 
     /** Subheadings belonging to the selected main category. */
     private void showCategory(Category category, JSONObject predictions) {
+        onNavigation.run();
         backStack.push(() -> showMainMenu(predictions, null, false));
         navigationHost.removeAllViews();
         heading(navigationHost, category.title(english));
@@ -232,6 +240,7 @@ final class HoroscopePredictionReport {
 
     /** Selected topic result, with that topic's title at the top of its own page. */
     private void showAreaDetail(Category category, String id, JSONObject predictions) {
+        onNavigation.run();
         backStack.push(() -> showCategory(category, predictions));
         navigationHost.removeAllViews();
         JSONObject areas = predictions == null ? null : predictions.optJSONObject("areas");
