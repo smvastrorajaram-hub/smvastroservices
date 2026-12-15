@@ -171,11 +171,6 @@ final class MarriageReport {
     }
 
     /**
-     * Mirrors the Website Nakshatra result: ten factor explanations, the additional Nadi
-     * review, and the combined interpretation. This is deliberately enabled only in the
-     * two Basic flows; the existing full Marriage Matching report remains unchanged.
-     */
-    /**
      * Shows the Website's result-dependent theory reading for how Nakshatra compatibility
      * can manifest in married life. The 10 Porutham rows and additional Nadi result are
      * already displayed above; do not repeat their factor-by-factor explanations here.
