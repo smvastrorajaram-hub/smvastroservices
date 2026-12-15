@@ -59,6 +59,31 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
   const started = Date.now();
   const result = await api[methodName](input);
   validate(result);
+  if (apiName === 'SMVNativeHoroscope') {
+    assert.equal(typeof api.predictAll, 'function',
+      'Native HOROSCOPE must expose its shared 43-area prediction API');
+    const predictionStarted = Date.now();
+    const predictions = api.predictAll(result.chart, {
+      name: input.name,
+      gender: 'F',
+      language: 'en',
+      years: 10,
+      refMs: Date.UTC(2026, 11, 15, 10, 0, 0)
+    });
+    assert.equal(predictions?.available, true, 'Native Predictions must be available');
+    assert.equal(predictions?.language, 'en', 'Native Predictions must respect the selected report language');
+    assert.equal(predictions?.order?.length, 43, 'Native Predictions must return all 43 areas');
+    assert.equal(Object.keys(predictions?.areas || {}).length, 43,
+      'Native Predictions must return a complete area map');
+    for (const id of predictions.order) {
+      const area = predictions.areas[id];
+      assert.ok(area?.title && Array.isArray(area.sections) && area.sections.length > 0,
+        'Native Prediction area must contain a title and narrative sections: ' + id);
+      assert.ok(Array.isArray(area.evidence), 'Native Prediction area must retain calculation evidence: ' + id);
+    }
+    console.log('PASS native 43-area Predictions: ' + (Date.now() - predictionStarted) +
+      ' ms; areas=' + predictions.order.length);
+  }
   console.log('PASS ' + bundleName + ': ' + (Date.now() - started) + ' ms; ' + JSON.stringify(initialized));
   return result;
 }
