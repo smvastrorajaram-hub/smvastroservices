@@ -585,15 +585,10 @@ final class MarriageCompatibilityReport {
             addSubTitle(card, person + " · " + title("கிரக மற்றும் ராசிப் பார்வைகள்", "Graha and Rasi Drishti"));
             JSONObject graha = phase1.optJSONObject("grahaDrishti");
             JSONArray grahaItems = graha == null ? null : graha.optJSONArray("items");
-            addObjectTable(card, grahaItems,
-                    new String[]{"planet", "from", "aspected", "aspect"},
-                    new String[]{title("கிரகம்", "Planet"), title("இருக்கும் ராசி", "From Rasi"),
-                            title("பார்க்கப்படும் இடம்", "Aspected"), title("பார்வை", "Aspect")});
+            addDrishtiEvidence(card, grahaItems, true);
             JSONObject rasi = phase1.optJSONObject("rasiDrishti");
             JSONArray rasiItems = rasi == null ? null : rasi.optJSONArray("items");
-            addObjectTable(card, rasiItems,
-                    new String[]{"from", "to", "aspect"},
-                    new String[]{title("ராசி", "Sign"), title("பார்வை பெறும் ராசி", "Aspected Sign"), title("பார்வை", "Aspect")});
+            addDrishtiEvidence(card, rasiItems, false);
 
             JSONObject argala = phase1.optJSONObject("argala");
             JSONArray argalaItems = argala == null ? null : argala.optJSONArray("items");
@@ -676,6 +671,41 @@ final class MarriageCompatibilityReport {
             lines.add(position + (names.isEmpty() ? "" : " · " + join(names)));
         }
         return lines.isEmpty() ? "—" : String.join("\\n", lines);
+    }
+
+    private void addDrishtiEvidence(LinearLayout card, JSONArray items, boolean graha) {
+        if (items == null) return;
+        List<String[]> rows = new ArrayList<>();
+        rows.add(graha
+                ? new String[]{title("கிரகம்", "Planet"), title("இருக்கும் ராசி", "From Rasi"),
+                        title("பார்க்கப்படும் பாவம் / ராசி", "Aspected House / Rasi")}
+                : new String[]{title("கிரகம்", "Planet"), title("இருக்கும் ராசி", "From Rasi"),
+                        title("ராசி வகை", "Rasi Type"), title("பார்க்கப்படும் ராசிகள்", "Aspected Rasis")});
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject item = items.optJSONObject(i);
+            if (item == null) continue;
+            JSONArray aspects = item.optJSONArray("aspects");
+            List<String> targets = new ArrayList<>();
+            for (int j = 0; aspects != null && j < aspects.length(); j++) {
+                Object aspect = aspects.opt(j);
+                if (aspect instanceof JSONObject) {
+                    JSONObject value = (JSONObject) aspect;
+                    String house = value.optString("house", "");
+                    String rasi = HoroscopeText.word(value.optString("rasi", ""), en);
+                    targets.add((house.isEmpty() ? "" : title("பாவம் ", "House ") + house + " · ")
+                            + rasi);
+                } else targets.add(String.valueOf(aspect));
+            }
+            if (graha) {
+                rows.add(new String[]{HoroscopeText.word(item.optString("planet"), en),
+                        HoroscopeText.word(item.optString("from"), en), join(targets)});
+            } else {
+                rows.add(new String[]{HoroscopeText.word(item.optString("planet"), en),
+                        HoroscopeText.word(item.optString("from"), en),
+                        HoroscopeText.word(item.optString("type"), en), join(targets)});
+            }
+        }
+        if (rows.size() > 1) addTable(card, rows);
     }
 
     private void doshaEvidence(LinearLayout card, JSONObject result, String person) {
