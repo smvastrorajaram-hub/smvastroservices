@@ -678,21 +678,23 @@ test('SMV HOROSCOPE saves completed native reports by native name and reopens th
   assert.match(activity, /Saved Horoscopes/);
 });
 
-test('SMV HOROSCOPE Native report provides a separate A4 PDF download through Android document picker', async () => {
+test('SMV HOROSCOPE Native report provides a separate A4 vector PDF download through the shared export engine', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.match(activity, /private void requestHoroscopePdfDownload\(\)/);
-  assert.match(activity, /new Intent\(Intent\.ACTION_CREATE_DOCUMENT\)/);
-  assert.match(activity, /createPdf\.setType\("application\/pdf"\)/);
-  assert.match(activity, /private void writeNativeHoroscopePdf\(File outputFile\)/);
-  assert.match(activity, /new PdfDocument\(\)/);
-  assert.match(activity, /PdfDocument\.PageInfo\.Builder/);
-  assert.match(activity, /Print|PDF_PAGE_WIDTH/);
-  assert.match(activity, /Canvas pdfCanvas = pdfPage\.getCanvas\(\)/);
-  assert.match(activity, /exportHost\.draw\(pdfCanvas\)/);
-  assert.doesNotMatch(activity, /Bitmap/);
-  assert.doesNotMatch(activity, /drawBitmap/);
-  assert.doesNotMatch(activity, /createBitmap/);
-  assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
-  assert.match(activity, /getContentResolver\(\)\.openOutputStream\(destination, "w"\)/);
+  const exporter = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativePdfExport.java');
+  assert.match(activity, /private void requestHoroscopePdfDownload\\(\\)/);
+  assert.match(activity, /new Intent\\(Intent\\.ACTION_CREATE_DOCUMENT\\)/);
+  assert.match(activity, /createPdf\\.setType\\("application\\/pdf"\\)/);
+  assert.match(activity, /private void writeNativeHoroscopePdf\\(File outputFile\\)/);
+  assert.match(activity, /NativePdfExport\\.write\\(this, exportHost, outputFile, "SMV HOROSCOPE"\\)/);
+  assert.match(exporter, /new PdfDocument\\(\\)/);
+  assert.match(exporter, /PdfDocument\\.PageInfo\\.Builder/);
+  assert.match(exporter, /PDF_LAYOUT_DPI|a4PrintLayoutWidthPx/);
+  assert.match(exporter, /Canvas canvas = pdfPage\\.getCanvas\\(\\)/);
+  assert.match(exporter, /exportHost\\.draw\\(canvas\\)/);
+  assert.doesNotMatch(exporter, /Bitmap/);
+  assert.doesNotMatch(exporter, /drawBitmap/);
+  assert.doesNotMatch(exporter, /createBitmap/);
+  assert.doesNotMatch(activity, /resultHost\\.draw\\(canvas\\)/);
+  assert.match(activity, /getContentResolver\\(\\)\\.openOutputStream\\(destination, "w"\\)/);
   assert.match(activity, /PDF downloaded successfully/);
 });
