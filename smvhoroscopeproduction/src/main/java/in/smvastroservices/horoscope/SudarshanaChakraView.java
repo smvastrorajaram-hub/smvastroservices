@@ -30,8 +30,8 @@ final class SudarshanaChakraView extends View {
             }
         }
         line.setStyle(Paint.Style.STROKE);
-        line.setColor(0xFF8E6B4A);
-        line.setStrokeWidth(dp(1));
+        line.setColor(0xFF76583F);
+        line.setStrokeWidth(dp(1.15f));
         numberPaint.setColor(0xFF4A1620);
         numberPaint.setTypeface(Typeface.create("serif", Typeface.BOLD));
         numberPaint.setTextAlign(Paint.Align.CENTER);
@@ -78,7 +78,7 @@ final class SudarshanaChakraView extends View {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
-        int side = Math.min(width, dp(390));
+        int side = Math.min(width, dp(430));
         setMeasuredDimension(width, side);
     }
 
@@ -87,7 +87,8 @@ final class SudarshanaChakraView extends View {
         float cx = getWidth() / 2f, cy = getHeight() / 2f;
         float outer = side / 2f;
         float band = outer * 0.285f;
-        int[] colors = {0xFFD9E8F2, 0xFFE9DFC7, 0xFFF2D9D7};
+        // Keep the established three-ring layout; improve separation and readability.
+        int[] colors = {0xFFD5E7F3, 0xFFF0E2BD, 0xFFF2D6D5};
 
         for (int r = 0; r < 3; r++) {
             float radius = outer - r * band;
@@ -113,8 +114,8 @@ final class SudarshanaChakraView extends View {
             }
 
             float mid = (radius + innerRadius) / 2f;
-            numberPaint.setTextSize(Math.max(dp(7), band * 0.18f));
-            planetPaint.setTextSize(Math.max(dp(5), band * 0.13f));
+            numberPaint.setTextSize(Math.max(dp(8), band * 0.20f));
+            planetPaint.setTextSize(Math.max(dp(6), band * 0.14f));
             for (int h = 0; h < 12; h++) {
                 double angle = Math.toRadians(-90 + h * 30 + 15);
                 float x = cx + (float) Math.cos(angle) * mid;
@@ -126,15 +127,26 @@ final class SudarshanaChakraView extends View {
             }
         }
 
-        centerPaint.setTextSize(dp(8));
+        // A clearly bounded centre label identifies the three references without
+        // changing the ring order or the existing chart geometry.
+        centerPaint.setStyle(Paint.Style.FILL);
+        centerPaint.setColor(0xFFFFF8EC);
+        canvas.drawCircle(cx, cy, Math.max(dp(20), outer * 0.13f), centerPaint);
+        centerPaint.setStyle(Paint.Style.STROKE);
+        centerPaint.setColor(0xFFB08B59);
+        centerPaint.setStrokeWidth(dp(1));
+        canvas.drawCircle(cx, cy, Math.max(dp(20), outer * 0.13f), centerPaint);
+        centerPaint.setStyle(Paint.Style.FILL);
+        centerPaint.setColor(0xFF4A1620);
+        centerPaint.setTextSize(dp(7.5f));
         if (english) {
-            canvas.drawText("LAGNA", cx, cy - dp(5), centerPaint);
-            canvas.drawText("CHANDRA", cx, cy + dp(5), centerPaint);
-            canvas.drawText("SURYA", cx, cy + dp(15), centerPaint);
+            canvas.drawText("LAGNA", cx, cy - dp(6), centerPaint);
+            canvas.drawText("CHANDRA", cx, cy + dp(2), centerPaint);
+            canvas.drawText("SURYA", cx, cy + dp(10), centerPaint);
         } else {
-            canvas.drawText("லக்னம்", cx, cy - dp(5), centerPaint);
-            canvas.drawText("சந்திரன்", cx, cy + dp(5), centerPaint);
-            canvas.drawText("சூரியன்", cx, cy + dp(15), centerPaint);
+            canvas.drawText("லக்னம்", cx, cy - dp(6), centerPaint);
+            canvas.drawText("சந்திரன்", cx, cy + dp(2), centerPaint);
+            canvas.drawText("சூரியன்", cx, cy + dp(10), centerPaint);
         }
     }
 
