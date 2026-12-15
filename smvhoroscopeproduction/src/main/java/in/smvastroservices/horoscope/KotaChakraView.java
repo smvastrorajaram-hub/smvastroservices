@@ -19,10 +19,13 @@ final class KotaChakraView extends View {
     private final Paint label = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint detail = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint center = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint legend = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint janmaMarker = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String[] stars = new String[28];
     private final String[] zones = new String[28];
     private final String[] planets = new String[28];
     private String janma = "";
+    private boolean english;
 
     KotaChakraView(Context context) {
         super(context);
@@ -38,6 +41,12 @@ final class KotaChakraView extends View {
         center.setColor(0xFF4A1620);
         center.setTypeface(Typeface.create("serif", Typeface.BOLD));
         center.setTextAlign(Paint.Align.CENTER);
+        legend.setColor(0xFF5B4031);
+        legend.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        legend.setTextSize(dp(8));
+        janmaMarker.setColor(0xFFB8860B);
+        janmaMarker.setStyle(Paint.Style.STROKE);
+        janmaMarker.setStrokeWidth(dp(2));
         for (int i = 0; i < 28; i++) {
             stars[i] = "—";
             zones[i] = "";
@@ -45,7 +54,8 @@ final class KotaChakraView extends View {
         }
     }
 
-    void setData(JSONObject kota) {
+    void setData(JSONObject kota, boolean english) {
+        this.english = english;
         for (int i = 0; i < 28; i++) {
             stars[i] = "—";
             zones[i] = "";
@@ -82,19 +92,19 @@ final class KotaChakraView extends View {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int width = MeasureSpec.getSize(widthSpec);
-        int side = Math.min(width, dp(420));
+        int side = Math.min(width, dp(448));
         setMeasuredDimension(width, side + dp(8));
     }
 
     @Override protected void onDraw(Canvas canvas) {
         float density = getResources().getDisplayMetrics().density;
-        float side = Math.min(getWidth() - dp(8), dp(420));
+        float side = Math.min(getWidth() - dp(8), dp(448));
         float cell = side / 8f;
         float left = (getWidth() - side) / 2f;
         float top = dp(4);
-        label.setTextSize(Math.max(dp(7), cell * 0.19f));
+        label.setTextSize(Math.max(dp(8), cell * 0.20f));
         detail.setTextSize(Math.max(dp(6), cell * 0.15f));
-        center.setTextSize(Math.max(dp(13), cell * 0.34f));
+        center.setTextSize(Math.max(dp(14), cell * 0.34f));
 
         for (int i = 0; i < 28; i++) {
             int x, y;
@@ -113,11 +123,7 @@ final class KotaChakraView extends View {
                 canvas.drawText(shortLabel(planets[i], 8), l + cell / 2f, t + cell * 0.70f, detail);
             }
             if (i == 0) {
-                Paint marker = new Paint(Paint.ANTI_ALIAS_FLAG);
-                marker.setColor(0xFFB8860B);
-                marker.setStyle(Paint.Style.STROKE);
-                marker.setStrokeWidth(dp(2));
-                canvas.drawRect(l + dp(1), t + dp(1), l + cell - dp(1), t + cell - dp(1), marker);
+                canvas.drawRect(l + dp(1), t + dp(1), l + cell - dp(1), t + cell - dp(1), janmaMarker);
             }
         }
 
@@ -126,12 +132,35 @@ final class KotaChakraView extends View {
         fill.setColor(0xFFFFF8EC);
         canvas.drawRect(innerLeft, innerTop, innerRight, innerBottom, fill);
         canvas.drawRect(innerLeft, innerTop, innerRight, innerBottom, line);
+        float centerX = (innerLeft + innerRight) / 2f;
+        float centerY = (innerTop + innerBottom) / 2f;
         center.setTextSize(dp(15));
-        canvas.drawText("KOTA CHAKRA", (innerLeft + innerRight) / 2f,
-                (innerTop + innerBottom) / 2f - dp(3), center);
+        canvas.drawText(english ? "KOTA CHAKRA" : "கோட்டா சக்கரம்",
+                centerX, centerY - dp(32), center);
         center.setTextSize(dp(10));
-        canvas.drawText(janma, (innerLeft + innerRight) / 2f,
-                (innerTop + innerBottom) / 2f + dp(16), center);
+        canvas.drawText((english ? "Janma: " : "ஜன்மம்: ") + janma,
+                centerX, centerY - dp(14), center);
+
+        float leftColumn = innerLeft + dp(18);
+        float rightColumn = innerLeft + cell * 3.25f;
+        float firstRow = centerY + dp(8);
+        float secondRow = centerY + dp(30);
+        drawZoneLegend(canvas, leftColumn, firstRow,
+                english ? "Stambha" : "ஸ்தம்பம்", 0xFFFFE2A8);
+        drawZoneLegend(canvas, rightColumn, firstRow,
+                english ? "Durgantara" : "துர்காந்தரம்", 0xFFE6E0F5);
+        drawZoneLegend(canvas, leftColumn, secondRow,
+                english ? "Prakaara" : "பிராகாரம்", 0xFFE5EFD9);
+        drawZoneLegend(canvas, rightColumn, secondRow,
+                english ? "Bahya" : "பாஹ்யம்", 0xFFF5E5D6);
+    }
+
+    private void drawZoneLegend(Canvas canvas, float x, float baseline, String text, int color) {
+        fill.setColor(color);
+        canvas.drawRect(x, baseline - dp(8), x + dp(9), baseline + dp(1), fill);
+        canvas.drawRect(x, baseline - dp(8), x + dp(9), baseline + dp(1), line);
+        legend.setTextSize(dp(8));
+        canvas.drawText(text, x + dp(14), baseline, legend);
     }
 
     private int zoneColor(String zone) {
