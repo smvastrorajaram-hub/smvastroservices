@@ -375,7 +375,7 @@ test('All three Marriage Matching tables share aligned screen columns and preser
 
   assert.ok(nativeUi.includes('public static TextView tableGridCell(Context context, String value, boolean header)'));
   assert.ok(tableMethod.includes('boolean screenGrid = !pdfLayout'));
-  assert.ok(tableMethod.includes('screenGrid ?'));
+  assert.ok(tableMethod.includes('TextView cell = screenGrid'));
   assert.ok(tableMethod.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
   assert.ok(tableMethod.includes('NativeUi.tableCell(context, values[c], r == 0)'),
     'PDF continues using the original bordered cell renderer');
