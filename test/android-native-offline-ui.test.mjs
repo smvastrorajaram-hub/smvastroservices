@@ -379,7 +379,18 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
   assert.match(nativeUi, /public static void addCreamTitleBox\(/);
   assert.match(nativeUi, /Color\.parseColor\("#FFF0CC"\)/);
   assert.match(nativeUi, /public static void styleCompactButton\(/);
-  assert.doesNotMatch(activity, /setText\(["'](?:Back|பின் செல்|திரும்ப)\b/);
+  assert.match(activity, /private void addInAppBackButton\(LinearLayout parent\)/);
+  assert.match(activity, /addHomeAction\(parent, "Back \/ திரும்பு", this::navigateBackInApp\)/);
+});
+
+
+test('SMV HOROSCOPE child screens expose working in-app Back buttons', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const backButtons = activity.match(/addInAppBackButton\\((?:page|body)\\)/g) || [];
+  assert.equal(backButtons.length, 4);
+  assert.match(activity, /private void navigateBackInApp\\(\\)/);
+  assert.match(activity, /displayScreen\\(navigationStack\\.pop\\(\\)\\)/);
+  assert.match(activity, /displayScreen\\(SCREEN_HOME\\)/);
 });
 
 test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and separate birth-detail inputs', async () => {
