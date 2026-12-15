@@ -1696,13 +1696,15 @@ final class HoroscopeAdvancedReport {
         if (item.getChildAt(0) instanceof TextView) {
             styleHeadingBox((TextView) item.getChildAt(0), 2);
         }
-        TextView detailView = new TextView(context);
-        detailView.setText(detail);
-        detailView.setTextColor(NativeUi.MUTED);
-        detailView.setTextSize(12);
-        detailView.setGravity(Gravity.CENTER_HORIZONTAL);
-        detailView.setPadding(0, 0, 0, NativeUi.dpValue(context, 5));
-        item.addView(detailView, matchWrap());
+        if (detail != null && !detail.trim().isEmpty()) {
+            TextView detailView = new TextView(context);
+            detailView.setText(detail);
+            detailView.setTextColor(NativeUi.MUTED);
+            detailView.setTextSize(12);
+            detailView.setGravity(Gravity.CENTER_HORIZONTAL);
+            detailView.setPadding(0, 0, 0, NativeUi.dpValue(context, 5));
+            item.addView(detailView, matchWrap());
+        }
         item.setClickable(true);
         item.setFocusable(true);
         item.setOnClickListener(v -> action.run());
