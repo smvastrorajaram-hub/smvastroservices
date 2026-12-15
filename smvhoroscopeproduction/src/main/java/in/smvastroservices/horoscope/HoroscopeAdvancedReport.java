@@ -2059,8 +2059,7 @@ final class HoroscopeAdvancedReport {
         if (values == null) return "—";
         boolean wordList = "planets".equals(field) || "activatedPlanets".equals(field)
                 || "obstructors".equals(field) || "signs".equals(field)
-                || "tithis".equals(field) || "weekdays".equals(field)
-                || "relatedVimshottariNakshatras".equals(field);
+                || "tithis".equals(field) || "weekdays".equals(field);
         List<String> parts = new ArrayList<>();
         for (int i = 0; i < values.length(); i++) {
             Object value = values.opt(i);
