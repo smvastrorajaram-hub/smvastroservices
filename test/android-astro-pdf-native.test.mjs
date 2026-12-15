@@ -9,7 +9,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const astro = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/MainActivity.java');
 const nativeBridge = read('smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeWebBridge.java');
 const astroWorkflow = read('.github/workflows/build-smv-astro-production-apk.yml');
-const horoscope = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+const horoscope = read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
 const horoscopeIndex = read('public/horoscope/index.html');
 const reportPage = read('public/horoscope/report-print.html');
 const reportScript = read('public/horoscope/report-print.js');
