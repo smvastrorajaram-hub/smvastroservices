@@ -260,61 +260,30 @@ function shashtiamsaDesignation(lon){
 function buildVargas(chart,lang){
   const ds=[1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60];
   const names={1:'Rasi',2:'Hora',3:'Drekkana',4:'Chaturthamsa',7:'Saptamsa',9:'Navamsa',10:'Dasamsa',12:'Dwadasamsa',16:'Shodasamsa',20:'Vimsamsa',24:'Chaturvimsamsa',27:'Bhamsa',30:'Trimsamsa',40:'Khavedamsa',45:'Akshavedamsa',60:'Shashtiamsa'};
-  return ds.map(d=>{
-    const lagnaLongitude=Number(chart?.lagna?.longitude);
-    const vargaLagnaLongitude=Number.isFinite(lagnaLongitude)?vargaLongitude(lagnaLongitude,d):null;
-    const lagnaNakshatra=Number.isFinite(vargaLagnaLongitude)
-      ?nakshatraInfoFromLongitude(vargaLagnaLongitude,lang):null;
-    return {
-      division:`D-${d}`,
-      name:names[d],
-      lagna:Number.isFinite(vargaLagnaLongitude)?{
-        rasi:signName(vargaSign(lagnaLongitude,d),lang),
-        longitude:vargaLagnaLongitude,
-        degree:dms(vargaLagnaLongitude),
-        nakshatra:lagnaNakshatra.nakshatra,
-        pada:lagnaNakshatra.pada
-      }:null,
-      planets:(chart.planets||[]).map(p=>{
-        const vLon=vargaLongitude(p.longitude,d);
-        const nk=nakshatraInfoFromLongitude(vLon,lang);
-        return {
-          planet:p.name,
-          rasi:signName(vargaSign(p.longitude,d),lang),
-          longitude:vLon,
-          degree:dms(vLon),
-          nakshatra:nk.nakshatra,
-          pada:nk.pada,
-          natalLongitude:p.longitude,
-          natalDegree:p.degree,
-          natalNakshatra:p.nakshatra,
-          natalPada:p.pada,
-          ...(d===60?{shashtiamsa:shashtiamsaDesignation(p.longitude)}:{})
-        };
-      })
-    };
-  });
+  return ds.map(d=>({
+    division:`D-${d}`,
+    name:names[d],
+    planets:(chart.planets||[]).map(p=>{
+      const vLon=vargaLongitude(p.longitude,d);
+      const nk=nakshatraInfoFromLongitude(vLon,lang);
+      return {
+        planet:p.name,
+        rasi:signName(vargaSign(p.longitude,d),lang),
+        longitude:vLon,
+        degree:dms(vLon),
+        nakshatra:nk.nakshatra,
+        pada:nk.pada,
+        natalLongitude:p.longitude,
+        natalDegree:p.degree,
+        natalNakshatra:p.nakshatra,
+        natalPada:p.pada,
+        ...(d===60?{shashtiamsa:shashtiamsaDesignation(p.longitude)}:{})
+      };
+    })
+  }));
 }
 function ashtakavarga(chart,lang){const pm=planetMap(chart),refs=[...P7,'லக்கினம்'];const refLon=Object.fromEntries(P7.map(x=>[x,Number(pm[x]?.longitude??0)]));refLon['லக்கினம்']=Number(chart?.lagna?.longitude??0);const rows=[];for(const target of P7){const table=BAV_TABLES[target]||[];const bindus=Array(12).fill(0),prastara=Array.from({length:12},()=>Array(8).fill(0));for(let h=1;h<=12;h++)for(let j=0;j<8;j++)if(table[h-1]?.[j]){const sign=norm(rasi(refLon[refs[j]])+h-1);bindus[sign]++;prastara[sign][j]=1;}const total=bindus.reduce((a,b)=>a+b,0);rows.push({planet:target,sign:signName(rasi(pm[target]?.longitude??0),lang),bindus,total,classification:bindus.map(v=>v>=5?'favorable':v===4?'neutral':'unfavorable'),referencePositions:refs.map(s=>({source:s,rasi:signName(rasi(refLon[s]),lang)})),prastara});}const sarva=Array.from({length:12},(_,i)=>rows.reduce((n,x)=>n+x.bindus[i],0)),totals=Object.fromEntries(rows.map(x=>[x.planet,x.total])),expected={சூரியன்:48,சந்திரன்:49,செவ்வாய்:39,புதன்:54,குரு:56,சுக்கிரன்:52,சனி:39},checks=Object.fromEntries(Object.entries(expected).map(([p,e])=>[p,{expected:e,actual:totals[p],ok:totals[p]===e}])),savTotal=sarva.reduce((a,b)=>a+b,0),kL=['சனி','குரு','செவ்வாய்','சூரியன்','சுக்கிரன்','புதன்','சந்திரன்','லக்கினம்'];const kakshyas=(chart.planets||[]).filter(Boolean).map(p=>{const idx=Math.min(7,Math.floor(degIn(p.longitude||0)/3.75)),sign=rasi(p.longitude||0),row=rows.find(x=>x.planet===p.name),contributorIndex=refs.indexOf(kL[idx]);return {planet:p.name,rasi:signName(sign,lang),degree:degIn(p.longitude||0),kakshyaIndex:idx+1,lord:lang==='en'?(LORD_EN[kL[idx]]||kL[idx]):kL[idx],hasRekha:contributorIndex>=0&&!!row?.prastara?.[sign]?.[contributorIndex]};});return {bhinna:rows,sarva,sarvaTotal:savTotal,planetTotals:totals,referencePoints:refs,validation:{expectedBavTotals:expected,checks,expectedSavTotal:337,actualSavTotal:savTotal,ok:savTotal===337,note:'Textbook Tables 19-26 validation: BAV 5-8 favorable, 4 neutral, 0-3 unfavorable; SAV 30+ is a strong sign in the supplied examples.'},kakshya:{lords:kL,items:kakshyas},method:'Phase 3 classical Ashtakavarga using supplied textbook Tables 19-26 plus BAV/SAV and Kakshya diagnostics.'};}
 // V337 Book Table 35: odd signs ascend Bala→Mrita; even signs reverse.
-function pushkaraNavamsa(chart,lang){
-  const allowedBySign=sign=>[0,4,8].includes(sign)?[6,8]
-    :[1,5,9].includes(sign)?[2,4]
-    :[2,6,10].includes(sign)?[5,7]:[0,2];
-  const rows=[];
-  const add=(name,longitude)=>{
-    const value=Number(longitude);
-    if(!Number.isFinite(value))return;
-    const sign=rasi(value),part=Math.min(8,Math.floor(degIn(value)/(30/9)));
-    rows.push({planet:name,rasi:signName(sign,lang),degree:dms(degIn(value)),
-      navamsaNumber:part+1,pushkara:allowedBySign(sign).includes(part),
-      longitude:value});
-  };
-  add(lang==='en'?'Ascendant':'லக்னம்',chart?.lagna?.longitude);
-  for(const p of (chart?.planets||[]))add(lang==='en'?(LORD_EN[p.name]||p.name):p.name,p.longitude);
-  return {items:rows.filter(x=>x.pushkara),allItems:rows,
-    method:'Pushkara Navamsa sign and Navamsa-part table used by SMV Muhurtha rules.'};
-}
 function avastha(chart,lang){
   const pm=planetMap(chart);
   return P7.map(name=>{const p=pm[name],d=degIn(p?.longitude||0),r=rasi(p?.longitude||0),segment=Math.min(4,Math.floor(d/6)),idx=r%2===0?segment:4-segment,labels=['Bala','Kumara','Yuva','Vriddha','Mrita'];return {planet:name,rasi:signName(r,lang),degree:p?.degree||'',balaAvastha:labels[idx],dignity:r===exalt[name]?'Exalted':((own[name]||[]).includes(r)?'Own sign':'Other sign'),nakshatra:p?.nakshatra||'',pada:p?.pada||''};});
@@ -903,7 +872,7 @@ function phase1ChartAnalysis(chart,lang='ta'){
 
 function v5Extras(chart,lang,calculatedAv){
  const safe=(fn)=>{try{return fn()}catch(e){return {error:String(e?.message||e)}}};
- return {phase1:safe(()=>Object.assign({specialLagnas:phase1SpecialLagnas(chart,lang)},phase1ChartAnalysis(chart,lang))),pushkaraNavamsa:safe(()=>pushkaraNavamsa(chart,lang)),upagrahas:safe(()=>upagrahas(chart,lang)),bookUpagrahas:chart?.upagrahas||null,jaimini:safe(()=>jaimini(chart,lang)),sodhyaPinda:safe(()=>sodhyaPinda(chart,lang,calculatedAv)),sahams:safe(()=>sahams(chart,lang)),kalaChakraDasa:safe(()=>kalaChakraDasa(chart,lang))};
+ return {phase1:safe(()=>Object.assign({specialLagnas:phase1SpecialLagnas(chart,lang)},phase1ChartAnalysis(chart,lang))),upagrahas:safe(()=>upagrahas(chart,lang)),bookUpagrahas:chart?.upagrahas||null,jaimini:safe(()=>jaimini(chart,lang)),sodhyaPinda:safe(()=>sodhyaPinda(chart,lang,calculatedAv)),sahams:safe(()=>sahams(chart,lang)),kalaChakraDasa:safe(()=>kalaChakraDasa(chart,lang))};
 }
 
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFile(path.join(root, relative), 'utf8');
 
-test('HOROSCOPE Save uses the uploaded ZIP Tamil/English action box and Saved Horoscopes have a separate Delete action', async () => {
+test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a separate Delete action', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
   const result = activity.indexOf('page.addView(resultHost, params())');
@@ -17,14 +17,15 @@ test('HOROSCOPE Save uses the uploaded ZIP Tamil/English action box and Saved Ho
   assert.ok(activity.slice(saved).includes('renderSavedHoroscopes();'));
 
   assert.ok(activity.includes('saveReportButton = new LinearLayout(this)'));
-  const tamilSave = activity.indexOf('TextView saveTitle = text("சேமிக்க", 12, true)');
+  const tamilSave = activity.indexOf('TextView saveTitle = text("சேமிக்க", 14, true)');
   const englishSave = activity.indexOf('TextView saveLabel = text("Save", 14, true)');
   const addTamil = activity.indexOf('saveReportButton.addView(saveTitle');
   const addEnglish = activity.indexOf('saveReportButton.addView(saveLabel');
   assert.ok(tamilSave >= 0 && englishSave > tamilSave && addTamil > 0 && addEnglish > addTamil);
   assert.ok(activity.includes('NativeUi.styleActionBox(saveReportButton)'));
-  assert.ok(activity.includes('saveTitle.setIncludeFontPadding(false)'));
-  assert.ok(activity.includes('saveLabel.setIncludeFontPadding(false)'));
+  assert.ok(activity.includes('saveTitle.setTypeface(Typeface.create("serif", Typeface.BOLD))'));
+  assert.ok(activity.includes('saveLabel.setTypeface(Typeface.create("serif", Typeface.BOLD))'));
+  assert.ok(activity.includes('downloadPdfButton.setTypeface(Typeface.create("serif", Typeface.BOLD))'));
   assert.ok(activity.includes('downloadPdfButton.setTextSize(14)'));
   assert.ok(activity.includes('saveReportButton.setOnClickListener(view -> saveCurrentHoroscope())'));
   assert.match(activity, /downloadPdfButton\.setText\("பதிவிறக்கு\\nDownload"\)/);
@@ -39,6 +40,7 @@ test('HOROSCOPE Save uses the uploaded ZIP Tamil/English action box and Saved Ho
   assert.ok(activity.includes('renderSavedHoroscopes();'));
   assert.ok(nativeUi.includes('public static void styleActionBox(LinearLayout box)'));
 });
+
 test('HOROSCOPE PDF draws native text, tables and horoscope charts directly as vector content', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   assert.ok(activity.includes('private LinearLayout createCompletePdfReportView(int sourceWidth)'));

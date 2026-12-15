@@ -5,7 +5,6 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
-import {matchMarriage, marriageLifeResults} from './native-marriage-engine.mjs';
 
 // The Android JavaScriptSandbox isolate is a bare V8 context. The shared
 // Saturn timeline yields with setTimeout(0) between search steps; provide a
@@ -147,16 +146,4 @@ export async function gochara(input) {
   };
 }
 
-// Marriage Matching (native): Nakshatra Porutham + Deep Marriage Matching Analysis + the marriage-relevant
-// life results of both partners. Both calls reuse the chart calculation above and return plain JSON.
-export async function marriage(input) {
-  await initialize();
-  return matchMarriage(input, {calculate});
-}
-
-export async function marriageLife(input) {
-  await initialize();
-  return marriageLifeResults(input, {calculate});
-}
-
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara, marriage, marriageLife});
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara});
