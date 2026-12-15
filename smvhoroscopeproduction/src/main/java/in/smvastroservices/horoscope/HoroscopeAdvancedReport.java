@@ -1150,9 +1150,8 @@ final class HoroscopeAdvancedReport {
     private void addAyurdayaResearch(LinearLayout card, JSONObject phase4, JSONObject advanced) {
         JSONObject research = advanced == null ? null : advanced.optJSONObject("ayurdayaResearch");
         JSONObject cgRajan = research == null ? null : research.optJSONObject("cgRajan");
-        JSONObject bvRaman = research == null ? null : research.optJSONObject("bvRaman");
         addCGRajanAyurdaya(card, cgRajan);
-        addBVRamanAyurdaya(card, bvRaman);
+        addBVRamanResearchNotice(card);
         addPvrAyurdayaResearch(card, phase4);
     }
 
@@ -1258,78 +1257,12 @@ final class HoroscopeAdvancedReport {
         return method;
     }
 
-    private void addBVRamanAyurdaya(LinearLayout card, JSONObject data) {
-        addSubTitle(card, title("பி.வி. ராமன் அஷ்டகவர்க்க ஆயுர்த்தாய ஆய்வு",
+    private void addBVRamanResearchNotice(LinearLayout card) {
+        addSubTitle(card, title("பி.வி. ராமன் அஷ்டகவர்க்க ஆயுள் ஆய்வு", 
                 "B.V. Raman Ashtakavarga Ayurdaya Research"));
-        if (data == null || !data.has("chapterXXVI")) {
-            unavailableInside(card, title("பி.வி. ராமன் ஆய்வு தரவு கிடைக்கவில்லை.",
-                    "B.V. Raman research data is unavailable."));
-            return;
-        }
-        JSONObject chapter = data.optJSONObject("chapterXXVI");
-        List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{title("கிரகம்", "Planet"), title("ராசி பிண்டம்", "Rasi Pinda"),
-                title("கிரக பிண்டம்", "Graha Pinda"), title("சோத்ய பிண்டம்", "Sodhya Pinda"),
-                title("ஆயுர்த்தாயம் (சந்திர ஆண்டு)", "Ayurdaya (lunar years)")});
-        String[] grahas = {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"};
-        JSONObject planetResults = chapter == null ? null : chapter.optJSONObject("planets");
-        for (String graha : grahas) {
-            JSONObject item = planetResults == null ? null : planetResults.optJSONObject(graha);
-            if (item == null) continue;
-            JSONObject harana = item.optJSONObject("harana");
-            String duration = harana != null && harana.optBoolean("resolved", false)
-                    ? formatAyurdayaYears(harana.opt("unroundedNetLunarYears"))
-                    : title("ஹரணத் தரவு முழுமையில்லை", "Harana inputs incomplete");
-            rows.add(new String[]{HoroscopeText.word(graha, en),
-                    item.optString("rasiPinda", "—"), item.optString("grahaPinda", "—"),
-                    item.optString("sodyaPinda", "—"), duration});
-        }
-        if (rows.size() > 1) addTable(card, rows);
-        else unavailableInside(card, title("பிண்டக் கணக்கீட்டுத் தரவு கிடைக்கவில்லை.",
-                "Pinda calculation data is unavailable."));
-
-        addKeyValue(card, title("மொத்த சந்திர ஆண்டு (ஆய்வு வேட்பாளர்)",
-                "Total lunar years (research candidate)"),
-                formatAyurdayaYears(chapter == null ? null : chapter.opt("netLunarYears")));
-        addKeyValue(card, title("மொத்த சூரிய ஆண்டு (ஆய்வு வேட்பாளர்)",
-                "Total solar years (research candidate)"),
-                formatAyurdayaYears(chapter == null ? null : chapter.opt("solarYearsCandidate")));
-        addKeyValue(card, title("ஆயுள் வகை வேட்பாளர்", "Longevity-band candidate"),
-                ayurdayaBand(chapter == null ? "" : chapter.optString("numericBandCandidate")));
-        JSONObject crossCheck = data.optJSONObject("crossCheck");
-        if (crossCheck != null) {
-            addKeyValue(card, title("இரு ஆய்வு முறைகளின் ஒப்பீட்டு நிலை", "Cross-track review status"),
-                    ayurdayaCrossCheck(crossCheck.optString("status")));
-        }
-
-        JSONObject chapterXIV = data.optJSONObject("chapterXIV");
-        JSONArray rules = chapterXIV == null ? null : chapterXIV.optJSONArray("rules");
-        List<String[]> matched = new ArrayList<>();
-        matched.add(new String[]{title("வகை", "Category"), title("பொருந்திய ஜோதிட விதி", "Matched rule")});
-        int matchedCount = 0;
-        for (int i = 0; rules != null && i < rules.length(); i++) {
-            JSONObject rule = rules.optJSONObject(i);
-            if (rule == null || !"MATCHED".equals(rule.optString("status"))) continue;
-            matched.add(new String[]{
-                    en ? rule.optString("category") : rule.optString("categoryTamil", rule.optString("category")),
-                    en ? rule.optString("title", rule.optString("sourceDescription"))
-                            : rule.optString("titleTamil", "ஜாதகத்தில் பொருந்திய விதி")
-            });
-            matchedCount++;
-        }
-        if (matchedCount > 0) addTable(card, matched);
-        else unavailableInside(card, title("கிடைத்த தரவிலிருந்து எந்த ஆயுள் வகை விதியையும் உறுதியாகப் பொருத்த முடியவில்லை.",
-                "No longevity-category rule could be confirmed from the available inputs."));
-
-        JSONArray blockers = data.optJSONArray("blockers");
-        if (blockers != null && blockers.length() > 0) {
-            addKeyValue(card, title("ஆய்வு வரம்புகள்", "Research limitations"),
-                    title("மூல நூல் விதிகளில் சில இன்னும் முழுமையாகச் சரிபார்க்கப்படவில்லை; இறுதி ஆயுள் முடிவு வழங்கப்படவில்லை.",
-                            "Some source rules remain incompletely verified; no final lifespan verdict is produced."));
-        }
-        addKeyValue(card, title("முக்கிய எச்சரிக்கை", "Important caution"),
-                title("இது பாரம்பரிய கணக்கீட்டு ஆய்வு மட்டுமே. உண்மையான ஆயுள் அல்லது மரணத் தேதியை நிர்ணயிக்காது.",
-                        "This is traditional calculation research only. It does not determine actual lifespan or a death date."));
+        addKeyValue(card, title("வெளியீட்டு நிலை", "Publication status"),
+                title("இந்த module-ன் source customerDisplayAllowed: false என்று குறிப்பிடுகிறது. எனவே அதன் ஆய்வு வேட்பாளர் எண்கள் customer horoscope முடிவில் காட்டப்படவில்லை.",
+                        "The source module marks customerDisplayAllowed: false. Its research-candidate numbers are therefore not displayed in customer Horoscope results."));
     }
 
     private String formatAyurdayaYears(Object raw) {
