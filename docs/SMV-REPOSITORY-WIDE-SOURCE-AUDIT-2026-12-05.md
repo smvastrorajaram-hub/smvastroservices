@@ -133,7 +133,7 @@ These candidates have no inbound reference detectable by the static scanner. The
 - `refund-service.js` — financial/refund-related helper. Preserve until compatibility and payment/refund parity with active Cloudflare routes are confirmed.
 - `public/google4a2934e96e23be77.html` — Google Search Console ownership verification endpoint.
 - `public/horoscope/calendar.html` and `public/horoscope/prediction-rule-editor.html` — direct legacy/compatibility URLs and redirects.
-- `public/horoscope/assets/calendar-192.png`, `calendar-512-maskable.png`, `calendar-512.png`, `calendar-icon.svg`, `calendar-maskable.png` — legacy app icon/source paths; the icon preparation workflow explicitly fetches the Calendar 192px image.
+- `public/horoscope/assets/calendar-192.png` — retained because the icon preparation workflow explicitly fetches this Calendar 192px source. The four obsolete 512px/icon variants were removed in the 15 December follow-up after checking both current Calendar manifests, its Service Worker, app shell and Android icon asset list.
 - `public/assets/favicon.ico` — conventional direct root favicon URL.
 - `public/assets/PANCHA MUHURAT.zip` — public downloadable source archive.
 - Product/offer/hero assets under `public/assets/` — may be used by dynamic product/catalog/CMS content or retained public URLs.
@@ -168,3 +168,29 @@ GitHub also automatically triggered broader pre-existing calculation/regression 
 ## Measurement limitations
 
 No Lighthouse before/after measurement or browser wall-clock calculation-to-result timing was performed in this source-clean pass. Therefore no numeric speed improvement is claimed. The changes reduce verified obsolete public payloads and exact CSS repetitions, but quantitative first-load, calculation and result-render timing should be measured separately against a preview-equivalent URL before making performance claims.
+
+
+## Follow-up repository-wide cleanup — 15 December 2026
+
+This follow-up is based on the `main` tree after PR #884 was merged (`5ad464b9e793d45bf121a5d777ed2820ed9b0be7`).
+
+The current Git tree contained 1,242 tracked files and 44 exact-content duplicate groups (48 additional path copies). The duplicate groups were reviewed by path and consumer, not treated as deletion instructions. They include offline Swiss Ephemeris binaries versus server calculation inputs, distinct public app icon URLs versus icon source assets, separate Android app resources, independently built Desktop package scripts, separate SMV Live/Role-Live app sources, server/browser variants, and test fixtures with separate scenario names. They remain because each path has a separate build, runtime, offline, test or public-URL role. No identical file was removed solely because its Git blob hash matched another path.
+
+### Verified files removed in this pass
+
+- `public/horoscope/assets/calendar-512-maskable.png`
+- `public/horoscope/assets/calendar-512.png`
+- `public/horoscope/assets/calendar-icon.svg`
+- `public/horoscope/assets/calendar-maskable.png`
+
+The current Calendar English and Tamil manifests use the `pwa-calendar-*` icon set. Its Service Worker precaches those current PWA assets and the separate Android icon source; the four former `calendar-*` variants are not referenced by the current app shell, manifests, worker or icon tests. `calendar-192.png` is retained because `prepare-icons.sh` still fetches that source endpoint.
+
+### Obsolete native screen builders removed
+
+The HOROSCOPE native Activity no longer contains its unreferenced nested Home menus or the former standalone Rasi/Nakshatra and birth-detail forms. The current Home actions and Basic Marriage chooser continue to navigate to the active `MarriageMatchingScreen`; both Basic input routes and their calculation/report engine remain intact. The obsolete screen IDs, cached views, lookup arrays and form-only helper methods were removed with the unreachable builders. No other product's calculation, authentication, payment, backend or offline-place source was changed by this cleanup.
+
+### Regression coverage
+
+- Updated the native UI regression to require the Basic Marriage methods chooser and both active calculation routes, and to reject the removed screen builders and identifiers.
+- Added a Calendar asset regression to confirm the obsolete icon files stay absent while the current PWA and Android artwork remains present.
+- The repository-wide duplicate inventory is informational: identical copies with separate consumers are intentionally retained.

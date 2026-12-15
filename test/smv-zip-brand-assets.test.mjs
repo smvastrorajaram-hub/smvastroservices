@@ -169,3 +169,20 @@ test('All three Service Workers validate the India total from the manifest, not 
     assert.ok(!source.includes('entries.reduce((sum,[,item])=>sum+(Number(item?.records)||0),0)'), file + ' must not treat the sum of shard metadata as the global place count.');
   }
 });
+
+test('Obsolete Calendar icon endpoints are removed while current PWA icons remain', () => {
+  for (const file of [
+    'public/horoscope/assets/calendar-512-maskable.png',
+    'public/horoscope/assets/calendar-512.png',
+    'public/horoscope/assets/calendar-icon.svg',
+    'public/horoscope/assets/calendar-maskable.png'
+  ]) assert.ok(!exists(file), file + ' is not part of the current Calendar PWA or APK asset set.');
+  for (const file of [
+    'public/horoscope/assets/pwa-calendar-192.svg',
+    'public/horoscope/assets/pwa-calendar-512.png',
+    'public/horoscope/assets/pwa-calendar-maskable-192.svg',
+    'public/horoscope/assets/pwa-calendar-maskable.svg',
+    'public/horoscope/assets/android-app-icon-calendar.svg',
+    'public/horoscope/assets/android-app-icon-calendar-source.png'
+  ]) assert.ok(exists(file), file + ' remains required by the Calendar app.');
+});
