@@ -106,8 +106,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private static final int PDF_PAGE_WIDTH = 595;
     private static final int PDF_PAGE_HEIGHT = 842;
     private static final int PDF_MARGIN = 30;
-    // One bitmap page is rendered at a time, so larger reports remain exportable
-    // without holding every raster page in memory simultaneously.
+    // Vector PDF pages are generated one at a time to keep peak export memory bounded.
     private static final int MAX_NATIVE_PDF_PAGES = 500;
     private String selectedPlace = "";
 
@@ -1087,13 +1086,9 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void writeNativeHoroscopePdf(File outputFile) throws IOException {
-        int sourceWidth = page == null ? 0
-                : page.getWidth() - page.getPaddingLeft() - page.getPaddingRight();
-        if (sourceWidth <= 0 && rootScroll != null) {
-            sourceWidth = rootScroll.getWidth() - rootScroll.getPaddingLeft() - rootScroll.getPaddingRight();
-        }
-        if (sourceWidth <= 0) sourceWidth = getResources().getDisplayMetrics().widthPixels - dp(36);
-        if (sourceWidth <= 0) throw new IOException("Horoscope report width is unavailable.");
+        // Match Marriage Matching: build the off-screen report at the shared A4 print width,
+        // never at the narrower handset viewport width.
+        int sourceWidth = NativePdfExport.a4PrintLayoutWidthPx(this);
 
         // Use a dedicated off-screen report so PDF layout never re-measures the visible screen.
         LinearLayout exportHost = createCompletePdfReportView(sourceWidth);
