@@ -35,7 +35,11 @@ test('native Porutham gives the website result for the Ashlesha/Cancer bride and
     assert.deepEqual(report.rows.map(row => row.ok),
       [false, false, false, true, true, true, false, true, true, true]);
     assert.ok(report.reading.lines.length > 0);
-    assert.ok(report.notes.length >= 10);
+    assert.equal(report.notes.length, 10, 'exactly ten individual explanations are returned; Nadi remains a separate eleventh check');
+    assert.deepEqual(report.notes.map(note => note.name), report.rows.map(row => row.name));
+    assert.deepEqual(report.notes.map(note => note.ok), report.rows.map(row => row.ok));
+    assert.ok(report.notes.every(note => typeof note.text === 'string' && note.text.trim().length > 0));
+    assert.ok(report.notes.every(note => !/nadi|நாடி/i.test(note.name)));
     assert.ok(report.nadi && typeof report.nadi.ok === 'boolean');
   }
   const english = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language: 'en'});
@@ -267,17 +271,19 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
   assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
   assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
-  assert.ok(!report.includes('p.optJSONArray("notes")'),
-    'The existing ten Porutham factor explanations must not be repeated.');
-  assert.ok(report.includes('p.optJSONObject("reading")'));
-  assert.ok(report.includes('reading.optJSONArray("lines")'));
-  assert.ok(report.includes('poruthamHumanReading(card, p)'));
-  assert.ok(report.includes('நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்'));
-  assert.doesNotMatch(
-    report.slice(report.indexOf('private void poruthamHumanReading'), report.indexOf('// ---------------------------------------------------------------- deep analysis', report.indexOf('private void poruthamHumanReading'))),
-    /p\.optJSONObject\("nadi"\)|p\.optJSONArray\("notes"\)/,
-    'Only the combined theory reading is added; Nadi and factor explanations remain in the existing table.'
-  );
+  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
+  assert.ok(report.includes('poruthamFactorNotes(card, p)'));
+  assert.ok(report.includes('Individual Porutham Explanations'));
+  assert.doesNotMatch(report, /poruthamHumanReading|நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்/,
+    'The separate combined married-life reading is not substituted for the individual explanations.');
+  const factorNotesStart = report.indexOf('private void poruthamFactorNotes');
+  const factorNotesEnd = report.indexOf('// ---------------------------------------------------------------- deep analysis', factorNotesStart);
+  const factorNotesRenderer = report.slice(factorNotesStart, factorNotesEnd);
+  assert.ok(factorNotesStart >= 0 && factorNotesEnd > factorNotesStart);
+  assert.ok(factorNotesRenderer.includes('item.optString("name"'));
+  assert.ok(factorNotesRenderer.includes('item.optString("text"'));
+  assert.doesNotMatch(factorNotesRenderer, /nadi|நாடி/i,
+    'The ten individual explanations are rendered; the existing Nadi table row is not duplicated.');
 
   const starBranch = report.slice(
     report.indexOf('if ("star".equals(result.optString("mode")))'),
@@ -289,8 +295,8 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   const birthBranch = report.slice(birthStart, fullModeStart);
   assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
   assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom, true)'));
-  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom, false)'),
-    'The existing full Marriage Matching results do not gain the Basic-only explanation block.');
+  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom, true)'),
+    'Full / Deep Marriage Matching results also show the individual factor explanations.');
 
   assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
   assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
@@ -299,6 +305,11 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
   assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
   assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
+  assert.ok(report.includes('lp.leftMargin = dp(6);'));
+  assert.ok(report.includes('lp.rightMargin = dp(6);'));
+  assert.ok(report.includes('if (!pdfLayout) {'));
+  assert.ok(report.includes('lp.gravity = Gravity.CENTER_HORIZONTAL;'),
+    'The three phone tables are centered and inset by six dp per side; PDF table width is unchanged.');
   assert.ok(report.includes('if (!pdfLayout) {'));
   assert.ok(report.includes('cell.setTextSize(r == 0 ? 11.5f : 12f)'));
   assert.ok(report.includes('if (!pdfLayout) cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
@@ -359,19 +370,20 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
 });
 
 
-test('Basic Nakshatra report exposes the Website theory-based married-life reading in both languages', () => {
+test('Native Marriage Matching exposes ten result-dependent individual factor explanations in both languages', () => {
   const bride = manualMoonLongitude(3, 8);
   const groom = manualMoonLongitude(1, 3);
   for (const language of ['ta', 'en']) {
     const report = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language});
     assert.equal(report.rows.length, 10);
-    assert.ok(report.reading && report.reading.title && report.reading.lines.length > 0,
-      'The Website theory-based married-life interpretation is present.');
-    assert.equal(report.reading.title,
-      language === 'ta'
-        ? 'நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்'
-        : 'Nakshatra compatibility — implications for married life');
-    assert.ok(report.reading.lines.every(line => typeof line === 'string' && line.length > 0));
+    assert.equal(report.notes.length, 10);
+    for (let i = 0; i < 10; i++) {
+      assert.equal(report.notes[i].name, report.rows[i].name);
+      assert.equal(report.notes[i].ok, report.rows[i].ok);
+      assert.ok(report.notes[i].text.trim().length > 0);
+    }
+    assert.ok(report.nadi && typeof report.nadi.ok === 'boolean');
+    assert.ok(report.notes.every(note => !/nadi|நாடி/i.test(note.name)));
   }
 });
 
