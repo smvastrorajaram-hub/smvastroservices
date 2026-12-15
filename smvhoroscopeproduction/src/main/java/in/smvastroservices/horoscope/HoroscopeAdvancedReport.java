@@ -1319,16 +1319,21 @@ final class HoroscopeAdvancedReport {
         String[] grahas = {"Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"};
         JSONObject planets = chapter == null ? null : chapter.optJSONObject("planets");
         String[] tamilGrahas = {"சூரியன்", "சந்திரன்", "செவ்வாய்", "புதன்", "குரு", "சுக்கிரன்", "சனி"};
-        for (int i = 0; i < grahas.length; i++) {
-            JSONObject item = planets == null ? null : planets.optJSONObject(grahas[i]);
-            JSONObject harana = item == null ? null : item.optJSONObject("harana");
-            numericRows.add(new String[]{
-                    title(tamilGrahas[i], grahas[i]),
-                    item == null ? "—" : item.optString("rasiPinda", "—"),
-                    item == null ? "—" : item.optString("grahaPinda", "—"),
-                    item == null ? "—" : item.optString("sodyaPinda", "—"),
-                    formatAyurdayaYears(harana == null ? null : harana.opt("unroundedNetLunarYears"))
-            });
+        if (chapter == null) {
+            numericRows.add(new String[]{title("கணக்கீடு கிடைக்கவில்லை", "Calculation unavailable"),
+                    "", "", "", "—"});
+        } else {
+            for (int i = 0; i < grahas.length; i++) {
+                JSONObject item = planets == null ? null : planets.optJSONObject(grahas[i]);
+                JSONObject harana = item == null ? null : item.optJSONObject("harana");
+                numericRows.add(new String[]{
+                        title(tamilGrahas[i], grahas[i]),
+                        item == null ? "—" : item.optString("rasiPinda", "—"),
+                        item == null ? "—" : item.optString("grahaPinda", "—"),
+                        item == null ? "—" : item.optString("sodyaPinda", "—"),
+                        formatAyurdayaYears(harana == null ? null : harana.opt("unroundedNetLunarYears"))
+                });
+            }
         }
         numericRows.add(new String[]{
                 title("மொத்த சந்திர ஆண்டு", "Total lunar years"), "", "", "",
@@ -1351,6 +1356,8 @@ final class HoroscopeAdvancedReport {
                 "மத்தியாயுள் விதிகள்",
                 "பூர்ணாயுள் விதிகள்"
         };
+        addSubTitle(card, title("ஆயுள் வகைக்கான பொருந்திய ஜோதிட விதிகள்",
+                "Matched Horoscope Rules for Longevity Categories"));
         List<String[]> ruleRows = new ArrayList<>();
         ruleRows.add(new String[]{title("வகை", "Category"),
                 title("ஜாதகத்தில் பொருந்திய ஜோதிட விதி", "Astrological rule matched in the horoscope")});
