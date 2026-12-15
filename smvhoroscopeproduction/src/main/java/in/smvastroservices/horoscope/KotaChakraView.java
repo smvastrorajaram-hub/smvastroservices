@@ -137,7 +137,7 @@ final class KotaChakraView extends View {
     private int zoneColor(String zone) {
         if (zone == null) return 0xFFFFF8EC;
         if (zone.contains("Stambha")) return 0xFFFFE2A8;
-        if (zone.contains("Madhya")) return 0xFFE6E0F5;
+        if (zone.contains("Durgantara") || zone.contains("Madhya")) return 0xFFE6E0F5;
         if (zone.contains("Prakaara")) return 0xFFE5EFD9;
         if (zone.contains("Bahya")) return 0xFFF5E5D6;
         return 0xFFFFF8EC;

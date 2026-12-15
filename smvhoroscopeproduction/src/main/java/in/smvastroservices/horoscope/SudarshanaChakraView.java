@@ -14,38 +14,63 @@ import org.json.JSONObject;
 final class SudarshanaChakraView extends View {
     private final Paint sector = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final String[][] labels = new String[3][12];
-    private final String[] ringNames = new String[3];
+    private final Paint numberPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint planetPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint centerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final String[][] rasiNumbers = new String[3][12];
+    private final String[][] planetLabels = new String[3][12];
+    private boolean english;
 
     SudarshanaChakraView(Context context) {
         super(context);
         for (int r = 0; r < 3; r++) {
-            ringNames[r] = "";
-            for (int h = 0; h < 12; h++) labels[r][h] = (h + 1) + "";
+            for (int h = 0; h < 12; h++) {
+                rasiNumbers[r][h] = String.valueOf(h + 1);
+                planetLabels[r][h] = "";
+            }
         }
         line.setStyle(Paint.Style.STROKE);
         line.setColor(0xFF8E6B4A);
         line.setStrokeWidth(dp(1));
-        text.setColor(0xFF4A1620);
-        text.setTypeface(Typeface.create("serif", Typeface.BOLD));
-        text.setTextAlign(Paint.Align.CENTER);
+        numberPaint.setColor(0xFF4A1620);
+        numberPaint.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        numberPaint.setTextAlign(Paint.Align.CENTER);
+        planetPaint.setColor(0xFF8E1B2E);
+        planetPaint.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        planetPaint.setTextAlign(Paint.Align.CENTER);
+        centerPaint.setColor(0xFF4A1620);
+        centerPaint.setTypeface(Typeface.create("serif", Typeface.BOLD));
+        centerPaint.setTextAlign(Paint.Align.CENTER);
     }
 
-    void setData(JSONArray rings) {
-        String[] fallback = {"Lagna Chakra", "Chandra Chakra", "Surya Chakra"};
+    void setData(JSONArray rings, boolean english) {
+        this.english = english;
         for (int r = 0; r < 3; r++) {
-            ringNames[r] = fallback[r];
-            for (int h = 0; h < 12; h++) labels[r][h] = (h + 1) + "";
+            for (int h = 0; h < 12; h++) {
+                rasiNumbers[r][h] = String.valueOf(h + 1);
+                planetLabels[r][h] = "";
+            }
             JSONObject ring = rings != null ? rings.optJSONObject(r) : null;
             if (ring == null) continue;
-            ringNames[r] = ring.optString("name", fallback[r]);
             JSONArray houses = ring.optJSONArray("houses");
             for (int h = 0; houses != null && h < houses.length() && h < 12; h++) {
                 JSONObject item = houses.optJSONObject(h);
                 if (item == null) continue;
-                String sign = shortText(item.optString("rasi"), 4);
-                labels[r][h] = item.optInt("house", h + 1) + " " + sign;
+                int rasiNumber = item.optInt("rasiNumber", 0);
+                if (rasiNumber < 1 || rasiNumber > 12) {
+                    int signIndex = HoroscopeText.rasiIndex(item.optString("rasi"));
+                    rasiNumber = signIndex >= 0 ? signIndex + 1 : item.optInt("house", h + 1);
+                }
+                rasiNumbers[r][h] = String.valueOf(rasiNumber);
+                JSONArray planets = item.optJSONArray("planets");
+                StringBuilder names = new StringBuilder();
+                for (int i = 0; planets != null && i < planets.length(); i++) {
+                    String shortName = HoroscopeText.planetShort(planets.optString(i), english);
+                    if (shortName == null || shortName.trim().isEmpty()) continue;
+                    if (names.length() > 0) names.append(' ');
+                    names.append(shortName);
+                }
+                planetLabels[r][h] = names.toString();
             }
         }
         invalidate();
@@ -58,15 +83,12 @@ final class SudarshanaChakraView extends View {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        float density = getResources().getDisplayMetrics().density;
         float side = Math.min(getWidth(), getHeight()) - dp(8);
         float cx = getWidth() / 2f, cy = getHeight() / 2f;
         float outer = side / 2f;
         float band = outer * 0.285f;
-        RectF bounds = new RectF(cx - outer, cy - outer, cx + outer, cy + outer);
         int[] colors = {0xFFD9E8F2, 0xFFE9DFC7, 0xFFF2D9D7};
 
-        // Paint outer, middle and inner chakra bands. The innermost ring is drawn last.
         for (int r = 0; r < 3; r++) {
             float radius = outer - r * band;
             float innerRadius = radius - band;
@@ -77,38 +99,43 @@ final class SudarshanaChakraView extends View {
                 float start = -105f + h * 30f;
                 canvas.drawArc(oval, start, 30f, true, sector);
             }
-            // Clear the centre of the pie slices, leaving a proper ring.
             sector.setColor(0xFFFFF9F0);
             canvas.drawCircle(cx, cy, innerRadius, sector);
             canvas.drawCircle(cx, cy, radius, line);
             canvas.drawCircle(cx, cy, innerRadius, line);
             for (int h = 0; h < 12; h++) {
                 double angle = Math.toRadians(-105 + h * 30);
-                float x1 = cx + (float)Math.cos(angle) * innerRadius;
-                float y1 = cy + (float)Math.sin(angle) * innerRadius;
-                float x2 = cx + (float)Math.cos(angle) * radius;
-                float y2 = cy + (float)Math.sin(angle) * radius;
+                float x1 = cx + (float) Math.cos(angle) * innerRadius;
+                float y1 = cy + (float) Math.sin(angle) * innerRadius;
+                float x2 = cx + (float) Math.cos(angle) * radius;
+                float y2 = cy + (float) Math.sin(angle) * radius;
                 canvas.drawLine(x1, y1, x2, y2, line);
             }
-            text.setTextSize(Math.max(dp(6), band * 0.17f));
+
             float mid = (radius + innerRadius) / 2f;
+            numberPaint.setTextSize(Math.max(dp(7), band * 0.18f));
+            planetPaint.setTextSize(Math.max(dp(5), band * 0.13f));
             for (int h = 0; h < 12; h++) {
                 double angle = Math.toRadians(-90 + h * 30 + 15);
-                float x = cx + (float)Math.cos(angle) * mid;
-                float y = cy + (float)Math.sin(angle) * mid;
-                canvas.drawText(labels[r][h], x, y, text);
+                float x = cx + (float) Math.cos(angle) * mid;
+                float y = cy + (float) Math.sin(angle) * mid;
+                canvas.drawText(rasiNumbers[r][h], x, y - dp(1), numberPaint);
+                if (!planetLabels[r][h].isEmpty()) {
+                    canvas.drawText(planetLabels[r][h], x, y + dp(8), planetPaint);
+                }
             }
         }
-        text.setTextSize(dp(8));
-        canvas.drawText("LAGNA", cx, cy - dp(5), text);
-        canvas.drawText("CHANDRA", cx, cy + dp(5), text);
-        canvas.drawText("SURYA", cx, cy + dp(15), text);
-    }
 
-    private String shortText(String value, int max) {
-        if (value == null) return "";
-        String v = value.trim();
-        return v.length() <= max ? v : v.substring(0, max);
+        centerPaint.setTextSize(dp(8));
+        if (english) {
+            canvas.drawText("LAGNA", cx, cy - dp(5), centerPaint);
+            canvas.drawText("CHANDRA", cx, cy + dp(5), centerPaint);
+            canvas.drawText("SURYA", cx, cy + dp(15), centerPaint);
+        } else {
+            canvas.drawText("லக்னம்", cx, cy - dp(5), centerPaint);
+            canvas.drawText("சந்திரன்", cx, cy + dp(5), centerPaint);
+            canvas.drawText("சூரியன்", cx, cy + dp(15), centerPaint);
+        }
     }
 
     private int dp(float value) {
