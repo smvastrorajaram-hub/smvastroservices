@@ -386,9 +386,9 @@ test('SMV HOROSCOPE HOME uses cream bilingual section titles and compact red nav
 
 test('SMV HOROSCOPE child screens expose working in-app Back buttons', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const backButtons = activity.match(/addInAppBackButton\\((?:page|body)\\)/g) || [];
+  const backButtons = activity.match(/addInAppBackButton\((?:page|body)\)/g) || [];
   assert.equal(backButtons.length, 4);
-  assert.match(activity, /private void navigateBackInApp\\(\\)/);
+  assert.match(activity, /private void navigateBackInApp\(\)/);
   assert.match(activity, /displayScreen\\(navigationStack\\.pop\\(\\)\\)/);
   assert.match(activity, /displayScreen\\(SCREEN_HOME\\)/);
 });
