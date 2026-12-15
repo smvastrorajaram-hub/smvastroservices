@@ -389,8 +389,8 @@ test('SMV HOROSCOPE child screens expose working in-app Back buttons', async () 
   const backButtons = activity.match(/addInAppBackButton\((?:page|body)\)/g) || [];
   assert.equal(backButtons.length, 4);
   assert.match(activity, /private void navigateBackInApp\(\)/);
-  assert.match(activity, /displayScreen\\(navigationStack\\.pop\\(\\)\\)/);
-  assert.match(activity, /displayScreen\\(SCREEN_HOME\\)/);
+  assert.match(activity, /displayScreen\(navigationStack\.pop\(\)\)/);
+  assert.match(activity, /displayScreen\(SCREEN_HOME\)/);
 });
 
 test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and separate birth-detail inputs', async () => {
