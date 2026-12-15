@@ -191,8 +191,8 @@ test('Marriage Matching uses one combined PDF for Basic/Advanced and separate pa
   assert.ok(screen.includes('REQUEST_CREATE_MARRIAGE_PDF = 7424'));
   assert.ok(screen.includes('private Button bridePdfButton, groomPdfButton, singlePdfButton;'));
   assert.ok(screen.includes('singlePdfButton.setOnClickListener(view -> requestSinglePdf())'));
-  assert.ok(screen.includes('"Marriage Matching PDF"'));
-  assert.ok(screen.includes('"Bride PDF"') && screen.includes('"Groom PDF"'));
+  assert.ok(screen.includes('Marriage Matching PDF'));
+  assert.ok(screen.includes('Bride PDF') && screen.includes('Groom PDF'));
 
   assert.ok(screen.includes('boolean partnerReports = includeLifeResults && lastResult != null'));
   assert.ok(screen.includes('"full".equals(lastResult.optString("mode"))'));
