@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
@@ -30,9 +31,15 @@ import java.util.TimeZone;
 final class HoroscopeReport {
     private final Context context;
     private final LinearLayout host;
+    private final Runnable enterFullScreenReport;
+    private final Runnable exitFullScreenReport;
     private HoroscopeAdvancedReport advancedReport;
     private HoroscopePredictionReport predictionReport;
     private LinearLayout reportNavigationHost;
+    private ScrollView standaloneReportScreen;
+    private LinearLayout standaloneReportContent;
+    private boolean reportIsFullScreen;
+    private int originalReportMenuIndex = -1;
     private JSONObject navigationResult;
     private HoroscopeChartView.Style navigationStyle;
     private JSONObject navigationPredictions;
@@ -45,8 +52,20 @@ final class HoroscopeReport {
     private int reportTier = 2;
 
     HoroscopeReport(Context context, LinearLayout host) {
+        this(context, host, () -> { }, () -> { });
+    }
+
+    HoroscopeReport(Context context, LinearLayout host, Runnable enterFullScreenReport,
+                    Runnable exitFullScreenReport) {
         this.context = context;
         this.host = host;
+        this.enterFullScreenReport = enterFullScreenReport == null ? () -> { } : enterFullScreenReport;
+        this.exitFullScreenReport = exitFullScreenReport == null ? () -> { } : exitFullScreenReport;
+    }
+
+    /** Separate scrollable root shown by NativeHoroscopeActivity while a report is open. */
+    View getStandaloneReportScreen() {
+        return standaloneReportScreen;
     }
 
     void setReportTier(int tier) { reportTier = Math.max(0, Math.min(2, tier)); }
@@ -119,6 +138,15 @@ final class HoroscopeReport {
                 reportNavigationHost = new LinearLayout(context);
                 reportNavigationHost.setOrientation(LinearLayout.VERTICAL);
                 host.addView(reportNavigationHost, matchWrap());
+
+                standaloneReportScreen = new ScrollView(context);
+                standaloneReportScreen.setFillViewport(true);
+                standaloneReportContent = new LinearLayout(context);
+                standaloneReportContent.setOrientation(LinearLayout.VERTICAL);
+                NativeUi.stylePage(standaloneReportContent);
+                standaloneReportScreen.addView(standaloneReportContent,
+                        new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT));
                 showReportNavigation();
             }
         }
@@ -136,7 +164,40 @@ final class HoroscopeReport {
             showReportNavigation();
             return true;
         }
+        if (activeReportNavigation == 0 && reportIsFullScreen) {
+            exitStandaloneReportScreen();
+            return true;
+        }
         return false;
+    }
+
+    /** Move the selected report out of the form into a dedicated full-screen root. */
+    private void enterStandaloneReportScreen() {
+        if (reportIsFullScreen || reportNavigationHost == null
+                || standaloneReportContent == null) return;
+        if (reportNavigationHost.getParent() instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) reportNavigationHost.getParent();
+            originalReportMenuIndex = parent.indexOfChild(reportNavigationHost);
+            parent.removeView(reportNavigationHost);
+        }
+        standaloneReportContent.removeAllViews();
+        standaloneReportContent.addView(reportNavigationHost, matchWrap());
+        reportIsFullScreen = true;
+        enterFullScreenReport.run();
+    }
+
+    /** Return from the two-heading report hub to the original horoscope result screen. */
+    private void exitStandaloneReportScreen() {
+        if (!reportIsFullScreen) return;
+        if (reportNavigationHost.getParent() instanceof ViewGroup) {
+            ((ViewGroup) reportNavigationHost.getParent()).removeView(reportNavigationHost);
+        }
+        int index = originalReportMenuIndex;
+        if (index < 0 || index > host.getChildCount()) index = host.getChildCount();
+        host.addView(reportNavigationHost, index, matchWrap());
+        reportIsFullScreen = false;
+        originalReportMenuIndex = -1;
+        exitFullScreenReport.run();
     }
 
     /** The only two first-level destinations in the Advanced / Predictions result area. */
@@ -170,6 +231,7 @@ final class HoroscopeReport {
     /** Open Advanced Analysis in place of the two-heading screen. */
     private void openAdvancedReport() {
         if (reportNavigationHost == null || navigationResult == null) return;
+        enterStandaloneReportScreen();
         reportNavigationHost.removeAllViews();
         activeReportNavigation = 1;
         advancedReport = new HoroscopeAdvancedReport(context, reportNavigationHost,
@@ -180,6 +242,7 @@ final class HoroscopeReport {
     /** Open the 43-area Detailed Horoscope Predictions as its own report screen. */
     private void openPredictionReport() {
         if (reportNavigationHost == null) return;
+        enterStandaloneReportScreen();
         reportNavigationHost.removeAllViews();
         activeReportNavigation = 2;
         predictionReport = new HoroscopePredictionReport(context, reportNavigationHost, en, false,
