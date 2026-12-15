@@ -594,6 +594,7 @@ test('Native Ayurdaya includes the full Website Chart-based Longevity panel and 
   const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
   const pvr = readFileSync(new URL('../public/horoscope/offline/pvr-longevity-sodhya-timing.browser.mjs', import.meta.url), 'utf8');
   const dasa = readFileSync(new URL('../public/horoscope/offline/dasa_engine.browser.mjs', import.meta.url), 'utf8');
+  const java = readFileSync(new URL('../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java', import.meta.url), 'utf8');
   const website = readFileSync(new URL('../public/horoscope/horoscope.js', import.meta.url), 'utf8');
 
   for (const label of [
