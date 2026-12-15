@@ -93,17 +93,43 @@ test('Native Horoscope requests Predictions on demand and waits before PDF expor
 });
 
 
-test('Advanced Analysis includes in-report Back buttons from detail pages through main headings', async () => {
+test('Advanced Analysis uses the Android system Back key for nested report navigation', async () => {
   const report = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
     import.meta.url
   ), 'utf8');
-  assert.ok(report.includes('showMainMenu(advanced, chart, result.optJSONObject("phase4"))'));
-  assert.ok(report.includes('showCategory("chart", advanced, chart, phase4)'));
-  assert.ok(report.includes('‹ Main headings'));
-  assert.ok(report.includes('‹ Headings'));
-  assert.ok(report.includes('‹ Subheadings'));
-  assert.ok(report.includes('private void addBackButton('));
-  assert.ok(report.includes('captureSections'));
-  assert.ok(report.includes('renderTarget = navigationHost'));
+  const horoscopeReport = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  const activity = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('Deque<Runnable> backStack'));
+  assert.ok(report.includes('boolean handleBackPressed()'));
+  assert.ok(report.includes('backStack.push(() -> showMainMenu'));
+  assert.ok(report.includes('backStack.push(() -> showSubSectionMenu'));
+  assert.ok(report.includes('heading(section.title)'));
+  assert.ok(report.includes('heading(sub.title)'));
+  assert.ok(!report.includes('addBackButton'));
+  assert.ok(!report.includes('‹ Main headings'));
+  assert.ok(horoscopeReport.includes('advancedReport.handleBackPressed()'));
+  assert.ok(activity.includes('report.handleBackPressed()'));
+});
+
+
+test('Basic Horoscope omits Shadbala and Bhava Bala while Advanced Analysis retains both', async () => {
+  const basic = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(!basic.includes('shadbala(chart);'));
+  assert.ok(!basic.includes('bhavaBala(chart);'));
+  const advanced = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(advanced.includes('addShadbala(card, chart.optJSONArray("planets"))'));
+  assert.ok(advanced.includes('addBhavaBala(card, chart.optJSONObject("bhavaBala"))'));
 });
