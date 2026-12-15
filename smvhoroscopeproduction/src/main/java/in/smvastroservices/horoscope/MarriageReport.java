@@ -52,8 +52,13 @@ final class MarriageReport {
 
     private int dp(float value) { return NativeUi.dpValue(context, value); }
 
-    /** Draws the full report. Life-result blocks start with a "loading" note; see {@link #fillLife}. */
+    /** Compatibility overload: the Predictions flow includes both partners' life results. */
     void render(JSONObject result, boolean english, boolean expandAll) {
+        render(result, english, expandAll, true);
+    }
+
+    /** Draws the matching report, optionally including the separate partner life-results section. */
+    void render(JSONObject result, boolean english, boolean expandAll, boolean includeLifeResults) {
         en = english;
         pdfLayout = expandAll;
         host.removeAllViews();
@@ -82,7 +87,7 @@ final class MarriageReport {
         if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
         JSONObject deep = result.optJSONObject("deep");
         if (deep != null) deepBlock(deep);
-        lifeContainers(bride, groom);
+        if (includeLifeResults) lifeContainers(bride, groom);
     }
 
     // ---------------------------------------------------------------- couple summary
