@@ -354,6 +354,8 @@ final class MarriageCompatibilityReport {
     }
 
     private static boolean naturalFriend(String a, String b) {
+        if (a == null || b == null) return false;
+        if (a.equals(b)) return true;
         String[] friends;
         switch (a) {
             case "சூரியன்": friends = FRIENDS_SUN; break;
