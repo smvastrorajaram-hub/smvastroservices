@@ -559,19 +559,22 @@ test('Daily Mantra column identifies the Roman mantra text as Sanskrit translite
   assert.ok(source.includes('title("சமஸ்கிருத மந்திர உரை", "Sanskrit Mantra Text")'));
 });
 
-test('Website C.G. Rajan and B.V. Raman Ayurdaya research modules feed the native result', () => {
+test('Website customer-facing C.G. Rajan and PVR modules feed Native Ayurdaya; B.V. Raman stays research-only', () => {
   const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
+  const cg = readFileSync(new URL('../public/horoscope/offline/cg-rajan-ayurdaya-pinda.browser.mjs', import.meta.url), 'utf8');
   const bv = readFileSync(new URL('../public/horoscope/offline/bv-raman-ayurdaya-report.browser.mjs', import.meta.url), 'utf8');
   assert.ok(engine.includes("from './offline/cg-rajan-ayurdaya-pinda.browser.mjs'"));
-  assert.ok(engine.includes("from './offline/bv-raman-ayurdaya-report.browser.mjs'"));
   assert.ok(engine.includes('cgRajanCompareGrahas(source)'));
   assert.ok(engine.includes('cgRajanSelectAyurdayaMethod(source)'));
-  assert.ok(engine.includes('bvRamanAyurdayaResearchResult({'));
-  assert.ok(bv.includes('titleTamil: RULE_LABELS_TA[rule.id]'));
+  assert.ok(!engine.includes("from './offline/bv-raman-ayurdaya-report.browser.mjs'"));
+  assert.ok(cg.includes('Customer-visible single-method Ayurdaya arithmetic'));
+  assert.ok(cg.includes('export function cgRajanAyurdayaReportHtml'));
+  assert.ok(bv.includes('customerDisplayAllowed: false'));
+  assert.ok(bv.includes('This research output is not integrated into customer Horoscope or Marriage Matching reports.'));
   assert.ok(source.includes('addCGRajanAyurdaya(card, cgRajan)'));
-  assert.ok(source.includes('addBVRamanAyurdaya(card, bvRaman)'));
+  assert.ok(source.includes('addBVRamanResearchNotice(card)'));
   assert.ok(source.includes('addPvrAyurdayaResearch(card, phase4)'));
-  assert.ok(source.includes('final lifespan results'));
+  assert.ok(source.includes('customerDisplayAllowed: false') || source.includes('customerDisplayAllowed: false'));
   assert.ok(source.includes('does not determine actual lifespan or a death date'));
 });
 
