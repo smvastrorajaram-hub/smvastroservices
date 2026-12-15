@@ -613,7 +613,7 @@ public final class NativeHoroscopeActivity extends Activity {
         String marriageEnglishTitle = predictionMarriageMode ? "Marriage Compatibility Predictions"
                 : advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility";
         NativeUi.addCreamTitleBox(body, this, marriageTamilTitle, marriageEnglishTitle);
-        TextView note = text("பெண் மற்றும் ஆண் இருவரின் பிறப்பு விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\\n"
+        TextView note = text("பெண் மற்றும் ஆண் இருவரின் பிறப்பு விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
                 + "Enter each person's birth details and select their birthplace from the location results.", 13, false);
         NativeUi.styleStatus(note);
         body.addView(note, params());
@@ -621,11 +621,11 @@ public final class NativeHoroscopeActivity extends Activity {
         groomMarriageInput = addMarriageBirthPerson(body, "ஆண் விவரங்கள் / Groom Details");
 
         calculateMarriageButton = new Button(this);
-        calculateMarriageButton.setText("திருமணப் பொருத்தம் கணக்கிடு\\nCalculate Compatibility");
+        calculateMarriageButton.setText("திருமணப் பொருத்தம் கணக்கிடு\nCalculate Compatibility");
         NativeUi.styleButton(calculateMarriageButton);
         body.addView(calculateMarriageButton, params());
 
-        marriageStatus = text("இருவரின் பிறப்பு இடங்களையும் தேர்ந்தெடுத்த பிறகு கணக்கிடலாம்.\\n"
+        marriageStatus = text("இருவரின் பிறப்பு இடங்களையும் தேர்ந்தெடுத்த பிறகு கணக்கிடலாம்.\n"
                 + "Select both birthplaces before calculating.", 13, false);
         NativeUi.styleStatus(marriageStatus);
         body.addView(marriageStatus, params());
@@ -635,7 +635,7 @@ public final class NativeHoroscopeActivity extends Activity {
         body.addView(marriageReportHost, params());
 
         downloadMarriagePdfButton = new Button(this);
-        downloadMarriagePdfButton.setText("PDF பதிவிறக்கு\\nDownload Marriage Report PDF");
+        downloadMarriagePdfButton.setText("PDF பதிவிறக்கு\nDownload Marriage Report PDF");
         NativeUi.styleButton(downloadMarriagePdfButton);
         downloadMarriagePdfButton.setEnabled(false);
         body.addView(downloadMarriagePdfButton, params());
@@ -724,7 +724,7 @@ public final class NativeHoroscopeActivity extends Activity {
         int count = 0;
         for (JSONObject location : rows) {
             if (count++ >= 15) break;
-            TextView item = text(location.optString("place", query) + "\\n"
+            TextView item = text(location.optString("place", query) + "\n"
                     + location.optString("timezone", "Timezone unavailable"), 13, false);
             NativeUi.styleStatus(item);
             item.setOnClickListener(view -> selectMarriageBirthLocation(person, location));
@@ -769,7 +769,7 @@ public final class NativeHoroscopeActivity extends Activity {
             JSONObject groomInput = createMarriagePersonInput(groomMarriageInput, "M");
             JSONObject brideTransitInput = createCurrentTransitInput(brideMarriageInput);
             JSONObject groomTransitInput = createCurrentTransitInput(groomMarriageInput);
-            marriageStatus.setText("பெண் மற்றும் ஆண் ஜாதகங்கள் கணக்கிடப்படுகின்றன…\\n"
+            marriageStatus.setText("பெண் மற்றும் ஆண் ஜாதகங்கள் கணக்கிடப்படுகின்றன…\n"
                     + "Calculating both natal charts and their matching evidence…");
             calculateMarriageButton.setEnabled(false);
             downloadMarriagePdfButton.setEnabled(false);
