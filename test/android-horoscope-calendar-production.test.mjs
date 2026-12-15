@@ -513,7 +513,7 @@ test('QA/test Android apps also keep every first-party SMV destination inside th
   }
 });
 
-test('Every Android app opens the SMV Shoopy store inside its own WebView', () => {
+test('Every remaining WebView Android app opens the SMV Shoopy store inside its own WebView', () => {
   const activities = [
     'smvastro/src/main/java/in/smvastroservices/test/MainActivity.java',
     'smvcalendar/src/main/java/in/smvastroservices/calendar/test/MainActivity.java',
