@@ -84,7 +84,6 @@ final class HoroscopePredictionReport {
 
     void render(JSONObject predictions, String error, boolean pending) {
         backStack.clear();
-        host.removeAllViews();
         if (pdfLayout) {
             renderContinuous(predictions, error, pending);
             return;
