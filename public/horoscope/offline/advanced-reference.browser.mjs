@@ -106,11 +106,10 @@ function signIndex(value) {
 }
 function planetKey(value) {
   const q = String(value ?? '').trim();
-  if (PLANET_ALIASES[q]) return q.length <= 2 ? q : (q[0] === 'ச' || q[0] === 'ப' || q[0] === 'க' ? q : q);
-  const found = Object.entries({Sun:'Sun',Moon:'Moon',Mars:'Mars',Mercury:'Mercury',Jupiter:'Jupiter',Venus:'Venus',Saturn:'Saturn',Rahu:'Rahu',Ketu:'Ketu'}).find(([k])=>k.toLowerCase()===q.toLowerCase());
-  if (found) return found[0];
   const taToEn = {'சூரியன்':'Sun','சந்திரன்':'Moon','செவ்வாய்':'Mars','புதன்':'Mercury','குரு':'Jupiter','சுக்கிரன்':'Venus','சனி':'Saturn','ராகு':'Rahu','கேது':'Ketu'};
-  return taToEn[q] || q;
+  if (taToEn[q]) return taToEn[q];
+  const canonical = ['Sun','Moon','Mars','Mercury','Jupiter','Venus','Saturn','Rahu','Ketu'];
+  return canonical.find(name => name.toLowerCase() === q.toLowerCase()) || q;
 }
 function localPlanet(name, ta) {
   const canonical = planetKey(name);
