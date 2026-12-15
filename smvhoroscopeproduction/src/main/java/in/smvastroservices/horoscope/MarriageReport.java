@@ -164,33 +164,7 @@ final class MarriageReport {
         }
         table(card, rows, flags, 1);
 
-        JSONObject reading = p.optJSONObject("reading");
-        if (reading != null) {
-            subTitle(card, reading.optString("title",
-                    t("நட்சத்திரப் பொருத்தத்தின் பலன்கள்", "Implications for married life")));
-            JSONArray lines = reading.optJSONArray("lines");
-            for (int i = 0; lines != null && i < lines.length(); i++) {
-                paragraph(card, lines.optString(i));
-            }
-        }
-        JSONArray notes = p.optJSONArray("notes");
-        if (notes != null && notes.length() > 0) {
-            LinearLayout body = collapsible(card,
-                    t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Explanation of each Porutham"), true, false);
-            for (int i = 0; i < notes.length(); i++) {
-                JSONObject n = notes.optJSONObject(i);
-                if (n == null) continue;
-                TextView name = new TextView(context);
-                name.setText((n.optBoolean("ok") ? "✔ " : "✖ ") + n.optString("name"));
-                name.setTextColor(n.optBoolean("ok") ? GREEN : RED);
-                name.setTextSize(15);
-                name.setTypeface(Typeface.create("serif", Typeface.BOLD));
-                name.setPadding(0, dp(10), 0, dp(2));
-                body.addView(name, matchWrap());
-                paragraph(body, n.optString("text"));
-                if (!n.optString("detail").isEmpty()) note(body, n.optString("detail"));
-            }
-        }
+
     }
 
     // ---------------------------------------------------------------- deep analysis
@@ -450,17 +424,31 @@ final class MarriageReport {
      * Table that wraps inside the screen width (no sideways scrolling), used on screen and in the PDF.
      * {@code resultFlags} (optional) colours the cells of column {@code flagColumn}: true = green, false = red.
      */
+    /**
+     * Responsive phone-width table. Each row is a weighted horizontal layout,
+     * so every row uses the same column widths even when Tamil text wraps.
+     * {@code resultFlags} colours the selected result column: true = green, false = red.
+     */
     private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn) {
         if (rows == null || rows.isEmpty()) return;
-        TableLayout table = new TableLayout(context);
-        table.setStretchAllColumns(false);
-        table.setShrinkAllColumns(false);
         float[] weights = tableWeights(rows.get(0));
+        float weightSum = 0f;
+        for (float weight : weights) weightSum += weight;
+        if (weightSum <= 0f) weightSum = weights.length;
+
+        LinearLayout table = new LinearLayout(context);
+        table.setOrientation(LinearLayout.VERTICAL);
+        table.setBaselineAligned(false);
         for (int r = 0; r < rows.size(); r++) {
-            TableRow tr = new TableRow(context);
             String[] values = rows.get(r);
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setBaselineAligned(false);
+            row.setWeightSum(weightSum);
             for (int c = 0; c < values.length; c++) {
                 TextView cell = NativeUi.tableCell(context, values[c], r == 0);
+                cell.setGravity(Gravity.CENTER_VERTICAL);
+                cell.setMinWidth(0);
                 if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
                     Boolean flag = resultFlags.get(r);
                     if (flag != null) {
@@ -469,11 +457,10 @@ final class MarriageReport {
                     }
                 }
                 float weight = c < weights.length ? weights[c] : 1f;
-                tr.addView(cell, new TableRow.LayoutParams(0,
-                        ViewGroup.LayoutParams.WRAP_CONTENT, weight));
+                row.addView(cell, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
             }
-            table.addView(tr, new TableLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            table.addView(row, matchWrap());
         }
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(6);
@@ -484,11 +471,15 @@ final class MarriageReport {
     private float[] tableWeights(String[] header) {
         int columns = header == null ? 0 : header.length;
         if (columns == 3) {
-            if (header[0] == null || header[0].trim().isEmpty()) return new float[]{0.22f, 0.39f, 0.39f};
-            return new float[]{0.25f, 0.23f, 0.52f};
+            // Couple details: label + equal partner columns. Porutham: readable
+            // name/result columns with the widest share reserved for the evidence.
+            if (header[0] == null || header[0].trim().isEmpty()) {
+                return new float[]{0.25f, 0.375f, 0.375f};
+            }
+            return new float[]{0.30f, 0.25f, 0.45f};
         }
-        if (columns == 4) return new float[]{0.11f, 0.43f, 0.16f, 0.30f};
-        if (columns == 2) return new float[]{0.30f, 0.70f};
+        if (columns == 4) return new float[]{0.14f, 0.36f, 0.18f, 0.32f};
+        if (columns == 2) return new float[]{0.35f, 0.65f};
         float[] equal = new float[Math.max(1, columns)];
         for (int i = 0; i < equal.length; i++) equal[i] = 1f;
         return equal;
