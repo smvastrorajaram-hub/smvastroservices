@@ -807,7 +807,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     bundle.put("prediction", predictionMarriageMode);
                     lastMarriageBundle = bundle;
                     new MarriageCompatibilityReport(this, marriageReportHost).render(
-                            bundle, englishResult, predictionMarriageMode || advancedMarriageMode,
+                            bundle, englishResult, predictionMarriageMode,
                             chartStyle, false);
                     downloadMarriagePdfButton.setEnabled(true);
                     marriageStatus.setText("இருவரின் கணக்கீடும் முடிந்தது. / Both natal and transit calculations completed.");
@@ -1350,19 +1350,49 @@ public final class NativeHoroscopeActivity extends Activity {
         return slices;
     }
 
-    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
+    private LinearLayout createCompletePdfMarriageView(int sourceWidth) throws IOException {
+        LinearLayout exportHost = new LinearLayout(this);
+        exportHost.setOrientation(LinearLayout.VERTICAL);
+        exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
+        MarriageCompatibilityReport exportReport = new MarriageCompatibilityReport(this, exportHost);
+        exportReport.render(lastMarriageBundle, englishResult, predictionMarriageMode, chartStyle, true);
+        exportHost.measure(
+                View.MeasureSpec.makeMeasureSpec(sourceWidth, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int measuredHeight = exportHost.getMeasuredHeight();
+        if (measuredHeight <= 0) throw new IOException("Marriage report content could not be measured.");
+        exportHost.layout(0, 0, sourceWidth, measuredHeight);
+        return exportHost;
+    }
+
+    private int nativePdfSourceWidth() throws IOException {
         int sourceWidth = page == null ? 0
                 : page.getWidth() - page.getPaddingLeft() - page.getPaddingRight();
         if (sourceWidth <= 0 && rootScroll != null) {
             sourceWidth = rootScroll.getWidth() - rootScroll.getPaddingLeft() - rootScroll.getPaddingRight();
         }
         if (sourceWidth <= 0) sourceWidth = getResources().getDisplayMetrics().widthPixels - dp(36);
-        if (sourceWidth <= 0) throw new IOException("Horoscope report width is unavailable.");
+        if (sourceWidth <= 0) throw new IOException("Report width is unavailable.");
+        return sourceWidth;
+    }
 
-        // Use a dedicated off-screen report so PDF layout never re-measures the visible screen.
+    private void writeNativeHoroscopePdf(File outputFile) throws IOException {
+        int sourceWidth = nativePdfSourceWidth();
         LinearLayout exportHost = createCompletePdfReportView(sourceWidth);
-        int sourceHeight = exportHost.getMeasuredHeight();
+        writeNativeReportPdf(exportHost, sourceWidth, outputFile, "SMV HOROSCOPE");
+    }
 
+    private void writeNativeMarriagePdf(File outputFile) throws IOException {
+        if (lastMarriageBundle == null) throw new IOException("Marriage calculation result is unavailable.");
+        int sourceWidth = getResources().getDisplayMetrics().widthPixels - dp(36);
+        if (sourceWidth <= 0) throw new IOException("Marriage report width is unavailable.");
+        LinearLayout exportHost = createCompletePdfMarriageView(sourceWidth);
+        writeNativeReportPdf(exportHost, sourceWidth, outputFile, "SMV MARRIAGE COMPATIBILITY");
+    }
+
+    private void writeNativeReportPdf(LinearLayout exportHost, int sourceWidth,
+                                      File outputFile, String footerTitle) throws IOException {
+        int sourceHeight = exportHost.getMeasuredHeight();
         float contentWidth = PDF_PAGE_WIDTH - (PDF_MARGIN * 2f);
         float contentHeight = PDF_PAGE_HEIGHT - (PDF_MARGIN * 2f);
         float scale = contentWidth / sourceWidth;
@@ -1370,7 +1400,7 @@ public final class NativeHoroscopeActivity extends Activity {
         List<int[]> pageSlices = buildPdfPageSlices(exportHost, sourceHeight, sourcePageHeight);
         int pageCount = pageSlices.size();
         if (pageCount < 1 || pageCount > MAX_NATIVE_PDF_PAGES) {
-            throw new IOException("Horoscope PDF contains " + pageCount
+            throw new IOException("PDF contains " + pageCount
                     + " pages. The safety limit is " + MAX_NATIVE_PDF_PAGES + " pages.");
         }
 
@@ -1384,9 +1414,6 @@ public final class NativeHoroscopeActivity extends Activity {
                         PDF_PAGE_WIDTH, PDF_PAGE_HEIGHT, index + 1).create();
                 PdfDocument.Page pdfPage = document.startPage(info);
                 try {
-                    // Draw the native View tree directly onto Android's PDF canvas.
-                    // Text, table borders, horoscope-chart lines and labels stay vector-based
-                    // and remain sharp when zoomed; no page-sized bitmap is embedded.
                     Canvas pdfCanvas = pdfPage.getCanvas();
                     pdfCanvas.drawColor(Color.WHITE);
                     int sourceTop = pageSlices.get(index)[0];
@@ -1395,13 +1422,11 @@ public final class NativeHoroscopeActivity extends Activity {
                     int canvasSave = pdfCanvas.save();
                     pdfCanvas.translate(PDF_MARGIN, PDF_MARGIN);
                     pdfCanvas.scale(scale, scale);
-                    // Keep the page window fixed, then translate the selected report slice into it.
                     pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight);
                     pdfCanvas.translate(0f, -sourceTop);
                     exportHost.draw(pdfCanvas);
                     pdfCanvas.restoreToCount(canvasSave);
-
-                    pdfCanvas.drawText("SMV HOROSCOPE  •  " + (index + 1) + " / " + pageCount,
+                    pdfCanvas.drawText(footerTitle + "  •  " + (index + 1) + " / " + pageCount,
                             PDF_MARGIN, PDF_PAGE_HEIGHT - 14f, footer);
                 } finally {
                     document.finishPage(pdfPage);
@@ -1412,7 +1437,7 @@ public final class NativeHoroscopeActivity extends Activity {
                 outputStream.getFD().sync();
             }
             if (!outputFile.isFile() || outputFile.length() < 1024) {
-                throw new IOException("The generated Horoscope PDF is unexpectedly small.");
+                throw new IOException("The generated PDF is unexpectedly small.");
             }
             byte[] pdfSignature = new byte[5];
             try (InputStream verificationStream = new FileInputStream(outputFile)) {
@@ -1428,13 +1453,15 @@ public final class NativeHoroscopeActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_CREATE_HOROSCOPE_PDF || resultCode != RESULT_OK
-                || data == null || data.getData() == null) return;
+        if ((requestCode != REQUEST_CREATE_HOROSCOPE_PDF && requestCode != REQUEST_CREATE_MARRIAGE_PDF)
+                || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        boolean marriagePdf = requestCode == REQUEST_CREATE_MARRIAGE_PDF;
         Uri destination = data.getData();
         File temporaryPdf = new File(getCacheDir(),
-                "smv-horoscope-" + UUID.randomUUID() + ".pdf");
+                (marriagePdf ? "smv-marriage-" : "smv-horoscope-") + UUID.randomUUID() + ".pdf");
         try {
-            writeNativeHoroscopePdf(temporaryPdf);
+            if (marriagePdf) writeNativeMarriagePdf(temporaryPdf);
+            else writeNativeHoroscopePdf(temporaryPdf);
             OutputStream destinationStream = getContentResolver().openOutputStream(destination, "w");
             if (destinationStream == null) throw new IOException("PDF destination is not writable.");
             try (InputStream source = new FileInputStream(temporaryPdf);
@@ -1445,7 +1472,9 @@ public final class NativeHoroscopeActivity extends Activity {
                 outputStream.flush();
             }
             temporaryPdf.delete();
-            Toast.makeText(this, "PDF சேமிக்கப்பட்டது / PDF downloaded successfully.",
+            Toast.makeText(this, marriagePdf
+                    ? "திருமண அறிக்கை PDF சேமிக்கப்பட்டது / Marriage PDF saved."
+                    : "PDF சேமிக்கப்பட்டது / PDF downloaded successfully.",
                     Toast.LENGTH_LONG).show();
         } catch (Exception error) {
             temporaryPdf.delete();
@@ -1454,10 +1483,6 @@ public final class NativeHoroscopeActivity extends Activity {
         }
     }
 
-    /**
-     * Store calculation output in one canonical language. HoroscopeReport
-     * translates the stored result on every render without recalculation.
-     */
     private String calculationDataLanguage() { return "ta"; }
 
     private void setResultLanguage(boolean english) {
