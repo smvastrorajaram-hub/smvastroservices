@@ -293,7 +293,7 @@ final class MarriageMatchingScreen {
         if (pdfActions != null) pdfActions.setVisibility(visibility);
     }
 
-    private final class StarListener    private final class StarListener implements AdapterView.OnItemSelectedListener {
+    private final class StarListener implements AdapterView.OnItemSelectedListener {
         private final Spinner star;
         private final Spinner rasi;
         private final List<Integer> values;

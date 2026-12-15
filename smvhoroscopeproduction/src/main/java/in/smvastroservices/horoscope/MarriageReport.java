@@ -466,7 +466,7 @@ final class MarriageReport {
         return equal;
     }
 
-    private void subTitle(LinearLayout card, String value) {    private void subTitle(LinearLayout card, String value) {
+    private void subTitle(LinearLayout card, String value) {
         TextView view = new TextView(context);
         view.setText(value);
         NativeUi.styleLabel(view);
