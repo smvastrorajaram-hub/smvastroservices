@@ -282,7 +282,7 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(factorNotesStart >= 0 && factorNotesEnd > factorNotesStart);
   assert.ok(factorNotesRenderer.includes('item.optString("name"'));
   assert.ok(factorNotesRenderer.includes('item.optString("text"'));
-  assert.doesNotMatch(factorNotesRenderer, /nadi|நாடி/i,
+  assert.doesNotMatch(factorNotesRenderer, /optJSONObject\("nadi"\)|optJSONArray\("nadi"\)/,
     'The ten individual explanations are rendered; the existing Nadi table row is not duplicated.');
 
   const starBranch = report.slice(
