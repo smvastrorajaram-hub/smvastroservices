@@ -343,7 +343,7 @@ test('Marriage Matching PDF uses the same A4 print width without changing includ
     'Marriage Matching PDF must not inherit the phone screen width.');
   assert.ok(exporter.includes('a4PrintLayoutWidthPx(Context context)'));
   assert.ok(exporter.includes('layout(exportHost, sourceWidth)'));
-  assert.ok(activity.includes('NativePdfExport.a4PrintLayoutWidthPx(this)'));
+  assert.ok(exporter.includes('(PAGE_WIDTH - (MARGIN * 2f)) * PDF_LAYOUT_DPI / 72f'));
   assert.ok(writer.includes('exportReport.render(lastResult, english, true, includeSelectedLife, partner)'));
   assert.ok(writer.includes('exportReport.fillLife(true, lastBrideLife, null)'));
   assert.ok(writer.includes('exportReport.fillLife(false, lastGroomLife, null)'),
