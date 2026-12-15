@@ -778,23 +778,29 @@ final class HoroscopeAdvancedReport {
         card.addView(selectedTable, matchWrap());
         selector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                selectedTable.removeAllViews();
                 JSONObject item = available.get(Math.max(0, Math.min(position, available.size() - 1)));
-                JSONArray prastara = item.optJSONArray("prastara");
-                List<String[]> table = new ArrayList<>();
-                table.add(new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"});
-                for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
-                    JSONArray row = prastara.optJSONArray(sign);
-                    String[] cells = new String[9];
-                    cells[0] = HoroscopeText.rasi(sign, en);
-                    for (int j = 0; j < 8; j++) cells[j + 1] = row == null ? "—" : String.valueOf(row.optInt(j));
-                    table.add(cells);
-                }
-                addTable(selectedTable, table);
+                renderPrastaraPlanetTable(selectedTable, item);
             }
             @Override public void onNothingSelected(AdapterView<?> parent) { selectedTable.removeAllViews(); }
         });
         selector.setSelection(0);
+        renderPrastaraPlanetTable(selectedTable, available.get(0));
+    }
+
+    private void renderPrastaraPlanetTable(LinearLayout selectedTable, JSONObject item) {
+        selectedTable.removeAllViews();
+        JSONArray prastara = item == null ? null : item.optJSONArray("prastara");
+        if (prastara == null || prastara.length() == 0) return;
+        List<String[]> table = new ArrayList<>();
+        table.add(new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"});
+        for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
+            JSONArray row = prastara.optJSONArray(sign);
+            String[] cells = new String[9];
+            cells[0] = HoroscopeText.rasi(sign, en);
+            for (int j = 0; j < 8; j++) cells[j + 1] = row == null ? "—" : String.valueOf(row.optInt(j));
+            table.add(cells);
+        }
+        addTable(selectedTable, table);
     }
 
     private void addRelationshipTable(LinearLayout card, JSONObject relations) {
