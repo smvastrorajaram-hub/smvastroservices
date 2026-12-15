@@ -497,7 +497,8 @@ final class HoroscopeAdvancedReport {
             }
             JSONObject muntha = tajaka.optJSONObject("muntha");
             if (muntha != null) addKeyValue(card, title("முன்தா", "Muntha"),
-                    muntha.optString("rasi") + " · " + title("பாவம் ", "House ") + muntha.optString("house"));
+                    HoroscopeText.word(muntha.optString("rasi"), en) + " · "
+                            + title("பாவம் ", "House ") + muntha.optString("house"));
             addKeyValue(card, title("ஆண்டு அதிபதி", "Year Lord"), tajaka.optString("yearLord", "—"));
 
             card = section(title("தாஜகப் பார்வைகள்", "Tajaka Aspects"));
@@ -774,13 +775,14 @@ final class HoroscopeAdvancedReport {
                 title("பாகை", "Degree"), title("நட்சத்திரம்", "Nakshatra"),
                 title("பாதம்", "Pada")});
         if (lagna != null) rows.add(new String[]{title("லக்னம்", "Ascendant"),
-                lagna.optString("rasi"), lagna.optString("degree"),
-                lagna.optString("nakshatra"), lagna.optString("pada")});
+                HoroscopeText.word(lagna.optString("rasi"), en), lagna.optString("degree"),
+                HoroscopeText.word(lagna.optString("nakshatra"), en), lagna.optString("pada")});
         for (int i = 0; planets != null && i < planets.length(); i++) {
             JSONObject p = planets.optJSONObject(i);
             if (p == null) continue;
-            rows.add(new String[]{HoroscopeText.word(p.optString("planet"), en), p.optString("rasi"),
-                    p.optString("degree"), p.optString("nakshatra"), p.optString("pada")});
+            rows.add(new String[]{HoroscopeText.word(p.optString("planet"), en),
+                    HoroscopeText.word(p.optString("rasi"), en), p.optString("degree"),
+                    HoroscopeText.word(p.optString("nakshatra"), en), p.optString("pada")});
         }
         addTable(target, rows);
     }
@@ -1018,14 +1020,16 @@ final class HoroscopeAdvancedReport {
                 Object a = aspects.opt(j);
                 if (a instanceof JSONObject) {
                     JSONObject x = (JSONObject) a;
-                    targets.add(title("பாவம் ", "House ") + x.optString("house") + " · " + x.optString("rasi"));
+                    targets.add(title("பாவம் ", "House ") + x.optString("house") + " · "
+                            + HoroscopeText.word(x.optString("rasi"), en));
                 } else targets.add(String.valueOf(a));
             }
             rows.add(graha
                     ? new String[]{HoroscopeText.word(item.optString("planet"), en),
-                        item.optString("from"), join(targets)}
+                        HoroscopeText.word(item.optString("from"), en), join(targets)}
                     : new String[]{HoroscopeText.word(item.optString("planet"), en),
-                        item.optString("from"), item.optString("type"), join(targets)});
+                        HoroscopeText.word(item.optString("from"), en),
+                        HoroscopeText.word(item.optString("type"), en), join(targets)});
         }
         addTable(card, rows);
     }
@@ -1038,7 +1042,7 @@ final class HoroscopeAdvancedReport {
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.optJSONObject(i);
             if (item == null) continue;
-            rows.add(new String[]{item.optString("targetSign"),
+            rows.add(new String[]{HoroscopeText.word(item.optString("targetSign"), en),
                     argalaText(item.optJSONArray("argala"), false),
                     argalaText(item.optJSONArray("virodhargala"), true)});
         }
@@ -1056,7 +1060,7 @@ final class HoroscopeAdvancedReport {
                 names.add(HoroscopeText.word(planets.optString(j), en));
             }
             lines.add((opposite ? item.optString("blocksPosition") : item.optString("position"))
-                    + " · " + item.optString("sourceSign") + " · " + join(names));
+                    + " · " + HoroscopeText.word(item.optString("sourceSign"), en) + " · " + join(names));
         }
         return join(lines);
     }
@@ -1154,7 +1158,7 @@ final class HoroscopeAdvancedReport {
         JSONObject comparison = data == null ? null : data.optJSONObject("comparison");
         JSONObject selection = data == null ? null : data.optJSONObject("selection");
         if (comparison == null) {
-            unavailableInside(card, title("C.G. ராஜன் ஆய்வு தரவு கிடைக்கவில்லை.",
+            unavailableInside(card, title("சி.ஜி. ராஜன் ஆய்வு தரவு கிடைக்கவில்லை.",
                     "C.G. Rajan research data is unavailable."));
             return;
         }
@@ -1255,7 +1259,7 @@ final class HoroscopeAdvancedReport {
         addSubTitle(card, title("பி.வி. ராமன் அஷ்டகவர்க்க ஆயுர்த்தாய ஆய்வு",
                 "B.V. Raman Ashtakavarga Ayurdaya Research"));
         if (data == null || !data.has("chapterXXVI")) {
-            unavailableInside(card, title("B.V. ராமன் ஆய்வு தரவு கிடைக்கவில்லை.",
+            unavailableInside(card, title("பி.வி. ராமன் ஆய்வு தரவு கிடைக்கவில்லை.",
                     "B.V. Raman research data is unavailable."));
             return;
         }
