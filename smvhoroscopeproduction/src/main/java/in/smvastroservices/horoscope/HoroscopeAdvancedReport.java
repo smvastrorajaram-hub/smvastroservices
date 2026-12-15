@@ -1440,11 +1440,38 @@ final class HoroscopeAdvancedReport {
             return;
         }
 
-        addSubTitle(card, title("மூன்று ஜோடி முறை", "Method of Three Pairs"));
+        JSONObject source = research.optJSONObject("source");
+        if (source != null) {
+            String book = source.optString("book", "P.V.R. Narasimha Rao, Vedic Astrology: An Integrated Approach");
+            addKeyValue(card, title("ஆதார நூல்", "Source"),
+                    book + " · " + title("ஆயுள் பக். ", "Longevity pp. ")
+                            + source.optString("longevityPages", "180–185")
+                            + " · " + title("சோத்ய பிண்டப் பக். ", "Sodhya Pinda pp. ")
+                            + source.optString("sodhyaPindaPages", "337–341"));
+        }
+
+        addSubTitle(card, title("ஜாதக அடிப்படையிலான ஆயுள் கணக்கீடு",
+                "Chart-based Longevity Calculation"));
+
+        String selectedCategory = longevity.optString("combinedCategory", "");
+        addKeyValue(card, title("தேர்ந்தெடுக்கப்பட்ட ஆயுள் வகை", "Selected longevity category"),
+                ayurdayaCategoryLabel(selectedCategory));
+        addKeyValue(card, title("பரமாயுள் அட்டவணை மதிப்பு", "Paramaayush table value"),
+                fixedResearchNumber(longevity, "paramaayushYears")
+                        + (en ? " years" : " ஆண்டுகள்"));
+        String selectionRule = longevity.optString("selectionRule", "");
+        if (!selectionRule.isEmpty()) {
+            addKeyValue(card, title("மூன்று ஜோடி தேர்வு விதி", "Three-pair selection rule"),
+                    en ? selectionRule : "மூன்று ஜோடிகளின் ஒத்த முடிவு அல்லது பெரும்பான்மை/சமநிலை விதிப்படி ஆயுள் வகை தேர்வு செய்யப்படுகிறது.");
+        }
+
+        addSubTitle(card, title("மூன்று ஜோடி முறை — ஆயுள் வகை",
+                "Method of Three Pairs — Longevity Category"));
         JSONArray pairs = longevity.optJSONArray("pairs");
         List<String[]> pairRows = new ArrayList<>();
-        pairRows.add(new String[]{title("ஜோடி ஆய்வு", "Pair"), title("முதல் ராசி", "First Sign"),
-                title("இரண்டாம் ராசி", "Second Sign")});
+        pairRows.add(new String[]{title("ஜோடி விதி", "Pair rule"),
+                title("முதல் ராசி", "First sign"), title("இரண்டாம் ராசி", "Second sign"),
+                title("வகை", "Category")});
         for (int i = 0; pairs != null && i < pairs.length(); i++) {
             JSONObject pair = pairs.optJSONObject(i);
             if (pair == null) continue;
@@ -1467,11 +1494,63 @@ final class HoroscopeAdvancedReport {
                     label = pair.optString("label", key.isEmpty() ? "—" : key);
                     break;
             }
-            pairRows.add(new String[]{label, first, second});
+            pairRows.add(new String[]{label, first, second,
+                    ayurdayaCategoryLabel(pair.optString("category", ""))});
         }
         if (pairRows.size() > 1) addTable(card, pairRows);
         else unavailableInside(card, title("மூன்று ஜோடிகளுக்கான முழுமையான உள்ளீடுகள் கிடைக்கவில்லை.",
                 "All three pair-method inputs are not available."));
+
+        JSONObject eighthLord = longevity.optJSONObject("eighthLordMethod");
+        addSubTitle(card, title("எட்டாம் அதிபதி முறை — ஒப்பீட்டு ஆய்வு",
+                "Eighth Lord Method — Cross-check"));
+        if (eighthLord == null) {
+            unavailableInside(card, title("எட்டாம் அதிபதி ஒப்பீட்டிற்குத் தேவையான கிரகத் தரவு கிடைக்கவில்லை.",
+                    "Inputs for the Eighth Lord cross-check are unavailable."));
+        } else {
+            String reference = HoroscopeText.word(eighthLord.optString("referenceSignTamil",
+                    eighthLord.optString("referenceSign", "—")), en);
+            String eighthSign = HoroscopeText.word(eighthLord.optString("eighthSign", "—"), en);
+            String lord = HoroscopeText.word(eighthLord.optString("eighthLord", "—"), en);
+            String lordSign = HoroscopeText.word(eighthLord.optString("eighthLordSign", "—"), en);
+            addKeyValue(card, title("வலிமை ஒப்பீட்டு அடிப்படை", "Stronger reference sign"),
+                    reference);
+            addKeyValue(card, title("எட்டாம் ராசி / அதிபதி", "Eighth sign / lord"),
+                    eighthSign + " · " + lord + " · " + lordSign);
+            addKeyValue(card, title("அதிபதியின் இடம் / ஆயுள் வகை", "Lord position / category"),
+                    eighthLord.optString("relativeHouse", "—") + " · "
+                            + ayurdayaCategoryLabel(eighthLord.optString("category", "")));
+            addKeyValue(card, title("விதி வரம்பு", "Method limitation"),
+                    en ? eighthLord.optString("strengthBasis", "SMV sign-strength heuristic; not book-certified.")
+                            : "இது SMV ராசி-வலிமை heuristic அடிப்படையிலான ஒப்பீடு மட்டுமே; முழுமையான நூல்-சான்றளிக்கப்பட்ட வலிமை ஆய்வு அல்ல.");
+        }
+
+        JSONObject dasaTiming = longevity.optJSONObject("dasaTiming");
+        addSubTitle(card, title("ஆயுள் வகைக்கு ஏற்ப தசா காலச் சாளரங்கள்",
+                "Dasa Timing Windows by Longevity Category"));
+        if (dasaTiming == null) {
+            unavailableInside(card, title("ஆயுள் வகை உறுதியாகத் தேர்ந்தெடுக்கப்படாததால் வயது-வரம்பு தசா சாளரங்கள் கணக்கிடப்படவில்லை.",
+                    "Age-band Dasa windows are unavailable because no longevity category was selected."));
+        } else {
+            JSONObject ageBand = dasaTiming.optJSONObject("ageBandYears");
+            addKeyValue(card, title("ஆய்வு வயது வரம்பு", "Reference age band"),
+                    fixedResearchNumber(ageBand, "start") + " – "
+                            + fixedResearchNumber(ageBand, "end") + (en ? " years" : " ஆண்டுகள்"));
+            List<String[]> dasaRows = new ArrayList<>();
+            dasaRows.add(new String[]{title("தசா முறை", "Dasa system"), title("ராசி", "Rasi"),
+                    title("வயது இடைவெளி", "Age interval"), title("ஆண்டுகள்", "Years"),
+                    title("தொடக்கம்", "Start"), title("முடிவு", "End")});
+            addAyurdayaDasaRows(dasaRows, dasaTiming.optJSONObject("niryaanaShoola"),
+                    title("நிர்யாண சூல தசை", "Niryaana Shoola Dasa"));
+            addAyurdayaDasaRows(dasaRows, dasaTiming.optJSONObject("shoola"),
+                    title("சூல தசை", "Shoola Dasa"));
+            if (dasaRows.size() > 1) addTable(card, dasaRows);
+            else unavailableInside(card, title("தேர்ந்தெடுக்கப்பட்ட வயது வரம்பில் தசா காலங்கள் இல்லை.",
+                    "No Dasa periods overlap the selected age band."));
+            addKeyValue(card, title("தசா காலக் குறிப்பு", "Dasa timing note"),
+                    en ? dasaTiming.optString("caution", "Research-only Dasa timing references.")
+                            : "இவை தேர்ந்தெடுக்கப்பட்ட ஆயுள் வகை வயது வரம்புடன் ஒப்பிட்ட தசா காலக் குறிப்புகள் மட்டுமே; உறுதியான ஆயுள் முடிவைக் குறிக்காது.");
+        }
 
         JSONObject special = longevity.optJSONObject("specialIndicators");
         addSubTitle(card, title("ருத்ரன், திரிசூல ராசிகள் & மகேஷ்வரன்",
@@ -1483,8 +1562,8 @@ final class HoroscopeAdvancedReport {
             JSONArray rudra = special.optJSONArray("rudra");
             JSONArray trishoola = special.optJSONArray("trishoola");
             List<String[]> specialRows = new ArrayList<>();
-            specialRows.add(new String[]{title("ருத்ர கிரகம்", "Rudra Planet"),
-                    title("ருத்ர ராசி", "Rudra Sign"), title("திரிசூல ராசிகள்", "Trishoola Signs")});
+            specialRows.add(new String[]{title("ருத்ர கிரகம்", "Rudra planet"),
+                    title("ருத்ர ராசி", "Rudra sign"), title("திரிசூல ராசிகள்", "Trishoola signs")});
             for (int i = 0; i < Math.max(rudra == null ? 0 : rudra.length(),
                     trishoola == null ? 0 : trishoola.length()); i++) {
                 JSONObject r = rudra == null ? null : rudra.optJSONObject(i);
@@ -1496,6 +1575,7 @@ final class HoroscopeAdvancedReport {
                         r.optString(en ? "sign" : "signTamil", r.optString("sign", "—")), en);
                 JSONArray signs = tr == null ? null : tr.optJSONArray(en ? "signs" : "signsTamil");
                 if (signs == null && tr != null) signs = tr.optJSONArray("signs");
+                if (signs == null && tr != null) signs = tr.optJSONArray("signIndices");
                 specialRows.add(new String[]{planet, sign, displayArray(signs, "signs")});
             }
             if (specialRows.size() > 1) addTable(card, specialRows);
@@ -1516,17 +1596,42 @@ final class HoroscopeAdvancedReport {
                         atmakaraka.optString("sign", "—")), en);
                 addKeyValue(card, title("ஆத்மகாரகன்", "Atmakaraka"), planet + " · " + sign);
             }
+
+            JSONArray matching = special.optJSONArray("niryaanaShoolaMatches");
+            if (matching != null) {
+                addSubTitle(card, title("திரிசூல ராசியுடன் பொருந்தும் நிர்யாண சூல தசைக் காலங்கள்",
+                        "Niryaana Shoola Periods Matching Trishoola Signs"));
+                List<String[]> matchingRows = new ArrayList<>();
+                matchingRows.add(new String[]{title("ராசி", "Rasi"), title("வயது வரம்பு", "Age range"),
+                        title("தொடக்கம்", "Start"), title("முடிவு", "End")});
+                for (int i = 0; i < matching.length(); i++) {
+                    JSONObject item = matching.optJSONObject(i);
+                    if (item == null) continue;
+                    String age = fixedResearchNumber(item, "ageStartYears") + " – "
+                            + fixedResearchNumber(item, "ageEndYears");
+                    matchingRows.add(new String[]{rasiValue(item.opt("rasi")), age,
+                            item.optString("start", "—"), item.optString("end", "—")});
+                }
+                if (matchingRows.size() > 1) addTable(card, matchingRows);
+                else unavailableInside(card, title("தேர்ந்தெடுக்கப்பட்ட ஆயுள் வகை வரம்பில் பொருந்தும் நிர்யாண சூல காலம் இல்லை.",
+                        "No matching Niryaana Shoola period exists in the selected age band."));
+            }
         }
 
-        addSubTitle(card, title("சோத்ய பிண்ட நிகழ்வு காலக் குறிப்புகள்",
-                "Sodhya Pinda Event-Timing References"));
         JSONObject eventTiming = research.optJSONObject("sodhyaPindaEventTiming");
+        addSubTitle(card, title("அஷ்டகவர்க்க ஆயுர்த்தாயம் — சோத்ய பிண்ட நிகழ்வு காலக் குறிப்புகள்",
+                "Ashtakavarga Ayurdaya — Sodhya Pinda Event-Timing References"));
         JSONArray eventRows = eventTiming == null ? null : eventTiming.optJSONArray("rows");
+        JSONObject transitCalendar = eventTiming == null ? null : eventTiming.optJSONObject("transitCalendar");
+        JSONArray transitRows = transitCalendar == null ? null : transitCalendar.optJSONArray("rows");
         List<String[]> timingRows = new ArrayList<>();
         timingRows.add(new String[]{title("கிரகம்", "Planet"), title("தொடர்புடைய பொருள்", "Topic"),
-                title("BAV ரேகை", "BAV Rekhas"), title("சோத்ய பிண்டம்", "Sodhya Pinda"),
+                title("பாவம்", "House"), title("BAV ரேகை", "BAV Rekhas"),
+                title("சோத்ய பிண்டம்", "Sodhya Pinda"), title("பெருக்கல்", "Product"),
                 title("இலக்கு நட்சத்திரம்", "Target Nakshatra"), title("இலக்கு ராசி", "Target Rasi"),
-                title("விம்சோத்தரி குறிப்பு", "Vimshottari Reference")});
+                title("விம்சோத்தரி குறிப்பு", "Vimshottari reference"),
+                title("சனி சஞ்சார காலங்கள் (IST)", "Saturn transit windows (IST)"),
+                title("குரு சஞ்சார காலங்கள் (IST)", "Jupiter transit windows (IST)")});
         for (int i = 0; eventRows != null && i < eventRows.length(); i++) {
             JSONObject item = eventRows.optJSONObject(i);
             if (item == null) continue;
@@ -1538,31 +1643,163 @@ final class HoroscopeAdvancedReport {
                     item.optString("targetNakshatra", "—")), en);
             String rasi = HoroscopeText.word(item.optString(en ? "targetRasi" : "targetRasiTamil",
                     item.optString("targetRasi", "—")), en);
+            JSONObject transitRow = findTransitRow(transitRows, item.optString("planet"));
+            JSONObject transits = transitRow == null ? null : transitRow.optJSONObject("transits");
             timingRows.add(new String[]{
                     HoroscopeText.word(item.optString("planet"), en), topic,
-                    item.optString("rawBavRekhas", "—"), item.optString("sodhyaPinda", "—"),
+                    item.optString("houseFromPlanet", "—"), item.optString("rawBavRekhas", "—"),
+                    item.optString("sodhyaPinda", "—"), item.optString("product", "—"),
                     nakshatra, rasi, displayArray(item.optJSONArray("relatedVimshottariNakshatras"),
-                            "relatedVimshottariNakshatras")
+                            "relatedVimshottariNakshatras"),
+                    transitWindowText(transits == null ? null : transits.optJSONObject("Saturn")),
+                    transitWindowText(transits == null ? null : transits.optJSONObject("Jupiter"))
             });
         }
         if (timingRows.size() > 1) addTable(card, timingRows);
         else unavailableInside(card, title("சோத்ய பிண்ட நிகழ்வு காலத் தரவு கிடைக்கவில்லை.",
                 "Sodhya Pinda event-timing references are unavailable."));
 
+        if (transitCalendar != null) {
+            JSONObject horizon = transitCalendar.optJSONObject("horizon");
+            if (horizon != null) {
+                addKeyValue(card, title("சஞ்சார ஆய்வு வரம்பு", "Transit horizon"),
+                        horizon.optString("startDate", "—") + " – " + horizon.optString("endDate", "—")
+                                + " · " + horizon.optString("timezoneLabel", "IST"));
+            }
+            addKeyValue(card, title("சஞ்சார கணக்கீட்டு ஆதாரம்", "Transit ephemeris"),
+                    transitCalendar.optString("ephemeris",
+                            "Bundled local Swiss Ephemeris WASM, Lahiri sidereal longitude"));
+            addKeyValue(card, title("சஞ்சார முறை", "Transit method"),
+                    title("இலக்கு நட்சத்திரம்/ராசிக்குள் நுழைவு மற்றும் வெளியேறும் நேரங்கள்; தினசரி கண்காணிப்பு, பின்னர் துல்லியமான நேரத் திருத்தம்.",
+                            "Actual target nakshatra/rasi entry and exit windows; daily bracketing with ingress-time refinement."));
+        } else if (eventTiming != null) {
+            String status = eventTiming.optString("transitCalendarStatus", "");
+            if ("failed".equals(status)) {
+                addKeyValue(card, title("சஞ்சாரக் கணக்கீட்டு நிலை", "Transit calculation status"),
+                        en ? eventTiming.optString("transitCalendarError", "Transit calculation failed.")
+                                : "சனி / குரு சஞ்சாரக் காலங்களைக் கணக்கிட முடியவில்லை; " + "பிற ஆயுள் ஆய்வு முடிவுகள் பாதிக்கப்படவில்லை.");
+            } else {
+                unavailableInside(card, title("சனி / குரு சஞ்சாரக் காலங்கள் கணக்கிடப்படவில்லை.",
+                        "Saturn / Jupiter Sodhya transit windows have not been calculated."));
+            }
+        }
+
         addSubTitle(card, title("கணக்கீட்டு வரம்பு", "Calculation Scope"));
         addKeyValue(card, title("நிர்யாண சூல தசை", "Niryaana Shoola Dasa"),
-                title("முழுத் தசை அட்டவணை II. தசா பகுப்பாய்வில் ஒரே இடத்தில் காட்டப்படுகிறது.",
-                        "The complete Dasa sequence is shown once in section II. Dasa Analysis."));
-
+                title("முழுத் தசை அட்டவணை II. தசா பகுப்பாய்வில் ஒரே இடத்தில் காட்டப்படுகிறது; இங்கு ஆயுள் வகை வயது-வரம்பில் பொருந்தும் காலங்கள் மட்டுமே காட்டப்படுகின்றன.",
+                        "The complete Dasa sequence remains in section II. This panel shows only age-band overlaps for longevity research."));
         String caution = longevity.optString("caution",
                 "These classical research methods are not infallible and do not produce a certain lifespan or death date.");
         addKeyValue(card, title("ஆய்வு எச்சரிக்கை", "Research Caution"),
                 en ? caution : "இவை பாரம்பரிய ஆய்வு முறைகள் மட்டுமே; உறுதியான ஆயுள் அல்லது மரணத் தேதியை நிர்ணயிப்பவை அல்ல.");
         if (eventTiming != null && eventTiming.has("caution")) {
-            addKeyValue(card, title("சோத்ய பிண்ட வரம்பு", "Sodhya Pinda Limitation"),
+            addKeyValue(card, title("சோத்ய பிண்ட வரம்பு", "Sodhya Pinda limitation"),
                     en ? eventTiming.optString("caution")
                             : "இந்தச் சோத்ய பிண்ட நிகழ்வு-காலத் தொடர்புகள் ஆய்வு குறிப்புகள் மட்டுமே; உறுதியான நிகழ்வு தேதிகளாகக் கருத வேண்டாம்.");
         }
+        if (transitCalendar != null && transitCalendar.has("caution")) {
+            addKeyValue(card, title("சனி / குரு சஞ்சார வரம்பு", "Saturn / Jupiter transit limitation"),
+                    en ? transitCalendar.optString("caution")
+                            : "இவை சோத்ய பிண்ட இலக்கு நட்சத்திரம்/ராசிக்கான சஞ்சார நேரக் குறிப்புகள் மட்டுமே; உறுதியான நிகழ்வு தேதிகள் அல்ல.");
+        }
+    }
+
+    private String ayurdayaCategoryLabel(String category) {
+        switch (category) {
+            case "short": return title("குறுகிய ஆயுள் வகை", "Short");
+            case "middle": return title("மத்திய ஆயுள் வகை", "Middle");
+            case "long": return title("நீண்ட ஆயுள் வகை", "Long");
+            default: return "—";
+        }
+    }
+
+    private String fixedResearchNumber(JSONObject object, String key) {
+        if (object == null || !object.has(key) || object.isNull(key)) return "—";
+        double value = object.optDouble(key, Double.NaN);
+        return Double.isFinite(value)
+                ? String.format(java.util.Locale.US, "%.2f", value) : "—";
+    }
+
+    private void addAyurdayaDasaRows(List<String[]> rows, JSONObject block, String system) {
+        JSONArray periods = block == null ? null : block.optJSONArray("periods");
+        for (int i = 0; periods != null && i < periods.length(); i++) {
+            JSONObject period = periods.optJSONObject(i);
+            if (period == null) continue;
+            String age = fixedResearchNumber(period, "ageStartYears") + " – "
+                    + fixedResearchNumber(period, "ageEndYears");
+            rows.add(new String[]{system,
+                    rasiValue(period.has("rasi") ? period.opt("rasi") : period.opt("lord")),
+                    age, fixedResearchNumber(period, "years"),
+                    period.optString("start", "—"), period.optString("end", "—")});
+        }
+    }
+
+    private JSONObject findTransitRow(JSONArray rows, String planet) {
+        for (int i = 0; rows != null && i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row != null && planet.equalsIgnoreCase(row.optString("planet", ""))) return row;
+        }
+        return null;
+    }
+
+    private String transitWindowText(JSONObject transitBody) {
+        if (transitBody == null) {
+            return title("சஞ்சாரத் தரவு கிடைக்கவில்லை", "Transit data unavailable");
+        }
+        StringBuilder text = new StringBuilder();
+        JSONArray stars = transitBody.optJSONArray("nakshatras");
+        for (int i = 0; stars != null && i < stars.length(); i++) {
+            JSONObject star = stars.optJSONObject(i);
+            if (star == null) continue;
+            String key = star.optString("key", "");
+            String label;
+            switch (key) {
+                case "primary": label = title("முதன்மை நட்சத்திரம்", "Primary star"); break;
+                case "10th": label = title("10-ஆம் நட்சத்திர மாற்று", "10th-star alternative"); break;
+                case "19th": label = title("19-ஆம் நட்சத்திர மாற்று", "19th-star alternative"); break;
+                default: label = title("நட்சத்திரம்", "Nakshatra");
+            }
+            String name = star.optString(en ? "name" : "nameTamil",
+                    star.optString("name", star.optString("nameTamil", "—")));
+            appendTransitText(text, label + " (" + name + "): "
+                    + formatTransitWindowList(star.optJSONArray("windows")));
+        }
+        JSONObject rasi = transitBody.optJSONObject("rasi");
+        if (rasi != null) {
+            String name = rasi.optString(en ? "name" : "nameTamil",
+                    rasi.optString("name", rasi.optString("nameTamil", "—")));
+            appendTransitText(text, title("இலக்கு ராசி", "Target Rasi") + " (" + name + "): "
+                    + formatTransitWindowList(rasi.optJSONArray("windows")));
+        }
+        return text.length() == 0 ? "—" : text.toString();
+    }
+
+    private String formatTransitWindowList(JSONArray windows) {
+        if (windows == null || windows.length() == 0) {
+            return title("இந்த 15 ஆண்டு வரம்பில் சஞ்சார நுழைவு இல்லை",
+                    "No crossing in this 15-year horizon");
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < windows.length(); i++) {
+            JSONObject window = windows.optJSONObject(i);
+            if (window == null) continue;
+            if (text.length() > 0) text.append("; ");
+            text.append(window.optString("startLocal", window.optString("startUtc", "—")))
+                    .append(" → ")
+                    .append(window.optString("endLocal", window.optString("endUtc", "—")));
+            if (window.optBoolean("startClipped", false)) {
+                text.append(title(" (வரம்பு தொடக்கம்)", " (range start)"));
+            }
+            if (window.optBoolean("endClipped", false)) {
+                text.append(title(" (வரம்பு முடிவு)", " (range end)"));
+            }
+        }
+        return text.length() == 0 ? "—" : text.toString();
+    }
+
+    private void appendTransitText(StringBuilder text, String value) {
+        if (text.length() > 0) text.append("\n");
+        text.append(value);
     }
 
     private void addDasaSequence(LinearLayout card, JSONArray sequence) {
