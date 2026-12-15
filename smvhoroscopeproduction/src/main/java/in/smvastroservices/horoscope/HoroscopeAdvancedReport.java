@@ -499,7 +499,8 @@ final class HoroscopeAdvancedReport {
             if (muntha != null) addKeyValue(card, title("முன்தா", "Muntha"),
                     HoroscopeText.word(muntha.optString("rasi"), en) + " · "
                             + title("பாவம் ", "House ") + muntha.optString("house"));
-            addKeyValue(card, title("ஆண்டு அதிபதி", "Year Lord"), tajaka.optString("yearLord", "—"));
+            addKeyValue(card, title("ஆண்டு அதிபதி", "Year Lord"),
+                    HoroscopeText.word(tajaka.optString("yearLord", "—"), en));
 
             card = section(title("தாஜகப் பார்வைகள்", "Tajaka Aspects"));
             addItemsTable(card, tajaka.optJSONArray("aspects"),
@@ -615,9 +616,9 @@ final class HoroscopeAdvancedReport {
         }
         LinearLayout card = section(title("விரிவான கோச்சார ஆய்வு", "Detailed Transit Analysis"));
         addKeyValue(card, title("ஜன்ம நட்சத்திரம்", "Janma Nakshatra"),
-                details.optString("janmaNakshatra", "—"));
+                HoroscopeText.word(details.optString("janmaNakshatra", "—"), en));
         addKeyValue(card, title("லக்ன நட்சத்திரம்", "Lagna Nakshatra"),
-                details.optString("lagnaNakshatra", "—"));
+                HoroscopeText.word(details.optString("lagnaNakshatra", "—"), en));
 
         addSubTitle(card, title("ஜன்ம ராசியிலிருந்து கோச்சாரம்", "Transits from Janma Rasi"));
         addItemsTable(card, details.optJSONArray("transitsFromJanmaRasi"),
@@ -699,7 +700,8 @@ final class HoroscopeAdvancedReport {
                         title("லட்டா நட்சத்திரம்", "Latta Star"),
                         title("ஜன்ம / லக்னத் தொடர்பு", "Janma / Lagna Hit")},
                 new String[]{"planet", "transitNakshatra", "count", "direction", "lattaNakshatra", "janmaLagnaHit"});
-        addKeyValue(card, title("ஆய்வு முறை", "Method"), details.optString("method", "—"));
+        addKeyValue(card, title("ஆய்வு முறை", "Method"),
+                en ? details.optString("method", "—") : "ஜன்ம ராசி, லக்னம், நடப்பு கோச்சார கிரகங்கள் மற்றும் நட்சத்திரத் தொடர்புகளின் அடிப்படையிலான கணக்கீடு.");
     }
 
     // ---------------------------------------------------------------------
@@ -1435,13 +1437,14 @@ final class HoroscopeAdvancedReport {
                     trishoola == null ? 0 : trishoola.length()); i++) {
                 JSONObject r = rudra == null ? null : rudra.optJSONObject(i);
                 JSONObject tr = trishoola == null ? null : trishoola.optJSONObject(i);
-                String planet = r == null ? (tr == null ? "—" : tr.optString("rudraPlanet", "—"))
+                String planet = r == null
+                        ? (tr == null ? "—" : HoroscopeText.word(tr.optString("rudraPlanet", "—"), en))
                         : HoroscopeText.word(r.optString("planet"), en);
-                String sign = r == null ? "—" : r.optString(en ? "sign" : "signTamil",
-                        r.optString("sign", "—"));
+                String sign = r == null ? "—" : HoroscopeText.word(
+                        r.optString(en ? "sign" : "signTamil", r.optString("sign", "—")), en);
                 JSONArray signs = tr == null ? null : tr.optJSONArray(en ? "signs" : "signsTamil");
                 if (signs == null && tr != null) signs = tr.optJSONArray("signs");
-                specialRows.add(new String[]{planet, sign, jsonStrings(signs)});
+                specialRows.add(new String[]{planet, sign, displayArray(signs, "signs")});
             }
             if (specialRows.size() > 1) addTable(card, specialRows);
             else unavailableInside(card, title("ருத்ரன் / திரிசூல விவரம் இல்லை.",
@@ -1450,15 +1453,15 @@ final class HoroscopeAdvancedReport {
             JSONObject maheswara = special.optJSONObject("maheswara");
             if (maheswara != null) {
                 String planet = HoroscopeText.word(maheswara.optString("planet"), en);
-                String sign = maheswara.optString(en ? "sign" : "signTamil",
-                        maheswara.optString("sign", "—"));
+                String sign = HoroscopeText.word(maheswara.optString(en ? "sign" : "signTamil",
+                        maheswara.optString("sign", "—")), en);
                 addKeyValue(card, title("மகேஷ்வரன்", "Maheshwara"), planet + " · " + sign);
             }
             JSONObject atmakaraka = special.optJSONObject("atmakaraka");
             if (atmakaraka != null) {
                 String planet = HoroscopeText.word(atmakaraka.optString("planet"), en);
-                String sign = atmakaraka.optString(en ? "sign" : "signTamil",
-                        atmakaraka.optString("sign", "—"));
+                String sign = HoroscopeText.word(atmakaraka.optString(en ? "sign" : "signTamil",
+                        atmakaraka.optString("sign", "—")), en);
                 addKeyValue(card, title("ஆத்மகாரகன்", "Atmakaraka"), planet + " · " + sign);
             }
         }
@@ -1476,14 +1479,18 @@ final class HoroscopeAdvancedReport {
             JSONObject item = eventRows.optJSONObject(i);
             if (item == null) continue;
             String topic = item.optString(en ? "topic" : "topicTamil", item.optString("topic", "—"));
-            String nakshatra = item.optString(en ? "targetNakshatra" : "targetNakshatraTamil",
-                    item.optString("targetNakshatra", "—"));
-            String rasi = item.optString(en ? "targetRasi" : "targetRasiTamil",
-                    item.optString("targetRasi", "—"));
+            if (!en && topic.equals(item.optString("topic", "—"))) {
+                topic = "ஜாதகத்தில் சோத்ய பிண்டம் மற்றும் தொடர்புடைய தசா-நட்சத்திரக் குறிப்பு";
+            }
+            String nakshatra = HoroscopeText.word(item.optString(en ? "targetNakshatra" : "targetNakshatraTamil",
+                    item.optString("targetNakshatra", "—")), en);
+            String rasi = HoroscopeText.word(item.optString(en ? "targetRasi" : "targetRasiTamil",
+                    item.optString("targetRasi", "—")), en);
             timingRows.add(new String[]{
                     HoroscopeText.word(item.optString("planet"), en), topic,
                     item.optString("rawBavRekhas", "—"), item.optString("sodhyaPinda", "—"),
-                    nakshatra, rasi, jsonStrings(item.optJSONArray("relatedVimshottariNakshatras"))
+                    nakshatra, rasi, displayArray(item.optJSONArray("relatedVimshottariNakshatras"),
+                            "relatedVimshottariNakshatras")
             });
         }
         if (timingRows.size() > 1) addTable(card, timingRows);
@@ -1503,7 +1510,8 @@ final class HoroscopeAdvancedReport {
                 en ? caution : "இவை பாரம்பரிய ஆய்வு முறைகள் மட்டுமே; உறுதியான ஆயுள் அல்லது மரணத் தேதியை நிர்ணயிப்பவை அல்ல.");
         if (eventTiming != null && eventTiming.has("caution")) {
             addKeyValue(card, title("சோத்ய பிண்ட வரம்பு", "Sodhya Pinda Limitation"),
-                    eventTiming.optString("caution"));
+                    en ? eventTiming.optString("caution")
+                            : "இந்தச் சோத்ய பிண்ட நிகழ்வு-காலத் தொடர்புகள் ஆய்வு குறிப்புகள் மட்டுமே; உறுதியான நிகழ்வு தேதிகளாகக் கருத வேண்டாம்.");
         }
     }
 
@@ -2156,7 +2164,8 @@ final class HoroscopeAdvancedReport {
             int n = ((Number) value).intValue();
             return n >= 0 && n < 12 ? HoroscopeText.rasi(n, en) : String.valueOf(n);
         }
-        return String.valueOf(value);
+        String raw = String.valueOf(value);
+        return en ? raw : HoroscopeText.word(raw, false);
     }
 
     private String jsonStrings(JSONArray values) {
