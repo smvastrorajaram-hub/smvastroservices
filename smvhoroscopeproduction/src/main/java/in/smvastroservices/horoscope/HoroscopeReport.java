@@ -133,7 +133,7 @@ final class HoroscopeReport {
             toggle.setTextSize(13);
             group.addView(toggle, matchWrap());
             TextView details = new TextView(context);
-            details.setText(category[2].replace(" · ", "\\n• "));
+            details.setText(category[2].replace(" · ", "\n• "));
             details.setTextSize(12);
             details.setTextColor(NativeUi.INK);
             details.setPadding(NativeUi.dpValue(context, 12), NativeUi.dpValue(context, 8),
