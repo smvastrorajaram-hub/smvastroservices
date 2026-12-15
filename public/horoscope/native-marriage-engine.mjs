@@ -20,8 +20,7 @@ import './smv-deep-english.js';
 import installMatchingEngine from 'smv-deep-matching-engine-source';
 import {
   poruthamReport, manualMoonLongitude, isManualSelectionValid,
-  STAR_NAMES_TA, STAR_NAMES_EN, SIGN_NAMES_TA, SIGN_NAMES_EN,
-  appendRajjuExceptionNote
+  STAR_NAMES_TA, STAR_NAMES_EN, SIGN_NAMES_TA, SIGN_NAMES_EN
 } from './native-marriage-porutham.mjs';
 
 // The marriage-relevant areas out of the 43 Deep Prediction areas, in reading order.
@@ -180,6 +179,8 @@ function plainReport(report) {
     language: report.language,
     title: report.title,
     verdict: report.verdict,
+    // Preserve the canonical 11-factor count from the Deep Matching engine.
+    poruthams: report.poruthams || null,
     pillars: (report.pillars || []).map(p => ({id: p.id, name: p.name, score: p.score})),
     sections: (report.sections || []).map(s => ({id: s.id, title: s.title, paragraphs: s.paragraphs.slice()})),
     years15: report.years15 || [],
@@ -237,14 +238,12 @@ export async function matchMarriage(input, helpers) {
     refMs, startMs, language,
     names: {B: bridePerson.name, G: groomPerson.name}
   });
-  const porutham = poruthamFromCharts(brideChart, groomChart, language);
-  const deepReport = appendRajjuExceptionNote(plainReport(report), porutham);
   return {
     ok: true, mode: 'full', language, refMs, startMs: startMs == null ? null : startMs,
     bride: summarize(brideChart, language, 'bride'),
     groom: summarize(groomChart, language, 'groom'),
-    porutham,
-    deep: deepReport,
+    porutham: poruthamFromCharts(brideChart, groomChart, language),
+    deep: plainReport(report),
     lifeAreaIds: MARRIAGE_LIFE_AREAS.slice()
   };
 }

@@ -159,29 +159,3 @@ export function poruthamReport({brideMoonLongitude, groomMoonLongitude, language
     rasi: {bride: pr.rasi.br, groom: pr.rasi.gr, distance: pr.rasi.distance, shashtashtaka: pr.rasi.shashtashtaka, lordFriendly: pr.rasi.lordFriendly}
   };
 }
-
-/**
- * Adds the already-calculated Aroha/Avaroha Rajju exception explanation to the
- * Deep Matching Porutham section. It reads the existing 10-Porutham result;
- * it does not recalculate or change the Deep Matching score.
- */
-export function appendRajjuExceptionNote(deepReport, porutham) {
-  if (!deepReport || !Array.isArray(deepReport.sections) || !porutham) return deepReport;
-  const rajju = (porutham.rows || []).find(row => /^(Rajju|ரஜ்ஜு)$/i.test(String(row?.name || '').trim()));
-  const detail = String(rajju?.detail || '');
-  const exceptionMarker = porutham.language === 'en'
-    ? 'Aroha/Avaroha exception'
-    : 'ஆரோகண/அவரோகண விதிவிலக்கு';
-  if (rajju?.ok !== true || !detail.includes(exceptionMarker)) return deepReport;
-
-  const section = deepReport.sections.find(item => item?.id === 'porutham');
-  if (!section) return deepReport;
-  if (!Array.isArray(section.paragraphs)) section.paragraphs = [];
-
-  const explanation = porutham.language === 'en'
-    ? 'Rajju exception applied: Both birth stars belong to the same Rajju group, but one is in Arohana and the other is in Avarohana. Therefore, the Aroha/Avaroha exception is applied and this Rajju factor is treated as compatible. This exception does not apply to Shiro Rajju.'
-    : 'ரஜ்ஜு விதிவிலக்கு பயன்படுத்தப்பட்டுள்ளது: இருவரின் ஜன்ம நட்சத்திரங்களும் ஒரே ரஜ்ஜு வகையைச் சேர்ந்தவை. ஆனால் ஒன்று ஆரோகணத் திசையிலும் மற்றொன்று அவரோகணத் திசையிலும் இருப்பதால் இந்த ஜோடிக்கு ஆரோகண–அவரோகண விதிவிலக்கு பொருந்துகிறது. எனவே ரஜ்ஜு அம்சம் பொருந்தும் எனக் கணக்கிடப்பட்டுள்ளது. சிரசு ரஜ்ஜுவுக்கு இந்த விதிவிலக்கு கிடையாது.';
-
-  if (!section.paragraphs.includes(explanation)) section.paragraphs.push(explanation);
-  return deepReport;
-}

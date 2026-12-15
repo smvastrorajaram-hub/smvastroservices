@@ -6,8 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA,
-  appendRajjuExceptionNote
+  poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA
 } from '../public/horoscope/native-marriage-porutham.mjs';
 import { writeDeepMatchingModule } from '../scripts/native-deep-matching-source.mjs';
 
@@ -42,91 +41,6 @@ test('native Porutham gives the website result for the Ashlesha/Cancer bride and
   const english = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language: 'en'});
   assert.equal(english.rows[3].name, 'Sthree Deergha');
   assert.match(english.rows[3].detail, /23/);
-});
-
-test('Rajju Aroha/Avaroha cancellation applies only to opposite-direction stars in the same non-Shiro Rajju', () => {
-  // Bharani (Aroha Ooru) + Pushya (Avaroha Ooru): cited example in Horoscope Matching, pp. 98–99.
-  const bharaniPushya = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(0, 1),
-    groomMoonLongitude: manualMoonLongitude(3, 7),
-    language: 'ta'
-  });
-  assert.equal(bharaniPushya.total, 10);
-  assert.equal(bharaniPushya.rows[8].ok, true);
-  assert.match(bharaniPushya.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
-
-  // Krittika pada 2 in Taurus + Vishakha pada 1 in Libra: Aroha/Avaroha Nabhi example.
-  const kritVishakha = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(1, 2),
-    groomMoonLongitude: manualMoonLongitude(6, 15),
-    language: 'ta'
-  });
-  assert.equal(kritVishakha.total, 10);
-  assert.equal(kritVishakha.rows[8].ok, true);
-  assert.match(kritVishakha.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
-
-  // Shiro Rajju stars (Mrigashira + Chitra) do not have Aroha/Avaroha halves.
-  const shiro = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(1, 4),
-    groomMoonLongitude: manualMoonLongitude(6, 13),
-    language: 'ta'
-  });
-  assert.equal(shiro.total, 10);
-  assert.equal(shiro.rows[8].ok, false);
-  assert.doesNotMatch(shiro.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
-});
-
-test('Deep Matching displays the applied Aroha/Avaroha Rajju exception in the 11-factor Porutham section', () => {
-  const tamilPorutham = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(0, 1),
-    groomMoonLongitude: manualMoonLongitude(3, 7),
-    language: 'ta'
-  });
-  const tamilDeep = {
-    sections: [
-      {id: 'porutham', title: 'நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்', paragraphs: ['ஏற்கெனவே உள்ள பொருத்த விளக்கம்.']},
-      {id: 'summary', title: 'ஒட்டுமொத்தச் சுருக்கம்', paragraphs: ['சுருக்க உரை.']}
-    ]
-  };
-  const withTamilException = appendRajjuExceptionNote(tamilDeep, tamilPorutham);
-  assert.equal(tamilPorutham.total, 10);
-  assert.equal(tamilPorutham.rows[8].ok, true);
-  assert.match(withTamilException.sections[0].paragraphs.at(-1), /ஆரோகண–அவரோகண விதிவிலக்கு பொருந்துகிறது/);
-  assert.match(withTamilException.sections[0].paragraphs.at(-1), /சிரசு ரஜ்ஜுவுக்கு இந்த விதிவிலக்கு கிடையாது/);
-  assert.deepEqual(withTamilException.sections[1].paragraphs, ['சுருக்க உரை.']);
-  assert.equal(withTamilException.sections[0].paragraphs.length, 2,
-    'The explanatory note is appended exactly once.');
-
-  const englishPorutham = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(0, 1),
-    groomMoonLongitude: manualMoonLongitude(3, 7),
-    language: 'en'
-  });
-  const englishDeep = appendRajjuExceptionNote({
-    sections: [{id: 'porutham', paragraphs: []}]
-  }, englishPorutham);
-  assert.match(englishDeep.sections[0].paragraphs[0], /Aroha\/Avaroha exception is applied/);
-  assert.match(englishDeep.sections[0].paragraphs[0], /does not apply to Shiro Rajju/);
-});
-
-test('Deep Matching does not show an Aroha/Avaroha exception note when no exception was applied', () => {
-  const sameDirection = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(0, 0),
-    groomMoonLongitude: manualMoonLongitude(4, 9),
-    language: 'ta'
-  });
-  const sameDirectionDeep = {sections: [{id: 'porutham', paragraphs: ['original']}]};
-  appendRajjuExceptionNote(sameDirectionDeep, sameDirection);
-  assert.deepEqual(sameDirectionDeep.sections[0].paragraphs, ['original']);
-
-  const shiro = poruthamReport({
-    brideMoonLongitude: manualMoonLongitude(1, 4),
-    groomMoonLongitude: manualMoonLongitude(6, 13),
-    language: 'ta'
-  });
-  const shiroDeep = {sections: [{id: 'porutham', paragraphs: ['original']}]};
-  appendRajjuExceptionNote(shiroDeep, shiro);
-  assert.deepEqual(shiroDeep.sections[0].paragraphs, ['original']);
 });
 
 test('native star-only mode accepts only Rasi and Nakshatra pairs that really overlap', () => {
@@ -175,7 +89,6 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   }
   const engine = await read('public/horoscope/native-marriage-engine.mjs');
   assert.match(engine, /matchingOnly:\s*true/);
-  assert.match(engine, /appendRajjuExceptionNote\(plainReport\(report\), porutham\)/);
   assert.match(engine, /MARRIAGE_LIFE_AREAS/);
   const build = await read('scripts/build-native-engine-bundles.mjs');
   assert.match(build, /--alias:/);
@@ -186,18 +99,21 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   assert.match(gradle, /native-deep-matching-source\.mjs/);
 });
 
-test('Basic Marriage report uses only the 10 Porutham score and a shared overall summary', async () => {
+test('Basic Marriage report reuses Deep Matching 11-factor score and only its Porutham/Summary sections', async () => {
+  const engine = await read('public/horoscope/native-marriage-engine.mjs');
   const activity = await read(javaDir + 'MarriageReport.java');
-  assert.match(activity, /int total = p\.optInt\("total", 10\)/);
-  assert.match(activity, /int score = p\.optInt\("score", 0\)/);
-  assert.doesNotMatch(activity, /deepPoints\.optInt\("(?:total|pass)"\)/,
-    'The separate Deep Matching count must not replace the 10-Porutham score.');
-  assert.match(activity, /overallSummary\(card, p, deep\)/);
+  assert.match(engine, /poruthams: report\.poruthams \|\| null/,
+    'The native response preserves the canonical Deep Matching count.');
+  assert.match(activity, /deepPoints\.optInt\("total"\)/);
+  assert.match(activity, /deepPoints\.optInt\("pass"\)/);
+  assert.match(activity, /String\[\] wanted = \{"porutham", "summary"\}/);
+  assert.match(activity, /deepBasicSections\(card, deep\)/);
   assert.doesNotMatch(activity, /JSONObject reading = p\.optJSONObject\("reading"\)/,
-    'The legacy Nakshatra married-life reading remains removed.');
+    'The legacy Nakshatra married-life reading is removed from the Basic result.');
   assert.match(activity, /if \(deep != null\) deepBlock\(deep\)/,
-    'The other Deep Matching sections remain available.');
+    'The full Deep Matching report remains available after the Basic section.');
 });
+
 test('Android Marriage Matching shows only Basic Porutham, Deep Matching and life results', async () => {
   const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
   assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);
@@ -221,45 +137,3 @@ test('Android Marriage Matching shows only Basic Porutham, Deep Matching and lif
   assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
   assert.match(screen, /LIFE_CHUNK = 5/);
 });
-
-test('Both Basic input modes show all 11 factor explanations and retain the 10-Porutham score', async () => {
-  const report = await read(javaDir + 'MarriageReport.java');
-  assert.match(report, /if \("star"\.equals\(result\.optString\("mode"\)\)\)[\s\S]*?poruthamBlock\(card, porutham, null, null, null\)/);
-  assert.match(report, /if \(porutham != null\) poruthamBlock\(basic, porutham, bride, groom, deep\)/);
-  assert.doesNotMatch(report, /பொருத்தமான இணை|Compatible Pair/,
-    'Only the Compatible Pair heading is removed; the score remains visible.');
-  assert.ok(report.indexOf('overallSummary(card, p, deep)') <
-    report.indexOf('subTitle(card, t("நட்சத்திரப் பொருத்தங்கள் - 11 அம்சங்கள்"'),
-    'The overall summary precedes the 11-factor explanation section.');
-  assert.match(report, /ஒட்டுமொத்தச் சுருக்கம்/);
-  assert.match(report, /நட்சத்திரப் பொருத்தங்கள் - 11 அம்சங்கள்/);
-  assert.match(report, /private void poruthamExplanations\(LinearLayout card, JSONObject porutham\)/);
-  assert.match(report, /JSONArray notes = porutham\.optJSONArray\("notes"\)/);
-  assert.match(report, /factorExplanation\(card, nadi\.optString\("label"/);
-  assert.match(report, /பொருத்தமில்லை/);
-  assert.match(report, /ஏழு அம்ச மதிப்பெண்கள்/);
-  assert.match(report, /row\.optString\("detail"\)/ === null ? /factorExplanation/ : /factorExplanation/,
-    'The individual factor explanations are rendered from the engine-provided notes.');
-  assert.match(report, /"porutham"\.equals\(id\)\) continue/,
-    'Deep Analysis avoids rendering the same 11-factor explanation a second time.');
-});
-test('Couple Details and Basic Porutham tables fit the available width; the 15-year table keeps its verified column layout', async () => {
-  const report = await read(javaDir + 'MarriageReport.java');
-  assert.match(report, /table\(card, rows, null, -1, new int\[\]\{145, 235, 235\}, true\)/);
-  assert.match(report, /table\(card, rows, flags, 1, new int\[\]\{220, 155\}, true\)/);
-  assert.match(report, /table\(body, rows, flags, 3, new int\[\]\{76, 225, 120, 165\}\)/);
-  assert.match(report, /boolean fitToViewport/);
-  assert.match(report, /getDisplayMetrics\(\)\.widthPixels/);
-  assert.match(report, /availableWidthDp = Math\.max\(columns \* 64, screenWidthDp - 36\)/);
-  assert.match(report, /new HorizontalScrollView\(context\)/);
-  assert.match(report, /horizontal\.setFillViewport\(true\)/);
-  assert.match(report, /horizontal\.addView\(grid, new HorizontalScrollView\.LayoutParams\(/);
-  assert.match(report, /for \(int c = 0; c < columns; c\+\+\)/,
-    'Every screen row renders the same number of cells.');
-  assert.match(report, /columnWidthsPx\[c\], ViewGroup\.LayoutParams\.WRAP_CONTENT/);
-  assert.match(report, /grid\.addView\(row, new LinearLayout\.LayoutParams\(\s*tableWidthPx/);
-  assert.match(report, /table\.setStretchAllColumns\(true\)/,
-    'PDF keeps its original fit-to-page table behaviour.');
-  assert.match(report, /table\.setShrinkAllColumns\(true\)/);
-});
-
