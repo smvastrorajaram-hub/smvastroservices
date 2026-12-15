@@ -144,3 +144,28 @@ test('SMV HOROSCOPE native calculation app keeps Firebase login and registration
   assert.ok(!activity.includes('WebView') && !activity.includes('android.webkit'));
   assert.doesNotMatch(activity, /Firebase கணக்கு|Firebase Account|accountEmail|accountPassword|registerSubmit/);
 });
+
+
+test('native Horoscope bundles the shared DOM-free 43-area prediction engine', async () => {
+  const entry = await read('public/horoscope/native-horoscope-engine.mjs');
+  const nativeGradle = await read('smvnative/build.gradle');
+  const dependencies = [
+    'smv-deep-core.js', 'smv-deep-common.js', 'smv-deep-career-bank.js',
+    'smv-deep-career.js', 'smv-deep-career-timing.js', 'smv-deep-ingress.js',
+    'smv-deep-bank.js', 'smv-deep-domains.js', 'smv-deep-engine.js',
+    'smv-deep-hooks.js', 'smv-deep-timing.js', 'smv-deep-predict.js',
+    'smv-deep-english.js'
+  ];
+  for (const file of dependencies) {
+    assert.ok(entry.includes("'./" + file + "'"), 'Native prediction bundle is missing ' + file);
+    const source = await read('public/horoscope/' + file);
+    assert.doesNotMatch(source, /\\b(?:window|document|navigator|localStorage|sessionStorage)\\b/,
+      file + ' must remain usable without browser UI globals');
+  }
+  assert.match(entry, /export function predictAll[(]chart, options = [][)]/);
+  assert.match(entry, /deep[.]engine[.]predictAll[(]chart/);
+  assert.match(entry, /order[.]length !== 43/);
+  assert.match(entry, /globalThis[.]SMVNativeHoroscope = Object[.]freeze[(][{]initialize, calculate, predictAll/);
+  assert.ok(nativeGradle.includes('include "**/*.js"'),
+    'Native asset task must track JavaScript prediction dependencies');
+});
