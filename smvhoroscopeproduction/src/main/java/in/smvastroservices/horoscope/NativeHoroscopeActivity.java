@@ -112,13 +112,9 @@ public final class NativeHoroscopeActivity extends Activity {
     private String selectedPlace = "";
 
     private ScrollView homeScreen;
-    private ScrollView horoscopeMenuScreen;
-    private ScrollView marriageMenuScreen;
     private ScrollView horoscopeFormScreen;
     private TextView horoscopeTierHeading;
     private ScrollView marriageMethodScreen;
-    private ScrollView marriageRasiScreen;
-    private ScrollView marriageBirthScreen;
     private ScrollView marriageMatchingScreen;
     private MarriageMatchingScreen marriageScreen;
     private final Deque<Integer> navigationStack = new ArrayDeque<>();
@@ -126,38 +122,11 @@ public final class NativeHoroscopeActivity extends Activity {
     // Persisted across saved reports: 0 Basic, 1 Advanced, 2 Predictions.
     private int selectedHoroscopeTier;
     private boolean advancedMarriageMode;
-    private boolean predictionMarriageMode;
     private static final int SCREEN_HOME = 0;
     private static final int SCREEN_HOROSCOPE = 1;
     private static final int SCREEN_MARRIAGE_METHODS = 2;
-    private static final int SCREEN_MARRIAGE_RASI = 3;
-    private static final int SCREEN_MARRIAGE_BIRTH = 4;
     private static final int SCREEN_MARRIAGE_MATCHING = 5;
-    private static final int SCREEN_HOROSCOPE_MENU = 6;
-    private static final int SCREEN_MARRIAGE_MENU = 7;
 
-    private static final String[] RASI_TA = {
-            "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
-            "துலாம்", "விருச்சிகம்", "தனுசு", "மகரம்", "கும்பம்", "மீனம்"
-    };
-    private static final String[] RASI_EN = {
-            "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
-            "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
-    };
-    private static final String[][] NAKSHATRA_BY_RASI = {
-            {"அசுவினி / Ashwini", "பரணி / Bharani", "கார்த்திகை / Krittika"},
-            {"கார்த்திகை / Krittika", "ரோகிணி / Rohini", "மிருகசீரிடம் / Mrigashira"},
-            {"மிருகசீரிடம் / Mrigashira", "திருவாதிரை / Ardra", "புனர்பூசம் / Punarvasu"},
-            {"புனர்பூசம் / Punarvasu", "பூசம் / Pushya", "ஆயில்யம் / Ashlesha"},
-            {"மகம் / Magha", "பூரம் / Purva Phalguni", "உத்திரம் / Uttara Phalguni"},
-            {"உத்திரம் / Uttara Phalguni", "ஹஸ்தம் / Hasta", "சித்திரை / Chitra"},
-            {"சித்திரை / Chitra", "சுவாதி / Swati", "விசாகம் / Vishakha"},
-            {"விசாகம் / Vishakha", "அனுஷம் / Anuradha", "கேட்டை / Jyeshtha"},
-            {"மூலம் / Mula", "பூராடம் / Purva Ashadha", "உத்திராடம் / Uttara Ashadha"},
-            {"உத்திராடம் / Uttara Ashadha", "திருவோணம் / Shravana", "அவிட்டம் / Dhanishta"},
-            {"அவிட்டம் / Dhanishta", "சதயம் / Shatabhisha", "பூரட்டாதி / Purva Bhadrapada"},
-            {"பூரட்டாதி / Purva Bhadrapada", "உத்திரட்டாதி / Uttara Bhadrapada", "ரேவதி / Revati"}
-    };
 
 
     /**
@@ -218,8 +187,6 @@ public final class NativeHoroscopeActivity extends Activity {
         deleteSharedPreferences("smv-horoscope-native-auth");
         buildUi();
         homeScreen = buildHomeScreen();
-        horoscopeMenuScreen = buildHoroscopeMenuScreen();
-        marriageMenuScreen = buildMarriageMenuScreen();
         displayScreen(SCREEN_HOME);
         // Map the single India + worldwide offline place index in the background so the
         // very first location keystroke is answered immediately.
@@ -468,31 +435,6 @@ public final class NativeHoroscopeActivity extends Activity {
         return scroll;
     }
 
-    private ScrollView buildHoroscopeMenuScreen() {
-        ScrollView scroll = createScrollPage();
-        LinearLayout body = scrollContent(scroll);
-        NativeUi.addHeader(body, this, "SMV HOROSCOPE", "ஜாதகக் கணிப்பு / Create Horoscope");
-        NativeUi.addCreamTitleBox(body, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
-        addHomeAction(body, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
-        addHomeAction(body, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));
-        addHomeAction(body, "ஜாதக பலன்கள்\nHoroscope Results", () -> openHoroscopeTier(2));
-        return scroll;
-    }
-
-    private ScrollView buildMarriageMenuScreen() {
-        ScrollView scroll = createScrollPage();
-        LinearLayout body = scrollContent(scroll);
-        NativeUi.addHeader(body, this, "SMV HOROSCOPE", "திருமணப் பொருத்தம் / Marriage Compatibility");
-        NativeUi.addCreamTitleBox(body, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
-        addHomeAction(body, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
-                () -> openMarriageMethods(false));
-        addHomeAction(body, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
-                () -> openDeepMarriageMatching(false));
-        addHomeAction(body, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
-                () -> openDeepMarriageMatching(true));
-        return scroll;
-    }
-
     private void openHoroscopeTier(int tier) {
         selectedHoroscopeTier = Math.max(0, Math.min(2, tier));
         String[] tamil = {"அடிப்படை ஜாதகம்", "மேம்பட்ட ஜாதகம்", "ஜாதக பலன்கள்"};
@@ -558,19 +500,8 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void openMarriageMethods(boolean advanced) {
         advancedMarriageMode = advanced;
-        predictionMarriageMode = false;
         marriageMethodScreen = buildMarriageMethodsScreen();
         navigateTo(SCREEN_MARRIAGE_METHODS);
-    }
-
-    /**
-     * Advanced and Prediction use the existing birth-detail form directly.
-     * The Basic flow deliberately retains its Rasi/Nakshatra or Birth Details chooser.
-     */
-    private void openMarriageAdvancedBirthInput(boolean prediction) {
-        advancedMarriageMode = !prediction;
-        predictionMarriageMode = prediction;
-        openDeepMarriageMatching(prediction);
     }
 
     private ScrollView buildMarriageMethodsScreen() {
@@ -595,104 +526,8 @@ public final class NativeHoroscopeActivity extends Activity {
         openBasicMarriageMatching(true);
     }
 
-    private ScrollView buildMarriageRasiScreen() {
-        ScrollView scroll = createScrollPage();
-        LinearLayout body = scrollContent(scroll);
-        NativeUi.addCreamTitleBox(body, this,
-                advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
-                advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
-        TextView note = text("ராசியைத் தேர்வு செய்தால் அதற்குரிய நட்சத்திரங்கள் மட்டும் காட்டப்படும்.\n"
-                + "Select a Rasi to see its matching Nakshatras.", 13, false);
-        NativeUi.styleStatus(note);
-        body.addView(note, params());
-        addRasiNakshatraPerson(body, "பெண் / Bride");
-        addRasiNakshatraPerson(body, "ஆண் / Groom");
-        return scroll;
-    }
-
-    private void addRasiNakshatraPerson(LinearLayout parent, String headingText) {
-        TextView person = text(headingText, 16, true);
-        NativeUi.styleLabel(person);
-        parent.addView(person);
-        addSpinnerLabel(parent, "ராசி / Rasi");
-        Spinner rasi = new Spinner(this);
-        String[] labels = new String[RASI_TA.length];
-        for (int i = 0; i < labels.length; i++) labels[i] = RASI_TA[i] + " / " + RASI_EN[i];
-        ArrayAdapter<String> rasiAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, labels);
-        rasiAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        rasi.setAdapter(rasiAdapter);
-        NativeUi.styleSpinner(rasi);
-        parent.addView(rasi, params());
-
-        addSpinnerLabel(parent, "நட்சத்திரம் / Nakshatra");
-        Spinner nakshatra = new Spinner(this);
-        NativeUi.styleSpinner(nakshatra);
-        parent.addView(nakshatra, params());
-        rasi.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> adapter, View view, int position, long id) {
-                String[] matching = NAKSHATRA_BY_RASI[position];
-                ArrayAdapter<String> nakshatraAdapter = new ArrayAdapter<>(NativeHoroscopeActivity.this,
-                        android.R.layout.simple_spinner_item, matching);
-                nakshatraAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                nakshatra.setAdapter(nakshatraAdapter);
-            }
-            @Override public void onNothingSelected(AdapterView<?> adapter) {}
-        });
-        NativeUi.addGap(parent, this, 10);
-    }
-
-    private void addSpinnerLabel(LinearLayout parent, String value) {
-        TextView label = text(value, 13, true);
-        NativeUi.styleLabel(label);
-        parent.addView(label);
-    }
-
     private void openMarriageBirthInput() {
         openBasicMarriageMatching(false);
-    }
-
-    private ScrollView buildMarriageBirthScreen() {
-        ScrollView scroll = createScrollPage();
-        LinearLayout body = scrollContent(scroll);
-        String marriageTamilTitle = predictionMarriageMode ? "திருமணப் பொருத்த பலன்கள்"
-                : advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்";
-        String marriageEnglishTitle = predictionMarriageMode ? "Marriage Compatibility Predictions"
-                : advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility";
-        NativeUi.addCreamTitleBox(body, this, marriageTamilTitle, marriageEnglishTitle);
-        TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
-                + "Enter birth details separately for both people.", 13, false);
-        NativeUi.styleStatus(note);
-        body.addView(note, params());
-        addMarriageBirthPerson(body, "பெண் விவரங்கள் / Bride Details");
-        addMarriageBirthPerson(body, "ஆண் விவரங்கள் / Groom Details");
-        return scroll;
-    }
-
-    private void addMarriageBirthPerson(LinearLayout parent, String title) {
-        TextView heading = text(title, 16, true);
-        NativeUi.styleLabel(heading);
-        parent.addView(heading);
-        EditText personName = fieldFor(parent, "ஜாதகப் பெயர் / Native Name", "");
-        EditText birthDate = fieldFor(parent, "பிறந்த தேதி / Birth Date (DD/MM/YYYY)", "");
-        birthDate.setHint("DD/MM/YYYY or DD/MM/YYY");
-        NativeInputParser.attachDateMask(birthDate);
-        EditText birthTime = fieldFor(parent, "பிறந்த நேரம் / Birth Time", "");
-        birthTime.setHint("HH:MM:SS");
-        NativeInputParser.attachTimeMask(birthTime);
-        fieldFor(parent, "பிறந்த இடம் / Birth Place", "").setHint("City, Town or Village");
-        NativeUi.addGap(parent, this, 10);
-    }
-
-    private EditText fieldFor(LinearLayout parent, String label, String initial) {
-        TextView caption = text(label, 13, true);
-        NativeUi.styleLabel(caption);
-        parent.addView(caption);
-        EditText input = new EditText(this);
-        NativeUi.styleField(input);
-        input.setText(initial);
-        parent.addView(input, params());
-        return input;
     }
 
     private void navigateTo(int target) {
@@ -704,12 +539,8 @@ public final class NativeHoroscopeActivity extends Activity {
         View target;
         switch (screen) {
             case SCREEN_HOME: target = homeScreen; break;
-            case SCREEN_HOROSCOPE_MENU: target = horoscopeMenuScreen; break;
-            case SCREEN_MARRIAGE_MENU: target = marriageMenuScreen; break;
             case SCREEN_HOROSCOPE: target = horoscopeFormScreen; break;
             case SCREEN_MARRIAGE_METHODS: target = marriageMethodScreen; break;
-            case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen; break;
-            case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen; break;
             case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen; break;
             default: target = homeScreen; screen = SCREEN_HOME; break;
         }
@@ -721,8 +552,7 @@ public final class NativeHoroscopeActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // First unwind an in-report detail page, then a Marriage result page,
-        // and only then navigate between Home and its submenus.
+        // First unwind an in-report detail page, then a Marriage result page.
         if (currentScreen == SCREEN_HOROSCOPE && report != null && report.handleBackPressed()) return;
         if (currentScreen == SCREEN_MARRIAGE_MATCHING && marriageScreen != null
                 && marriageScreen.handleBackPressed()) return;

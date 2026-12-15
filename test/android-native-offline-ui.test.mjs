@@ -371,7 +371,7 @@ test('SMV HOROSCOPE Home displays both headings with all six choices', async () 
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
   const homeStart = activity.indexOf('private ScrollView buildHomeScreen()');
-  const homeEnd = activity.indexOf('private ScrollView buildHoroscopeMenuScreen()', homeStart);
+  const homeEnd = activity.indexOf('private void openHoroscopeTier(int tier)', homeStart);
   const home = activity.slice(homeStart, homeEnd);
   assert.ok(home.includes('NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope")'));
   assert.ok(home.includes('NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope")'));
@@ -431,27 +431,28 @@ test('SMV HOROSCOPE Basic Marriage star and birth-detail paths both calculate Po
   assert.ok(screen.includes('boolean handleBackPressed()'));
   assert.doesNotMatch(activity, /Back to Home|Back to Inputs|முகப்பிற்குத் திரும்பு|உள்ளீட்டிற்குத் திரும்பு/);
 });
-test('SMV HOROSCOPE Marriage menu has Basic, Advanced and Predictions subheadings', async () => {
+test('SMV HOROSCOPE Basic Marriage methods keep both inputs and remove obsolete duplicate screens', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
-  assert.ok(activity.includes('openMarriageMethods(false)'));
-  assert.ok(activity.includes('openDeepMarriageMatching(false)'));
-  assert.ok(activity.includes('openDeepMarriageMatching(true)'));
-  assert.ok(activity.includes('new MarriageMatchingScreen(this, scroll, body, englishResult, includeLifeResults)'));
+  const methodStart = activity.indexOf('private ScrollView buildMarriageMethodsScreen()');
+  const methodEnd = activity.indexOf('private void openMarriageRasiInput()', methodStart);
+  const methods = activity.slice(methodStart, methodEnd);
+  assert.ok(methods.includes('"ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra"'));
+  assert.ok(methods.includes('"பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place"'));
+  assert.ok(methods.includes('() -> openMarriageRasiInput()'));
+  assert.ok(methods.includes('() -> openMarriageBirthInput()'));
+  assert.ok(activity.includes('private void openMarriageRasiInput() {\\n        openBasicMarriageMatching(true);'));
+  assert.ok(activity.includes('private void openMarriageBirthInput() {\\n        openBasicMarriageMatching(false);'));
+  assert.ok(activity.includes('case SCREEN_MARRIAGE_METHODS: target = marriageMethodScreen; break;'));
   assert.ok(activity.includes('case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen; break;'));
-  assert.ok(activity.includes('"ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra"'));
-  assert.ok(activity.includes('"பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place"'));
-  assert.ok(activity.includes('private void addRasiNakshatraPerson('));
-  assert.ok(activity.includes('String[] matching = NAKSHATRA_BY_RASI[position]'));
-  assert.ok(activity.includes('nakshatra.setAdapter(nakshatraAdapter)'));
-  assert.ok(activity.includes('RASI_TA = {'));
-  assert.ok(activity.includes('RASI_EN = {'));
-  assert.ok(activity.includes('NAKSHATRA_BY_RASI = {'));
-  assert.ok(activity.includes('private void addMarriageBirthPerson('));
-  assert.ok(activity.includes('handleBackPressed()'));
-  assert.ok(nativeUi.includes('public static void styleSpinner(Spinner spinner)'));
-  assert.doesNotMatch(activity, /Back to Home|Back to Inputs|முகப்பிற்குத் திரும்பு|உள்ளீட்டிற்குத் திரும்பு/);
+  for (const obsolete of [
+    'buildHoroscopeMenuScreen', 'buildMarriageMenuScreen', 'SCREEN_HOROSCOPE_MENU',
+    'SCREEN_MARRIAGE_MENU', 'SCREEN_MARRIAGE_RASI', 'SCREEN_MARRIAGE_BIRTH',
+    'buildMarriageRasiScreen', 'buildMarriageBirthScreen', 'RASI_TA', 'RASI_EN',
+    'NAKSHATRA_BY_RASI', 'addRasiNakshatraPerson', 'addMarriageBirthPerson',
+    'addSpinnerLabel(', 'fieldFor(', 'predictionMarriageMode', 'openMarriageAdvancedBirthInput'
+  ]) assert.ok(!activity.includes(obsolete), 'obsolete Horoscope code remains: ' + obsolete);
 });
+
 
 
 test('SMV HOROSCOPE Native starts with the selected tier heading and contains no email/Firebase account features', async () => {
