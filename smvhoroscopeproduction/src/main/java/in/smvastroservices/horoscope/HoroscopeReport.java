@@ -1,7 +1,9 @@
 package in.smvastroservices.horoscope;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -159,6 +161,10 @@ final class HoroscopeReport {
         if (activeReportNavigation == 1 && advancedReport != null
                 && advancedReport.handleBackPressed()) return true;
         if (activeReportNavigation != 0 && reportNavigationHost != null) {
+            if (reportIsFullScreen) {
+                exitStandaloneReportScreen();
+                return true;
+            }
             showReportNavigation();
             return true;
         }
@@ -215,6 +221,13 @@ final class HoroscopeReport {
 
     private void addReportMainHeading(String heading, Runnable action) {
         LinearLayout item = NativeUi.addSectionCard(reportNavigationHost, context, heading);
+        GradientDrawable cream = new GradientDrawable();
+        cream.setColor(Color.parseColor("#FFF0CC"));
+        cream.setCornerRadius(NativeUi.dpValue(context, 12));
+        cream.setStroke(NativeUi.dpValue(context, 1), Color.parseColor("#B58B54"));
+        item.setBackground(cream);
+        item.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 10));
         item.setClickable(true);
         item.setFocusable(true);
         item.setContentDescription(heading);
@@ -222,6 +235,7 @@ final class HoroscopeReport {
             TextView titleView = (TextView) item.getChildAt(0);
             titleView.setMinHeight(NativeUi.dpValue(context, 48));
             titleView.setGravity(Gravity.CENTER);
+            titleView.setTextColor(Color.parseColor("#8E1B2E"));
         }
         item.setOnClickListener(view -> action.run());
     }
