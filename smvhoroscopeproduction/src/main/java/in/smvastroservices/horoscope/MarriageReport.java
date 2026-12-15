@@ -555,8 +555,8 @@ final class MarriageReport {
             // PDF retains the full A4 print width and its previous table proportions.
             lp.leftMargin = dp(6);
             lp.rightMargin = dp(6);
+            lp.gravity = Gravity.CENTER_HORIZONTAL;
         }
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
         card.addView(table, lp);
     }
 
