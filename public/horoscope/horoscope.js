@@ -1088,7 +1088,7 @@
     if(ishtaSection&&bhavaSection)ishtaSection.insertAdjacentElement('afterend',bhavaSection);
   }
 
-  function renderAdvancedAstrology(data, lang, rootId){
+  async function renderAdvancedAstrology(data, lang, rootId){
     window.__smvDeitiesData=data;
     const box=document.getElementById(rootId); if(!box)return;
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2275,7 +2275,7 @@ try{
       window.__smvAdvancedDataByRoot=window.__smvAdvancedDataByRoot||{};
       window.__smvAdvancedDataByRoot[rootId]=advancedData;
       try{
-       renderAdvancedAstrology(
+       await renderAdvancedAstrology(
   window.__smvApplyKotaNameCalculation(
     {
       ...((chart&&typeof chart==='object')?chart:{}),
