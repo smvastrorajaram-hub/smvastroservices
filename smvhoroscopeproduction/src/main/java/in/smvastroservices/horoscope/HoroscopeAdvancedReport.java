@@ -889,7 +889,9 @@ final class HoroscopeAdvancedReport {
         JSONArray prastara = item == null ? null : item.optJSONArray("prastara");
         if (prastara == null || prastara.length() == 0) return;
         List<String[]> table = new ArrayList<>();
-        table.add(new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"});
+        table.add(en
+                ? new String[]{title("ராசி", "Rasi"), "Su", "Mo", "Ma", "Me", "Ju", "Ve", "Sa", "As"}
+                : new String[]{"ராசி", "சூ", "சந்", "செ", "பு", "கு", "சு", "ச", "ல"});
         for (int sign = 0; sign < Math.min(12, prastara.length()); sign++) {
             JSONArray row = prastara.optJSONArray(sign);
             String[] cells = new String[9];
@@ -1437,7 +1439,9 @@ final class HoroscopeAdvancedReport {
                 addSubTitle(card, title("ஒத்துவராத தேதிகள்", "Unfavourable Dates"));
                 addKeyValue(card, title("தேதிகள்", "Dates"), profile.length() > 4 ? jsonStrings(profile.optJSONArray(4)) : "—");
             }
-            addKeyValue(card, title("மூல ஆதாரம்", "Source"), numerology.optString("source", "SMV V8 Numerology"));
+            addKeyValue(card, title("மூல ஆதாரம்", "Source"), en
+                    ? numerology.optString("source", "SMV V8 Numerology")
+                    : "SMV எண் கணித மூல அட்டவணை (பயனர் வழங்கிய எண் கணித நூல், பக். 1–8)");
         }
 
         card = section(title("16. தினசரி மந்திரங்கள்", "16. Daily Mantras"));
@@ -1679,6 +1683,12 @@ final class HoroscopeAdvancedReport {
     private void addNavigationSection(LinearLayout parent, String headingText,
                                       String detail, Runnable action) {
         LinearLayout item = NativeUi.addSectionCard(parent, context, headingText);
+        item.setBackground(boxBackground(0xFFFFFCF5, 0xFFD5BC93, 12));
+        item.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
+                NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 10));
+        if (item.getChildAt(0) instanceof TextView) {
+            styleHeadingBox((TextView) item.getChildAt(0), 2);
+        }
         TextView detailView = new TextView(context);
         detailView.setText(detail);
         detailView.setTextColor(NativeUi.MUTED);
