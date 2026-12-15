@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const reportPath = new URL(
+  '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+  import.meta.url
+);
+const source = readFileSync(reportPath, 'utf8');
+
+test('native Advanced Analysis ends at the requested 13 Chart Analysis categories', () => {
+  assert.ok(source.includes('13. ஆயுள் கணக்கீடுகள் & காலச் சாளரங்கள்'));
+  assert.ok(!source.includes('14. Additional Calculations & Guidance'));
+  assert.ok(!source.includes('14. துணைக் கணக்கீடுகள்'));
+  assert.ok(!source.includes('Remedial Measures'));
+  assert.ok(!source.includes('பரிகார நடவடிக்கைகள்'));
+});
+
+test('Sodhya Pinda base totals are rendered only once', () => {
+  assert.equal(source.split('planetPindas').length - 1, 1);
+  assert.ok(source.includes('Sodhya Pinda Event-Timing References'));
+  assert.ok(source.includes('sodhyaPindaEventTiming'));
+});
+
+test('Ayurdaya section renders calculated pair, Rudra, Trishoola and Maheshwara payloads', () => {
+  assert.ok(source.includes('longevity.optJSONArray("pairs")'));
+  assert.ok(source.includes('special.optJSONArray("trishoola")'));
+  assert.ok(source.includes('special.optJSONObject("maheswara")'));
+  assert.ok(!source.includes('combinedCategory'));
+});
+
+test('the full Niryaana Shoola schedule is not repeated in Chart Analysis', () => {
+  assert.ok(source.includes('complete Niryaana Shoola Dasa sequence remains only in section II'));
+  assert.ok(source.includes('"niryaanaShoola", "நிர்யாண சூல தசை", "Niryaana Shoola Dasa"'));
+  assert.ok(!source.includes('addAyurdayaWindows'));
+  assert.ok(!source.includes('addTimingRows'));
+});
+
+test('each available Dasa exposes current and next periods from its existing dates', () => {
+  assert.ok(source.includes('Period Status'));
+  assert.ok(source.includes('isCurrentPeriod(start, end, today)'));
+  assert.ok(source.includes('private String utcToday()'));
+  assert.ok(source.includes('optJSONArray("antardasas")'));
+  assert.ok(source.includes('Current / Next Bhukti – Antaram'));
+});
+
+test('divisional chart UI continues to render the selected Varga only', () => {
+  assert.ok(source.includes('selectedHost.removeAllViews();'));
+  assert.ok(source.includes('renderVarga(selectedHost, vargas.optJSONObject(position));'));
+});
+
+
+test('Native Prediction report groups all 43 areas into the requested 11 categories', async () => {
+  const renderer = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java',
+    import.meta.url
+  ), 'utf8');
+  const ids = [
+    'career', 'jobchange', 'govjob', 'business', 'tech', 'medprof', 'teaching', 'arts', 'skills',
+    'finance', 'invest', 'expense', 'debt',
+    'agri', 'property', 'vehicle', 'inherit',
+    'marriage', 'spouse', 'love',
+    'family', 'parents', 'father', 'mother', 'siblings', 'friends',
+    'children', 'education', 'highered', 'exams',
+    'health', 'mind', 'personality', 'travel', 'foreign',
+    'status', 'fortune', 'spiritual', 'politics', 'turning', 'legal', 'doshas', 'later'
+  ];
+  assert.equal(ids.length, 43);
+  for (const id of ids) assert.ok(renderer.includes('"' + id + '"'), 'Missing native area ' + id);
+  assert.equal((renderer.match(/new Category\(/g) || []).length, 11);
+  assert.ok(renderer.includes('body.setVisibility(pdfLayout ? View.VISIBLE : View.GONE)'));
+  assert.ok(renderer.includes('trigger.setOnClickListener'));
+  assert.ok(renderer.includes('Calculation Evidence'));
+  assert.ok(renderer.includes('area.optJSONArray("sections")'));
+});
+
+test('Native Horoscope requests Predictions on demand and waits before PDF export', async () => {
+  const activity = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  const runtime = readFileSync(new URL(
+    '../smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(activity.includes('if (selectedHoroscopeTier >= 2) ensurePredictions();'));
+  assert.ok(activity.includes('runtime.predictAll(chart, options)'));
+  assert.ok(activity.includes('targetResult.put("predictions", predictions)'));
+  assert.ok(activity.includes('predictionCalculationBusy'));
+  assert.ok(activity.includes('Download the PDF after all 43 predictions are ready.'));
+  assert.ok(runtime.includes('CompletableFuture<JSONObject> predictAll(JSONObject chart, JSONObject options)'));
+  assert.ok(runtime.includes('SMVNativeHoroscope.predictAll'));
+});
+
+
+test('Advanced Analysis includes in-report Back buttons from detail pages through main headings', async () => {
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('showMainMenu(advanced, chart, result.optJSONObject("phase4"))'));
+  assert.ok(report.includes('showCategory("chart", advanced, chart, phase4)'));
+  assert.ok(report.includes('‹ Main headings'));
+  assert.ok(report.includes('‹ Headings'));
+  assert.ok(report.includes('‹ Subheadings'));
+  assert.ok(report.includes('private void addBackButton('));
+  assert.ok(report.includes('captureSections'));
+  assert.ok(report.includes('renderTarget = navigationHost'));
+});

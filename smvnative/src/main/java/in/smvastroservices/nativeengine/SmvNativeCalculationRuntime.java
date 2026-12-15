@@ -169,6 +169,40 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }, worker);
     }
 
+    /**
+     * Run the shared 43-area narrative prediction engine against a previously calculated
+     * natal chart. It is intentionally a separate on-demand call so Basic and Advanced
+     * calculations do not pay the cost of generating all 43 predictions.
+     */
+    public CompletableFuture<JSONObject> predictAll(JSONObject chart, JSONObject options) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException("Life-area predictions are available only for the Horoscope engine.");
+        }
+        if (chart == null || chart.optJSONObject("lagna") == null || chart.optJSONArray("planets") == null) {
+            throw new IllegalArgumentException("A complete natal chart is required for Predictions.");
+        }
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        final JSONObject safeOptions = options == null ? new JSONObject() : options;
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "JSON.stringify(globalThis.SMVNativeHoroscope.predictAll(JSON.parse(" +
+                        JSONObject.quote(chart.toString()) + "),JSON.parse(" +
+                        JSONObject.quote(safeOptions.toString()) + ")))";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException("Native Prediction Engine returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV HOROSCOPE 43-domain Prediction calculation failed: " +
+                        String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
     /** Resolve the selected birth wall-clock time to its exact IANA UTC offset and UTC instant. */
     public CompletableFuture<JSONObject> resolveBirthTime(JSONObject input) {
         if (engine != Engine.HOROSCOPE) {
@@ -220,6 +254,47 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
             } catch (Exception error) {
                 throw new RuntimeException("SMV HOROSCOPE Gochara calculation failed: " +
                         String.valueOf(error.getMessage()), error);
+            }
+        }, worker);
+    }
+
+    /**
+     * Native Marriage Matching: Nakshatra Porutham plus the Deep Marriage Matching Analysis
+     * (15-year Dasa-Bhukti forecast included). input.mode is "full" (two birth charts) or
+     * "star" (Rasi + Nakshatra only).
+     */
+    public CompletableFuture<JSONObject> marriage(JSONObject input) {
+        return invokeHoroscopeApi("marriage", input, "Marriage Matching");
+    }
+
+    /**
+     * Marriage-relevant life results (areas of the 43 Deep Prediction areas) for one partner.
+     * input.side is "bride" or "groom"; input.areas optionally limits the areas per call.
+     */
+    public CompletableFuture<JSONObject> marriageLife(JSONObject input) {
+        return invokeHoroscopeApi("marriageLife", input, "Marriage life results");
+    }
+
+    private CompletableFuture<JSONObject> invokeHoroscopeApi(String method, JSONObject input, String label) {
+        if (engine != Engine.HOROSCOPE) {
+            throw new IllegalStateException(label + " is available only for the Horoscope engine.");
+        }
+        if (input == null) throw new IllegalArgumentException(label + " input must not be null.");
+        if (closed) throw new IllegalStateException("Native calculation runtime is closed.");
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String expression = "(async()=>JSON.stringify(await globalThis.SMVNativeHoroscope." + method +
+                        "(JSON.parse(" + JSONObject.quote(input.toString()) + "))))()";
+                String raw = isolate.evaluateJavaScriptAsync(expression)
+                        .get(CALCULATION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (raw == null || raw.trim().isEmpty()) {
+                    throw new IllegalStateException(label + " returned an empty result.");
+                }
+                String json = raw.trim();
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
+                return new JSONObject(json);
+            } catch (Exception error) {
+                throw new RuntimeException("SMV " + label + " failed: " + String.valueOf(error.getMessage()), error);
             }
         }, worker);
     }
