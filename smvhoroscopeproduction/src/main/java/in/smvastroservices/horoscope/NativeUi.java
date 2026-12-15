@@ -337,6 +337,18 @@ public final class NativeUi {
         return cell;
     }
 
+    /** Borderless content cell for shared-grid Android report tables. */
+    public static TextView tableGridCell(Context context, String value, boolean header) {
+        TextView cell = new TextView(context);
+        cell.setText(value == null ? "—" : value);
+        cell.setTextSize(header ? 13 : 14);
+        cell.setTypeface(header ? bold() : Typeface.create(FONT, Typeface.NORMAL));
+        cell.setTextColor(header ? BUTTON_TEXT : INK);
+        cell.setPadding(dp(context, 8), dp(context, 7), dp(context, 8), dp(context, 7));
+        cell.setBackgroundColor(header ? HEADER_START : FIELD_FILL);
+        return cell;
+    }
+
     /** Compact bordered table cell used only by PDF export to keep wide report tables inside A4. */
     public static TextView compactTableCell(Context context, String value, boolean header, float textSize) {
         TextView cell = new TextView(context);
