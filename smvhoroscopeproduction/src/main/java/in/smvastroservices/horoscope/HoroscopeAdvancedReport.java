@@ -526,7 +526,8 @@ final class HoroscopeAdvancedReport {
         JSONObject kota = advanced.optJSONObject("kota");
         JSONObject sudarshana = advanced.optJSONObject("sudarshana");
         JSONObject sbc = advanced.optJSONObject("sarvatobhadra");
-        if (kota == null && sudarshana == null && sbc == null) return;
+        if (kota == null && sudarshana == null && sbc == null
+                && advanced.optJSONObject("transitDetails") == null) return;
         heading(title("IV. கோச்சாரப் பகுப்பாய்வு", "IV. Transit Analysis"));
 
         LinearLayout card = section(title("கோட்டா சக்கரம்", "Kota Chakra"));
@@ -594,6 +595,102 @@ final class HoroscopeAdvancedReport {
                             title("கிழமைகள்", "Weekdays")},
                     new String[]{"name", "tithis", "weekdays"});
         }
+        addAdvancedTransitDetails(advanced.optJSONObject("transitDetails"));
+    }
+
+    private void addAdvancedTransitDetails(JSONObject details) {
+        if (details == null) {
+            unavailable(title("விரிவான கோச்சாரத் தரவு கிடைக்கவில்லை.",
+                    "Detailed transit data is not present in this result."));
+            return;
+        }
+        LinearLayout card = section(title("விரிவான கோச்சார ஆய்வு", "Detailed Transit Analysis"));
+        addKeyValue(card, title("ஜன்ம நட்சத்திரம்", "Janma Nakshatra"),
+                details.optString("janmaNakshatra", "—"));
+        addKeyValue(card, title("லக்ன நட்சத்திரம்", "Lagna Nakshatra"),
+                details.optString("lagnaNakshatra", "—"));
+
+        addSubTitle(card, title("ஜன்ம ராசியிலிருந்து கோச்சாரம்", "Transits from Janma Rasi"));
+        addItemsTable(card, details.optJSONArray("transitsFromJanmaRasi"),
+                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
+                        title("சந்திரனிலிருந்து பாவம்", "House from Moon"),
+                        title("நிலை", "Status"), title("பொதுப் பலன்", "General Result")},
+                new String[]{"planet", "rasi", "houseFromMoon", "status", "meaning"});
+
+        addSubTitle(card, title("லக்னத்திலிருந்து கோச்சாரம்", "Transits from Natal Lagna"));
+        addItemsTable(card, details.optJSONArray("transitsFromNatalLagna"),
+                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
+                        title("லக்னத்திலிருந்து பாவம்", "House from Lagna"), title("நீளவியல்", "Longitude")},
+                new String[]{"planet", "rasi", "houseFromLagna", "longitude"});
+
+        addSubTitle(card, title("நடப்பு – பிறப்பு கிரகத் தொடர்புகள்", "Transit – Natal Planet Contacts"));
+        addItemsTable(card, details.optJSONArray("transitNatalContacts"),
+                new String[]{title("கோச்சார கிரகம்", "Transit Planet"),
+                        title("பிறப்பு கிரகம்", "Natal Planet"), title("தூரம்", "Orb"),
+                        title("இயக்கம்", "Motion")},
+                new String[]{"transitPlanet", "natalPlanet", "orb", "motion"});
+
+        addSubTitle(card, title("நவாம்ச (D9) செயல்படுத்தல்", "Navamsa (D9) Activation"));
+        addItemsTable(card, details.optJSONArray("d9Activations"),
+                new String[]{title("கோச்சார கிரகம்", "Transit Planet"),
+                        title("D9 ராசி", "D9 Sign"), title("செயல்படும் பிறப்பு கிரகங்கள்", "Activated Natal Planets")},
+                new String[]{"planet", "d9Rasi", "activatedPlanets"});
+
+        addSubTitle(card, title("பிறப்பு சஹம் அருகாமை", "Transit Near Natal Sahams"));
+        addItemsTable(card, details.optJSONArray("sahamContacts"),
+                new String[]{title("கிரகம்", "Planet"), title("சஹம்", "Saham"),
+                        title("தூரம்", "Orb"), title("ராசி", "Rasi")},
+                new String[]{"planet", "saham", "orb", "rasi"});
+
+        addSubTitle(card, title("மூர்த்தி பலன்", "Murthi Results"));
+        addItemsTable(card, details.optJSONArray("murthis"),
+                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
+                        title("சந்திரனிலிருந்து பாவம்", "House from Moon"),
+                        title("மூர்த்தி", "Murthi"), title("பலன்", "Result")},
+                new String[]{"planet", "rasi", "houseFromMoon", "murthi", "result"});
+
+        addSubTitle(card, title("ராசி கோச்சார வேதை", "Rasi Gochara Vedha"));
+        addItemsTable(card, details.optJSONArray("vedha"),
+                new String[]{title("கிரகம்", "Planet"), title("கோச்சார ராசி", "Transit Rasi"),
+                        title("பாவம்", "House"), title("வேதை பாவம்", "Vedha House"),
+                        title("தடுக்கும் கிரகங்கள்", "Obstructors")},
+                new String[]{"planet", "transitRasi", "house", "vedhaHouse", "obstructors"});
+
+        addSubTitle(card, title("தாரா பலன் மற்றும் சிறப்பு நட்சத்திரங்கள்", "Tara Results & Special Nakshatras"));
+        addItemsTable(card, details.optJSONArray("taras"),
+                new String[]{title("கிரகம்", "Planet"), title("நட்சத்திரம்", "Nakshatra"),
+                        title("ஜன்மத்திலிருந்து எண்ணிக்கை", "Count from Janma"),
+                        title("தாரை", "Tara"), title("நிலை", "Result"),
+                        title("சிறப்பு நட்சத்திரம்", "Special Star")},
+                new String[]{"planet", "nakshatra", "count", "tara", "result", "special"});
+
+        addSubTitle(card, title("சிறப்பு நட்சத்திர வரையறைகள்", "Special Nakshatra Definitions"));
+        addItemsTable(card, details.optJSONArray("specialNakshatras"),
+                new String[]{title("வகை", "Name"), title("எண்ணிக்கை", "Count"),
+                        title("நட்சத்திரம்", "Nakshatra"), title("குறிக்கும் துறை", "Indication")},
+                new String[]{"name", "count", "nakshatra", "area"});
+
+        addSubTitle(card, title("நட்சத்திர அடிப்படையிலான பார்வைகள்", "Nakshatra-based Aspects"));
+        addItemsTable(card, details.optJSONArray("nakshatraAspects"),
+                new String[]{title("கிரகம்", "Planet"), title("மூல நட்சத்திரம்", "From Star"),
+                        title("இடைவெளி", "Offset"), title("பார்வை பெறும் நட்சத்திரம்", "Aspected Star"),
+                        title("தன்மை", "Nature")},
+                new String[]{"planet", "fromNakshatra", "offset", "toNakshatra", "nature"});
+
+        addSubTitle(card, title("நட்சத்திரம் – உடல் பகுதிகள்", "Nakshatra & Body Parts"));
+        addItemsTable(card, details.optJSONArray("bodyParts"),
+                new String[]{title("கிரகக் குழு", "Planet Group"), title("நட்சத்திர எண்ணிக்கை", "Star Count"),
+                        title("உடல் பகுதி", "Body Part"), title("பொதுப் பலன்", "General Result")},
+                new String[]{"planet", "starCount", "bodyPart", "result"});
+
+        addSubTitle(card, title("லட்டா", "Latta"));
+        addItemsTable(card, details.optJSONArray("latta"),
+                new String[]{title("கிரகம்", "Planet"), title("நடப்பு நட்சத்திரம்", "Transit Star"),
+                        title("எண்ணிக்கை", "Count"), title("திசை", "Direction"),
+                        title("லட்டா நட்சத்திரம்", "Latta Star"),
+                        title("ஜன்ம / லக்னத் தொடர்பு", "Janma / Lagna Hit")},
+                new String[]{"planet", "transitNakshatra", "count", "direction", "lattaNakshatra", "janmaLagnaHit"});
+        addKeyValue(card, title("ஆய்வு முறை", "Method"), details.optString("method", "—"));
     }
 
     // ---------------------------------------------------------------------
