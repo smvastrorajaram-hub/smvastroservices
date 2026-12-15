@@ -30,6 +30,7 @@ import java.util.TimeZone;
 final class HoroscopeReport {
     private final Context context;
     private final LinearLayout host;
+    private HoroscopeAdvancedReport advancedReport;
     private boolean en;
     private boolean pdfLayout;
     // 0 = Basic, 1 = Advanced, 2 = Prediction.
@@ -79,13 +80,15 @@ final class HoroscopeReport {
         bhavaChart(chart, style);
         bhavaTable(chart);
         strengthTable(chart);
-        shadbala(chart);
-        bhavaBala(chart);
+        // Shadbala and Bhava Bala are displayed inside Advanced Analysis only.
+        // The Basic Horoscope result intentionally contains neither section.
         transit(result.optJSONObject("transit"), style);
         gochara(gochara, birth == null ? "" : birth.optString("timezone"));
         vimshottari(chart.optJSONObject("dashas"), expandAllDashaLevels);
+        advancedReport = null;
         if (reportTier >= 1) {
-            new HoroscopeAdvancedReport(context, host).render(result, style, english, pdfLayout);
+            advancedReport = new HoroscopeAdvancedReport(context, host);
+            advancedReport.render(result, style, english, pdfLayout);
         }
         if (reportTier >= 2) {
             JSONObject predictions = result.optJSONObject("predictions");
@@ -96,6 +99,11 @@ final class HoroscopeReport {
         }
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
+    }
+
+    /** Lets the Android system Back key return through Advanced Analysis subheadings. */
+    boolean handleBackPressed() {
+        return advancedReport != null && advancedReport.handleBackPressed();
     }
 
     // ---------------------------------------------------------------- sections
