@@ -451,6 +451,8 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(home);
         NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
 
+        // Keep all six main Horoscope and Marriage actions visible directly on Home.
+
         NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
         addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
         addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));

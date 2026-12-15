@@ -8,7 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA
 } from '../public/horoscope/native-marriage-porutham.mjs';
-import { matchMarriage } from '../public/horoscope/native-marriage-engine.mjs';
 import { writeDeepMatchingModule } from '../scripts/native-deep-matching-source.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
