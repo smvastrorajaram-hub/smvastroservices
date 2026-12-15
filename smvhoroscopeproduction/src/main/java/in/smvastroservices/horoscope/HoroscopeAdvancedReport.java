@@ -1736,11 +1736,13 @@ final class HoroscopeAdvancedReport {
 
     private boolean isHoroscopeWordField(String field) {
         return "planet".equals(field) || "from".equals(field) || "to".equals(field)
-                || "lord".equals(field) || "rasi".equals(field) || "name".equals(field)
-                || "sourceSign".equals(field) || "lordSign".equals(field) || "arudha".equals(field)
-                || "sign".equals(field) || "transitRasi".equals(field) || "d9Rasi".equals(field)
-                || "nakshatra".equals(field) || "fromNakshatra".equals(field)
-                || "toNakshatra".equals(field) || "aspectedNakshatra".equals(field)
+                || "a".equals(field) || "b".equals(field) || "lord".equals(field)
+                || "yearLord".equals(field) || "rasi".equals(field) || "name".equals(field)
+                || "sourceSign".equals(field) || "lordSign".equals(field) || "targetSign".equals(field)
+                || "arudha".equals(field) || "sign".equals(field) || "transitRasi".equals(field)
+                || "d9Rasi".equals(field) || "nakshatra".equals(field)
+                || "fromNakshatra".equals(field) || "toNakshatra".equals(field)
+                || "aspectedNakshatra".equals(field) || "targetNakshatra".equals(field)
                 || "transitPlanet".equals(field) || "natalPlanet".equals(field)
                 || "rudraPlanet".equals(field);
     }
@@ -2137,7 +2139,9 @@ final class HoroscopeAdvancedReport {
     }
 
     private String value(JSONObject item, String field) {
-        return item == null ? "—" : item.optString(field, "—");
+        if (item == null) return "—";
+        String raw = item.optString(field, "—");
+        return !en && isHoroscopeWordField(field) ? HoroscopeText.word(raw, false) : raw;
     }
 
     private String number(JSONObject item, String field) {
