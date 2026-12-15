@@ -144,9 +144,7 @@ final class HoroscopeReport {
                 standaloneReportContent = new LinearLayout(context);
                 standaloneReportContent.setOrientation(LinearLayout.VERTICAL);
                 NativeUi.stylePage(standaloneReportContent);
-                standaloneReportScreen.addView(standaloneReportContent,
-                        new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT));
+                standaloneReportScreen.addView(standaloneReportContent, matchWrap());
                 showReportNavigation();
             }
         }
