@@ -144,3 +144,12 @@ test('SMV HOROSCOPE native calculation app keeps Firebase login and registration
   assert.ok(!activity.includes('WebView') && !activity.includes('android.webkit'));
   assert.doesNotMatch(activity, /Firebase கணக்கு|Firebase Account|accountEmail|accountPassword|registerSubmit/);
 });
+
+test('native Marriage Matching generated source resolves beside its importing module', async () => {
+  const marriage = await read('public/horoscope/native-marriage-engine.mjs');
+  const build = await read('scripts/build-native-engine-bundles.mjs');
+  assert.match(marriage, /from '\.\/smv-deep-matching-engine-source[.]mjs'/);
+  assert.match(build, /const generatedSources = path[.]join\(root, 'public\/horoscope'\)/);
+  assert.match(build, /try \{\s*bundle\('public\/horoscope\/native-horoscope-engine[.]mjs'/);
+  assert.match(build, /finally \{\s*await unlink\(deepMatchingModule\)/);
+});
