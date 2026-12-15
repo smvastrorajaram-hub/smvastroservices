@@ -441,8 +441,9 @@ test('Advanced results begin with only the two requested main headings and open 
   assert.ok(report.includes('openAdvancedReport()'));
   assert.ok(report.includes('openPredictionReport()'));
   assert.ok(report.includes('reportNavigationHost.removeAllViews()'));
-  assert.ok(report.includes('showReportNavigation();\n            return true;'),
-    'Android Back must return from each report screen to the two-heading menu');
+  assert.ok(report.includes('showReportNavigation();\n            return true;'));
+  assert.ok(report.includes('if (reportIsFullScreen) {\n                exitStandaloneReportScreen();\n                return true;'),
+    'Android system Back at the report root must return directly to Horoscope Results');
   const prediction = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java',
     import.meta.url
