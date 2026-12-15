@@ -123,3 +123,23 @@ test('HOROSCOPE PDF page-slice packing prefers the largest safe boundary inside 
   }
   assert.deepEqual(slices, [[0, 465], [465, 950], [950, 1290]]);
 });
+
+test('HOROSCOPE PDF uses the shared A4 print width instead of the handset viewport width', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const exporter = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativePdfExport.java');
+  const writerStart = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
+  const writerEnd = activity.indexOf('@Override protected void onActivityResult', writerStart);
+  const writer = activity.slice(writerStart, writerEnd);
+
+  assert.ok(exporter.includes('private static final float PDF_LAYOUT_DPI = 96f'));
+  assert.ok(exporter.includes('static int a4PrintLayoutWidthPx(Context context)'));
+  assert.ok(exporter.includes('(PAGE_WIDTH - (MARGIN * 2f)) * PDF_LAYOUT_DPI / 72f'));
+  assert.ok(exporter.includes('Math.round(sourceWidthDp * density)'));
+  assert.ok(writer.includes('int sourceWidth = NativePdfExport.a4PrintLayoutWidthPx(this)'));
+  assert.doesNotMatch(writer, /page\.getWidth\(\)|rootScroll\.getWidth\(\)|widthPixels/,
+    'PDF line wrapping must not inherit the phone screen width.');
+  assert.ok(writer.includes('createCompletePdfReportView(sourceWidth)'));
+  assert.ok(writer.includes('exportReport.render(lastResult, lastGochara, englishResult, chartStyle,'));
+  assert.ok(writer.includes('selectedPlace, name.getText().toString(), true, true)'),
+    'The PDF must continue to render all report levels and preserve every result section.');
+});
