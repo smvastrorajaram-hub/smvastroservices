@@ -553,10 +553,10 @@ final class MarriageReport {
         LinearLayout table = new LinearLayout(context);
         table.setOrientation(LinearLayout.VERTICAL);
         table.setBaselineAligned(false);
-        boolean sharedThreeColumnGrid = !pdfLayout && weights.length == 3;
-        if (sharedThreeColumnGrid) {
-            // A single outer frame and shared dividers create true aligned columns.
-            // This is deliberately limited to the three-column Marriage Matching tables.
+        boolean screenGrid = !pdfLayout;
+        if (screenGrid) {
+            // All three Marriage Matching tables use one shared grid. Each row therefore
+            // has identical column boundaries; cells no longer render as separate boxes.
             GradientDrawable gridFrame = new GradientDrawable();
             gridFrame.setColor(TABLE_GRID_LINE);
             gridFrame.setStroke(dp(1), TABLE_GRID_LINE);
@@ -571,11 +571,11 @@ final class MarriageReport {
             row.setBaselineAligned(false);
             row.setWeightSum(weightSum);
             for (int c = 0; c < values.length; c++) {
-                TextView cell = sharedThreeColumnGrid
+                TextView cell = screenGrid
                         ? NativeUi.tableGridCell(context, values[c], r == 0)
                         : NativeUi.tableCell(context, values[c], r == 0);
-                // Preserve the compact Android text treatment. PDF cell defaults stay unchanged.
-                if (!pdfLayout) {
+                // Screen typography is compact and Tamil-safe. PDF styling remains untouched.
+                if (screenGrid) {
                     cell.setTextSize(r == 0 ? 11.5f : 12f);
                     cell.setGravity(r == 0 || (resultFlags != null && c == flagColumn)
                             ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
@@ -596,13 +596,9 @@ final class MarriageReport {
                 float weight = c < weights.length ? weights[c] : 1f;
                 LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
-                // Keep old spacing only for the non-target four-column table; the three-column
-                // shared grid uses fixed dividers instead of individual cell margins.
-                if (!pdfLayout && !sharedThreeColumnGrid) {
-                    cellParams.setMargins(dp(1), dp(1), dp(1), dp(1));
-                }
+                // No per-cell margins: fixed divider views form a continuous shared grid.
                 row.addView(cell, cellParams);
-                if (sharedThreeColumnGrid && c < values.length - 1) {
+                if (screenGrid && c < values.length - 1) {
                     View verticalDivider = new View(context);
                     verticalDivider.setBackgroundColor(TABLE_GRID_LINE);
                     row.addView(verticalDivider, new LinearLayout.LayoutParams(
@@ -610,7 +606,7 @@ final class MarriageReport {
                 }
             }
             table.addView(row, matchWrap());
-            if (sharedThreeColumnGrid && r < rows.size() - 1) {
+            if (screenGrid && r < rows.size() - 1) {
                 View horizontalDivider = new View(context);
                 horizontalDivider.setBackgroundColor(TABLE_GRID_LINE);
                 table.addView(horizontalDivider, new LinearLayout.LayoutParams(
@@ -620,8 +616,8 @@ final class MarriageReport {
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(6);
         lp.bottomMargin = dp(6);
-        if (!pdfLayout && !sharedThreeColumnGrid) {
-            // The four-column forecast table retains its previous inset layout.
+        if (screenGrid) {
+            // Keep all three screen tables the same inset within their report cards.
             lp.leftMargin = dp(6);
             lp.rightMargin = dp(6);
             lp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -637,11 +633,11 @@ final class MarriageReport {
             if (header[0] == null || header[0].trim().isEmpty()) {
                 return pdfLayout
                         ? new float[]{0.25f, 0.375f, 0.375f}
-                        : new float[]{0.25f, 0.375f, 0.375f};
+                        : new float[]{0.28f, 0.36f, 0.36f};
             }
             return pdfLayout
                     ? new float[]{0.30f, 0.25f, 0.45f}
-                    : new float[]{0.28f, 0.22f, 0.50f};
+                    : new float[]{0.30f, 0.30f, 0.40f};
         }
         if (columns == 4) {
             return pdfLayout
