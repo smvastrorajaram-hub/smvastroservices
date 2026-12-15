@@ -279,7 +279,9 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
     report.indexOf('if ("basicBirth".equals(result.optString("mode"))')
   );
   const birthStart = report.indexOf('if ("basicBirth".equals(result.optString("mode"))');
-  const birthBranch = report.slice(birthStart, report.indexOf('JSONObject bride = result.optJSONObject("bride");', birthStart + 1));
+  const firstBirthObject = report.indexOf('JSONObject bride = result.optJSONObject("bride");', birthStart);
+  const fullModeStart = report.indexOf('JSONObject bride = result.optJSONObject("bride");', firstBirthObject + 1);
+  const birthBranch = report.slice(birthStart, fullModeStart);
   assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
   assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom, true)'));
   assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom, false)'),
