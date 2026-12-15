@@ -1776,8 +1776,8 @@ final class HoroscopeAdvancedReport {
 
     private String formatTransitWindowList(JSONArray windows) {
         if (windows == null || windows.length() == 0) {
-            return title("இந்த 2 ஆண்டு வரம்பில் சஞ்சார நுழைவு இல்லை",
-                    "No crossing in this 2-year horizon");
+            return title("இந்த 5 ஆண்டு வரம்பில் சஞ்சார நுழைவு இல்லை",
+                    "No crossing in this 5-year horizon");
         }
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < windows.length(); i++) {
