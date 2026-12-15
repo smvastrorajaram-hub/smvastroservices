@@ -213,7 +213,7 @@ final class MarriageReport {
             note(card, t("குறிப்பு: இந்த முடிவில் " + pillars.length()
                             + " அம்ச மதிப்பெண்கள் மட்டுமே கிடைத்தன; 7 அம்சங்களும் முழுமையாக கிடைக்கவில்லை.",
                             "Note: only " + pillars.length()
-                            + " aspect scores were returned; the full set of 7 is unavailable."), true);
+                            + " aspect scores were returned; the full set of 7 is unavailable."));
         }
     }
 
