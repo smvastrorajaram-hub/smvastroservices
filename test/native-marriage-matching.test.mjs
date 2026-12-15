@@ -375,11 +375,15 @@ test('Basic Nakshatra report exposes the Website theory-based married-life readi
   }
 });
 
-test('Marriage table column boxes use matched weights and compact Tamil-safe cell settings', async () => {
+test('Marriage table column boxes use matched screen weights while preserving A4 PDF widths', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
-  assert.ok(report.includes('return new float[]{0.28f, 0.36f, 0.36f};'));
-  assert.ok(report.includes('return new float[]{0.30f, 0.30f, 0.40f};'));
-  assert.ok(report.includes('return new float[]{0.14f, 0.32f, 0.20f, 0.34f};'));
+  assert.ok(report.includes('return pdfLayout'));
+  assert.ok(report.includes('new float[]{0.28f, 0.36f, 0.36f}'));
+  assert.ok(report.includes('new float[]{0.30f, 0.30f, 0.40f}'));
+  assert.ok(report.includes('new float[]{0.14f, 0.32f, 0.20f, 0.34f}'));
+  assert.ok(report.includes('new float[]{0.25f, 0.375f, 0.375f}'));
+  assert.ok(report.includes('new float[]{0.30f, 0.25f, 0.45f}'));
+  assert.ok(report.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'));
   assert.ok(report.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
   assert.ok(report.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
   assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
