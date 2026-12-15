@@ -451,10 +451,20 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(home);
         NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
 
-        // Home contains only the two main headings. The next level is shown on a
-        // separate screen after the user selects one of these headings.
-        addHomeAction(home, "ஜாதகக் கணிப்பு\nCreate Horoscope", () -> navigateTo(SCREEN_HOROSCOPE_MENU));
-        addHomeAction(home, "திருமணப் பொருத்தம்\nMarriage Compatibility", () -> navigateTo(SCREEN_MARRIAGE_MENU));
+        // Keep all six main Horoscope and Marriage actions visible directly on Home.
+
+        NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
+        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
+        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));
+        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> openHoroscopeTier(2));
+
+        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
+        addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
+                () -> openMarriageMethods(false));
+        addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
+                () -> openDeepMarriageMatching(false));
+        addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
+                () -> openDeepMarriageMatching(true));
         return scroll;
     }
 
@@ -505,6 +515,22 @@ public final class NativeHoroscopeActivity extends Activity {
         navigateTo(SCREEN_MARRIAGE_MATCHING);
     }
 
+    /** Opens the existing native calculator in Basic Porutham-only mode. */
+    private void openBasicMarriageMatching(boolean starOnly) {
+        if (marriageScreen != null) marriageScreen.close();
+        ScrollView scroll = createScrollPage();
+        LinearLayout body = scrollContent(scroll);
+        NativeUi.addHeader(body, this, "SMV HOROSCOPE",
+                "அடிப்படை திருமணப் பொருத்தம் / Basic Marriage Compatibility");
+        NativeUi.addCreamTitleBox(body, this,
+                "அடிப்படை திருமணப் பொருத்தம்", "Basic Marriage Compatibility");
+        marriageMatchingScreen = scroll;
+        marriageScreen = new MarriageMatchingScreen(this, scroll, body,
+                englishResult, false, true, starOnly);
+        if (runtime != null) marriageScreen.setRuntime(runtime);
+        navigateTo(SCREEN_MARRIAGE_MATCHING);
+    }
+
     private void addHomeAction(LinearLayout parent, String label, Runnable action) {
         Button button = new Button(this);
         button.setText(label);
@@ -544,7 +570,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void openMarriageAdvancedBirthInput(boolean prediction) {
         advancedMarriageMode = !prediction;
         predictionMarriageMode = prediction;
-        openMarriageBirthInput();
+        openDeepMarriageMatching(prediction);
     }
 
     private ScrollView buildMarriageMethodsScreen() {
@@ -566,8 +592,7 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void openMarriageRasiInput() {
-        marriageRasiScreen = buildMarriageRasiScreen();
-        navigateTo(SCREEN_MARRIAGE_RASI);
+        openBasicMarriageMatching(true);
     }
 
     private ScrollView buildMarriageRasiScreen() {
@@ -624,8 +649,7 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void openMarriageBirthInput() {
-        marriageBirthScreen = buildMarriageBirthScreen();
-        navigateTo(SCREEN_MARRIAGE_BIRTH);
+        openBasicMarriageMatching(false);
     }
 
     private ScrollView buildMarriageBirthScreen() {

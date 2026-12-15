@@ -69,6 +69,7 @@ final class MarriageMatchingScreen {
 
     private boolean english;
     private boolean includeLifeResults;
+    private final boolean basicOnly;
     private boolean starMode;
     private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton, pdfButton;
     private LinearLayout fullForm, starForm;
@@ -84,11 +85,19 @@ final class MarriageMatchingScreen {
 
     MarriageMatchingScreen(Activity activity, ScrollView scroll, LinearLayout host,
                             boolean english, boolean includeLifeResults) {
+        this(activity, scroll, host, english, includeLifeResults, false, false);
+    }
+
+    MarriageMatchingScreen(Activity activity, ScrollView scroll, LinearLayout host,
+                            boolean english, boolean includeLifeResults,
+                            boolean basicOnly, boolean initialStarMode) {
         this.activity = activity;
         this.scroll = scroll;
         this.host = host;
         this.english = english;
         this.includeLifeResults = includeLifeResults;
+        this.basicOnly = basicOnly;
+        this.starMode = initialStarMode;
         build();
         resultHost = new LinearLayout(activity);
         resultHost.setOrientation(LinearLayout.VERTICAL);
@@ -142,8 +151,11 @@ final class MarriageMatchingScreen {
     private void build() {
         NativeUi.addGap(host, activity, 4);
         TextView intro = new TextView(activity);
-        intro.setText("அடிப்படை நட்சத்திரப் பொருத்தம் + ஆழ்ந்த திருமணப் பொருத்த ஆய்வு (15 ஆண்டுக் கணிப்பு மற்றும் இருவரின் வாழ்க்கைப் பலன்கள்).\n"
-                + "Basic Nakshatra Porutham + Deep Marriage Matching Analysis (15-year forecast and life results of both partners).");
+        intro.setText(basicOnly
+                ? "அடிப்படை நட்சத்திரப் பொருத்தம். தேர்ந்தெடுத்த உள்ளீட்டு முறையில் இருவரின் விவரங்களையும் உள்ளிட்டு கணக்கிடவும்.\n"
+                    + "Basic Nakshatra Porutham. Enter both partners' details using the selected input method and calculate."
+                : "அடிப்படை நட்சத்திரப் பொருத்தம் + ஆழ்ந்த திருமணப் பொருத்த ஆய்வு (15 ஆண்டுக் கணிப்பு மற்றும் இருவரின் வாழ்க்கைப் பலன்கள்).\n"
+                    + "Basic Nakshatra Porutham + Deep Marriage Matching Analysis (15-year forecast and life results of both partners).");
         intro.setTextSize(13);
         intro.setTextColor(NativeUi.MUTED);
         intro.setPadding(0, dp(2), 0, dp(6));
@@ -160,6 +172,10 @@ final class MarriageMatchingScreen {
         LinearLayout modeRow = choiceRow();
         modeFull = choice(modeRow, "பிறந்த விவரங்கள்\nBirth Details", () -> setStarMode(false));
         modeStar = choice(modeRow, "நட்சத்திரம் மட்டும்\nStar Only", () -> setStarMode(true));
+        if (basicOnly) {
+            modeCaption.setVisibility(View.GONE);
+            modeRow.setVisibility(View.GONE);
+        }
 
         fullForm = vertical();
         host.addView(fullForm, matchWrap());
@@ -179,23 +195,28 @@ final class MarriageMatchingScreen {
         NativeInputParser.attachTimeMask(groomTime);
         groomPlace = new BirthPlacePicker(activity, fullForm, "பிறந்த இடம் / Birth Place", english);
 
-        forecastStart = field(fullForm,
-                "15 ஆண்டுக் கணிப்பு தொடக்கம் (விருப்பம்) / Forecast start (optional, DD/MM/YYYY)", "DD/MM/YYYY");
-        NativeInputParser.attachDateMask(forecastStart);
-        TextView startNote = new TextView(activity);
-        startNote.setText("காலியாக விட்டால் இன்றைய தேதியிலிருந்து 15 ஆண்டுகள் கணக்கிடப்படும். திருமணத் தேதி தெரிந்தால் அதை உள்ளிடலாம்.\n"
-                + "Left empty, the 15 years start today. Enter the wedding date if it is known.");
-        startNote.setTextSize(12);
-        startNote.setTextColor(NativeUi.MUTED);
-        startNote.setPadding(0, dp(2), 0, dp(4));
-        fullForm.addView(startNote, matchWrap());
+        if (!basicOnly) {
+            forecastStart = field(fullForm,
+                    "15 ஆண்டுக் கணிப்பு தொடக்கம் (விருப்பம்) / Forecast start (optional, DD/MM/YYYY)", "DD/MM/YYYY");
+            NativeInputParser.attachDateMask(forecastStart);
+            TextView startNote = new TextView(activity);
+            startNote.setText("காலியாக விட்டால் இன்றைய தேதியிலிருந்து 15 ஆண்டுகள் கணக்கிடப்படும். திருமணத் தேதி தெரிந்தால் அதை உள்ளிடலாம்.\n"
+                    + "Left empty, the 15 years start today. Enter the wedding date if it is known.");
+            startNote.setTextSize(12);
+            startNote.setTextColor(NativeUi.MUTED);
+            startNote.setPadding(0, dp(2), 0, dp(4));
+            fullForm.addView(startNote, matchWrap());
+        }
 
         starForm = vertical();
         starForm.setVisibility(View.GONE);
         host.addView(starForm, matchWrap());
         TextView starNote = new TextView(activity);
-        starNote.setText("நட்சத்திரம் மட்டும் முறையில் அடிப்படைப் பொருத்தம் மட்டுமே கிடைக்கும். ஆழ்ந்த ஆய்வுக்கும் 15 ஆண்டுக் கணிப்புக்கும் பிறந்த விவரங்களைப் பயன்படுத்தவும்.\n"
-                + "Star Only gives the basic Porutham only. Use Birth Details for the deep analysis and the 15-year forecast.");
+        starNote.setText(basicOnly
+                ? "தேர்ந்தெடுத்த ராசி மற்றும் நட்சத்திரத்தின் அடிப்படையில் அடிப்படைப் பொருத்தம் மட்டும் கணக்கிடப்படும்.\n"
+                    + "Only Basic Porutham is calculated from the selected Rasi and Nakshatra."
+                : "நட்சத்திரம் மட்டும் முறையில் அடிப்படைப் பொருத்தம் மட்டுமே கிடைக்கும். ஆழ்ந்த ஆய்வுக்கும் 15 ஆண்டுக் கணிப்புக்கும் பிறந்த விவரங்களைப் பயன்படுத்தவும்.\n"
+                    + "Star Only gives the basic Porutham only. Use Birth Details for the deep analysis and the 15-year forecast.");
         starNote.setTextSize(12);
         starNote.setTextColor(NativeUi.MUTED);
         starNote.setPadding(0, dp(4), 0, dp(4));
@@ -212,6 +233,8 @@ final class MarriageMatchingScreen {
         refreshRasi(groomStar, groomRasi, groomRasiValues);
         brideStar.setOnItemSelectedListener(new StarListener(brideStar, brideRasi, brideRasiValues));
         groomStar.setOnItemSelectedListener(new StarListener(groomStar, groomRasi, groomRasiValues));
+        fullForm.setVisibility(starMode ? View.GONE : View.VISIBLE);
+        starForm.setVisibility(starMode ? View.VISIBLE : View.GONE);
 
         matchButton = new Button(activity);
         matchButton.setText("பொருத்தம் பார்  •  Match");
@@ -448,11 +471,14 @@ final class MarriageMatchingScreen {
     private JSONObject fullInput() throws Exception {
         JSONObject bride = person(brideName, brideDate, brideTime, bridePlace, t("மணமகள்", "Bride"));
         JSONObject groom = person(groomName, groomDate, groomTime, groomPlace, t("மணமகன்", "Groom"));
-        JSONObject input = new JSONObject().put("mode", "full").put("language", english ? "en" : "ta")
+        JSONObject input = new JSONObject().put("mode", basicOnly ? "basicBirth" : "full")
+                .put("language", english ? "en" : "ta")
                 .put("bride", bride).put("groom", groom)
                 .put("refMs", localNoonUtc(System.currentTimeMillis()));
-        String start = forecastStart.getText().toString().trim();
-        if (!start.isEmpty()) input.put("startMs", parseStart(start));
+        if (!basicOnly && forecastStart != null) {
+            String start = forecastStart.getText().toString().trim();
+            if (!start.isEmpty()) input.put("startMs", parseStart(start));
+        }
         return input;
     }
 

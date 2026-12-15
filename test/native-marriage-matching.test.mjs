@@ -4,7 +4,7 @@ import { mkdtemp, readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA
 } from '../public/horoscope/native-marriage-porutham.mjs';
@@ -59,6 +59,55 @@ test('native star-only mode accepts only Rasi and Nakshatra pairs that really ov
     assert.deepEqual(overlapping, rasis);
   }
   assert.equal(isManualSelectionValid(0, 8), false);
+});
+
+test('Basic birth-date marriage calculation uses both exact Moon charts without deep results', async () => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'smv-basic-marriage-'));
+  const deepModule = await writeDeepMatchingModule(root, output);
+  const original = await read('public/horoscope/native-marriage-engine.mjs');
+  const horoscopeBase = pathToFileURL(path.join(root, 'public/horoscope') + path.sep).href;
+  const executable = original
+    .replace("from 'smv-deep-matching-engine-source'",
+      "from '" + pathToFileURL(deepModule).href + "'")
+    .replace(/(from\s+|import\s+)(['"])\.\/([^'"]+)\2/g,
+      (_match, prefix, quote, relative) => prefix + quote + new URL(relative, horoscopeBase).href + quote);
+  const { matchMarriage } = await import(
+    'data:text/javascript;base64,' + Buffer.from(executable).toString('base64')
+  );
+  const brideDate = '2041-02-03';
+  const groomDate = '2042-04-05';
+  const calls = [];
+  const result = await matchMarriage({
+    mode: 'basicBirth',
+    language: 'en',
+    bride: {
+      name: 'Bride Test', date: brideDate, time: '10:20:00',
+      latitude: 13.0827, longitude: 80.2707, timezone: 'Asia/Kolkata', place: 'Chennai'
+    },
+    groom: {
+      name: 'Groom Test', date: groomDate, time: '11:25:00',
+      latitude: 12.9716, longitude: 77.5946, timezone: 'Asia/Kolkata', place: 'Bengaluru'
+    }
+  }, {
+    calculate: async input => {
+      calls.push(input);
+      return {
+        chart: {
+          lagna: {longitude: 125},
+          planets: [{name: 'சந்திரன்', longitude: input.date === brideDate ? 15 : 48}]
+        }
+      };
+    }
+  });
+  assert.equal(calls.length, 2, 'both partners must have a natal chart calculated');
+  assert.equal(result.ok, true);
+  assert.equal(result.mode, 'basicBirth');
+  assert.equal(result.bride.name, 'Bride Test');
+  assert.equal(result.groom.name, 'Groom Test');
+  assert.equal(result.porutham.total, 10);
+  assert.equal(result.porutham.rows.length, 10);
+  assert.equal(result.deep, undefined, 'Basic birth mode must not run Deep Marriage Matching');
+  assert.equal(result.lifeAreaIds, undefined, 'Basic birth mode must not load partner life results');
 });
 
 test('Deep Marriage Matching source is expanded from the compressed website parts at build time', async () => {

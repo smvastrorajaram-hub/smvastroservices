@@ -367,28 +367,29 @@ test('SMV ASTRO registration choices are colored native cards without form-openi
 });
 
 
-test('SMV HOROSCOPE Home shows only two main headings with separate nested submenus', async () => {
+test('SMV HOROSCOPE Home displays both headings with all six choices', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
   const homeStart = activity.indexOf('private ScrollView buildHomeScreen()');
-  const horoscopeMenuStart = activity.indexOf('private ScrollView buildHoroscopeMenuScreen()');
-  const marriageMenuStart = activity.indexOf('private ScrollView buildMarriageMenuScreen()');
-  const home = activity.slice(homeStart, horoscopeMenuStart);
-  const horoscopeMenu = activity.slice(horoscopeMenuStart, marriageMenuStart);
-  const marriageMenu = activity.slice(marriageMenuStart, activity.indexOf('private void openHoroscopeTier', marriageMenuStart));
+  const homeEnd = activity.indexOf('private ScrollView buildHoroscopeMenuScreen()', homeStart);
+  const home = activity.slice(homeStart, homeEnd);
   assert.ok(home.includes('NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope")'));
-  assert.equal(home.split('addHomeAction(home,').length - 1, 2);
-  assert.ok(home.includes('"ஜாதகக் கணிப்பு\\nCreate Horoscope"'));
-  assert.ok(home.includes('"திருமணப் பொருத்தம்\\nMarriage Compatibility"'));
-  assert.doesNotMatch(home, /அடிப்படை ஜாதகம்|மேம்பட்ட ஜாதகம்|ஜாதக பலன்கள்|Basic Marriage Compatibility|Marriage Compatibility Predictions/);
-  assert.ok(horoscopeMenu.includes('"அடிப்படை ஜாதகம்\\nBasic Horoscope"'));
-  assert.ok(horoscopeMenu.includes('"மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope"'));
-  assert.ok(horoscopeMenu.includes('"ஜாதக பலன்கள்\\nHoroscope Results"'));
-  assert.ok(marriageMenu.includes('"அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility"'));
-  assert.ok(marriageMenu.includes('"மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility"'));
-  assert.ok(marriageMenu.includes('"திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions"'));
-  assert.ok(activity.includes('navigateTo(SCREEN_HOROSCOPE_MENU)'));
-  assert.ok(activity.includes('navigateTo(SCREEN_MARRIAGE_MENU)'));
+  assert.ok(home.includes('NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope")'));
+  assert.ok(home.includes('NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility")'));
+  assert.equal(home.split('addHomeAction(home,').length - 1, 6);
+  for (const label of [
+    'அடிப்படை ஜாதகம்\\nBasic Horoscope',
+    'மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope',
+    'ஜாதக பலன்கள்\\nHoroscope Results',
+    'அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility',
+    'மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility',
+    'திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions'
+  ]) assert.ok(home.includes('"' + label + '"'), 'missing Home option: ' + label);
+  for (const action of [
+    'openHoroscopeTier(0)', 'openHoroscopeTier(1)', 'openHoroscopeTier(2)',
+    'openMarriageMethods(false)', 'openDeepMarriageMatching(false)', 'openDeepMarriageMatching(true)'
+  ]) assert.ok(home.includes(action), 'missing Home action: ' + action);
+  assert.doesNotMatch(home, /navigateTo\\(SCREEN_(?:HOROSCOPE|MARRIAGE)_MENU\\)/);
   assert.ok(activity.includes('report.handleBackPressed()'));
   assert.ok(activity.includes('marriageScreen.handleBackPressed()'));
   assert.ok(activity.includes('NativeUi.styleCompactButton(button)'));
@@ -397,6 +398,39 @@ test('SMV HOROSCOPE Home shows only two main headings with separate nested subme
 });
 
 
+test('SMV HOROSCOPE Basic Marriage star and birth-detail paths both calculate Porutham', async () => {
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
+  const screen = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageMatchingScreen.java');
+  const engine = await read('public/horoscope/native-marriage-engine.mjs');
+  const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MarriageReport.java');
+  const methodStart = activity.indexOf('private ScrollView buildMarriageMethodsScreen()');
+  const methodEnd = activity.indexOf('private void openMarriageRasiInput()', methodStart);
+  const methods = activity.slice(methodStart, methodEnd);
+  assert.ok(methods.includes('"ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra"'));
+  assert.ok(methods.includes('"பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place"'));
+  assert.ok(activity.includes('private void openMarriageRasiInput()'));
+  assert.ok(activity.includes('private void openMarriageBirthInput()'));
+  assert.ok(activity.includes('openBasicMarriageMatching(true)'));
+  assert.ok(activity.includes('openBasicMarriageMatching(false)'));
+  assert.ok(activity.includes('private void openBasicMarriageMatching(boolean starOnly)'));
+  assert.ok(activity.includes('englishResult, false, true, starOnly'));
+  assert.ok(screen.includes('boolean basicOnly, boolean initialStarMode'));
+  assert.ok(screen.includes('this.basicOnly = basicOnly'));
+  assert.ok(screen.includes('modeCaption.setVisibility(View.GONE)'));
+  assert.ok(screen.includes('modeRow.setVisibility(View.GONE)'));
+  assert.ok(screen.includes('new BirthPlacePicker(activity, fullForm'));
+  assert.ok(screen.includes('matchButton.setOnClickListener(view -> match())'));
+  assert.ok(screen.includes('runtime.marriage(snapshot)'));
+  assert.ok(screen.includes('basicOnly ? "basicBirth" : "full"'));
+  assert.ok(engine.includes("if (input.mode === 'basicBirth')"));
+  assert.ok(engine.includes('porutham: poruthamFromCharts(brideChart, groomChart, language)'));
+  assert.ok(report.includes('if ("basicBirth".equals(result.optString("mode")))'));
+  assert.ok(report.includes('if (porutham != null) poruthamBlock(basic, porutham, bride, groom)'));
+  assert.ok(nativeUi.includes('public static void styleSpinner(Spinner spinner)'));
+  assert.ok(screen.includes('boolean handleBackPressed()'));
+  assert.doesNotMatch(activity, /Back to Home|Back to Inputs|முகப்பிற்குத் திரும்பு|உள்ளீட்டிற்குத் திரும்பு/);
+});
 test('SMV HOROSCOPE Marriage menu has Basic, Advanced and Predictions subheadings', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');

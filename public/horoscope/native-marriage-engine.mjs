@@ -222,6 +222,21 @@ export async function matchMarriage(input, helpers) {
       })
     };
   }
+  if (input.mode === 'basicBirth') {
+    if (!helpers || typeof helpers.calculate !== 'function') throw new Error('Chart calculation helper is missing.');
+    const bridePerson = normalizePerson(input.bride, 'Bride');
+    const groomPerson = normalizePerson(input.groom, 'Groom');
+    if (!bridePerson.name) bridePerson.name = language === 'en' ? 'Bride' : 'மணமகள்';
+    if (!groomPerson.name) groomPerson.name = language === 'en' ? 'Groom' : 'மணமகன்';
+    const brideChart = await chartFor(bridePerson, helpers.calculate);
+    const groomChart = await chartFor(groomPerson, helpers.calculate);
+    return {
+      ok: true, mode: 'basicBirth', language,
+      bride: summarize(brideChart, language, 'bride'),
+      groom: summarize(groomChart, language, 'groom'),
+      porutham: poruthamFromCharts(brideChart, groomChart, language)
+    };
+  }
   if (!helpers || typeof helpers.calculate !== 'function') throw new Error('Chart calculation helper is missing.');
   const bridePerson = normalizePerson(input.bride, 'Bride');
   const groomPerson = normalizePerson(input.groom, 'Groom');
