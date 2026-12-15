@@ -104,7 +104,7 @@ final class HoroscopePredictionReport {
 
     private void renderContinuous(JSONObject predictions, String error, boolean pending) {
         LinearLayout root = NativeUi.addSectionCard(host, context,
-                t("V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions"));
+                t("விரிவான ஜாதக பலன்கள்", "Detailed Horoscope Predictions"));
         if (predictions == null || !predictions.optBoolean("available", false)) {
             String message = pending
                     ? t("43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…",
@@ -179,7 +179,7 @@ final class HoroscopePredictionReport {
     private void showMainMenu(JSONObject predictions, String error, boolean pending) {
         navigationHost.removeAllViews();
         NativeUi.addCreamTitleBox(navigationHost, context,
-                "V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions");
+                "விரிவான ஜாதக பலன்கள்", "Detailed Horoscope Predictions");
         if (predictions == null || !predictions.optBoolean("available", false)) {
             String message = pending
                     ? t("43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…",

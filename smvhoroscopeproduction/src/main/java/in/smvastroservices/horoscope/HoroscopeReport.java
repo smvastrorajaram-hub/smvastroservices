@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TableLayout;
 import android.widget.TableRow;
 import android.widget.TextView;
@@ -30,8 +31,20 @@ import java.util.TimeZone;
 final class HoroscopeReport {
     private final Context context;
     private final LinearLayout host;
+    private final Runnable enterFullScreenReport;
+    private final Runnable exitFullScreenReport;
     private HoroscopeAdvancedReport advancedReport;
     private HoroscopePredictionReport predictionReport;
+    private LinearLayout reportNavigationHost;
+    private ScrollView standaloneReportScreen;
+    private LinearLayout standaloneReportContent;
+    private boolean reportIsFullScreen;
+    private int originalReportMenuIndex = -1;
+    private JSONObject navigationResult;
+    private HoroscopeChartView.Style navigationStyle;
+    private JSONObject navigationPredictions;
+    private String navigationPredictionError;
+    private boolean navigationPredictionPending;
     private int activeReportNavigation;
     private boolean en;
     private boolean pdfLayout;
@@ -39,8 +52,20 @@ final class HoroscopeReport {
     private int reportTier = 2;
 
     HoroscopeReport(Context context, LinearLayout host) {
+        this(context, host, () -> { }, () -> { });
+    }
+
+    HoroscopeReport(Context context, LinearLayout host, Runnable enterFullScreenReport,
+                    Runnable exitFullScreenReport) {
         this.context = context;
         this.host = host;
+        this.enterFullScreenReport = enterFullScreenReport == null ? () -> { } : enterFullScreenReport;
+        this.exitFullScreenReport = exitFullScreenReport == null ? () -> { } : exitFullScreenReport;
+    }
+
+    /** Separate scrollable root shown by NativeHoroscopeActivity while a report is open. */
+    View getStandaloneReportScreen() {
+        return standaloneReportScreen;
     }
 
     void setReportTier(int tier) { reportTier = Math.max(0, Math.min(2, tier)); }
@@ -91,32 +116,137 @@ final class HoroscopeReport {
         gochara(gochara, birth == null ? "" : birth.optString("timezone"));
         vimshottari(chart.optJSONObject("dashas"), expandAllDashaLevels);
         advancedReport = null;
+        predictionReport = null;
         if (reportTier >= 1) {
-            advancedReport = new HoroscopeAdvancedReport(context, host,
-                    () -> activeReportNavigation = 1);
-            advancedReport.render(result, style, english, pdfLayout);
-        }
-        if (reportTier >= 2) {
-            JSONObject predictions = result.optJSONObject("predictions");
-            String predictionError = result.has("predictionsError")
+            navigationResult = result;
+            navigationStyle = style;
+            navigationPredictions = result.optJSONObject("predictions");
+            navigationPredictionError = result.has("predictionsError")
                     ? result.optString("predictionsError", "") : null;
-            predictionReport = new HoroscopePredictionReport(context, host, english, pdfLayout,
-                    () -> activeReportNavigation = 2);
-            predictionReport.render(predictions, predictionError, result.optBoolean("predictionsPending"));
+            navigationPredictionPending = result.optBoolean("predictionsPending");
+            if (pdfLayout) {
+                advancedReport = new HoroscopeAdvancedReport(context, host,
+                        () -> activeReportNavigation = 1);
+                advancedReport.render(result, style, english, true);
+                if (reportTier >= 2) {
+                    predictionReport = new HoroscopePredictionReport(context, host, english, true,
+                            () -> activeReportNavigation = 2);
+                    predictionReport.render(navigationPredictions, navigationPredictionError,
+                            navigationPredictionPending);
+                }
+            } else {
+                reportNavigationHost = new LinearLayout(context);
+                reportNavigationHost.setOrientation(LinearLayout.VERTICAL);
+                host.addView(reportNavigationHost, matchWrap());
+
+                standaloneReportScreen = new ScrollView(context);
+                standaloneReportScreen.setFillViewport(true);
+                standaloneReportContent = new LinearLayout(context);
+                standaloneReportContent.setOrientation(LinearLayout.VERTICAL);
+                NativeUi.stylePage(standaloneReportContent);
+                standaloneReportScreen.addView(standaloneReportContent, matchWrap());
+                showReportNavigation();
+            }
         }
         note(host, t("குறிப்பு: இது வானியல் Ephemeris அடிப்படையிலான கணக்கீடு. பாரம்பரிய ஜோதிட விளக்கங்கள் நம்பிக்கை சார்ந்தவை; முக்கிய வாழ்க்கை முடிவுகளுக்கு இதை மட்டும் அடிப்படையாகக் கொள்ள வேண்டாம்.",
                 "Note: This is an astronomical ephemeris-based calculation. Traditional astrology interpretations are belief-based; do not use them as the sole basis for important life decisions."));
     }
 
-    /** Lets the Android system Back key unwind Prediction and Advanced report pages. */
+    /** Android Back first unwinds a report's own levels, then returns to the two-heading screen. */
     boolean handleBackPressed() {
-        if (activeReportNavigation == 2) {
-            return predictionReport != null && predictionReport.handleBackPressed();
+        if (activeReportNavigation == 2 && predictionReport != null
+                && predictionReport.handleBackPressed()) return true;
+        if (activeReportNavigation == 1 && advancedReport != null
+                && advancedReport.handleBackPressed()) return true;
+        if (activeReportNavigation != 0 && reportNavigationHost != null) {
+            showReportNavigation();
+            return true;
         }
-        if (activeReportNavigation == 1) {
-            return advancedReport != null && advancedReport.handleBackPressed();
+        if (activeReportNavigation == 0 && reportIsFullScreen) {
+            exitStandaloneReportScreen();
+            return true;
         }
         return false;
+    }
+
+    /** Move the selected report out of the form into a dedicated full-screen root. */
+    private void enterStandaloneReportScreen() {
+        if (reportIsFullScreen || reportNavigationHost == null
+                || standaloneReportContent == null) return;
+        if (reportNavigationHost.getParent() instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) reportNavigationHost.getParent();
+            originalReportMenuIndex = parent.indexOfChild(reportNavigationHost);
+            parent.removeView(reportNavigationHost);
+        }
+        standaloneReportContent.removeAllViews();
+        standaloneReportContent.addView(reportNavigationHost, matchWrap());
+        reportIsFullScreen = true;
+        enterFullScreenReport.run();
+    }
+
+    /** Return from the two-heading report hub to the original horoscope result screen. */
+    private void exitStandaloneReportScreen() {
+        if (!reportIsFullScreen) return;
+        if (reportNavigationHost.getParent() instanceof ViewGroup) {
+            ((ViewGroup) reportNavigationHost.getParent()).removeView(reportNavigationHost);
+        }
+        int index = originalReportMenuIndex;
+        if (index < 0 || index > host.getChildCount()) index = host.getChildCount();
+        host.addView(reportNavigationHost, index, matchWrap());
+        reportIsFullScreen = false;
+        originalReportMenuIndex = -1;
+        exitFullScreenReport.run();
+    }
+
+    /** The only two first-level destinations in the Advanced / Predictions result area. */
+    private void showReportNavigation() {
+        if (reportNavigationHost == null) return;
+        activeReportNavigation = 0;
+        advancedReport = null;
+        predictionReport = null;
+        reportNavigationHost.removeAllViews();
+        addReportMainHeading(t("மேம்பட்ட ஜோதிட பகுப்பாய்வு", "Advanced Astrology Analysis"),
+                this::openAdvancedReport);
+        if (reportTier >= 2) {
+            addReportMainHeading(t("விரிவான ஜாதக பலன்கள்", "Detailed Horoscope Predictions"),
+                    this::openPredictionReport);
+        }
+    }
+
+    private void addReportMainHeading(String heading, Runnable action) {
+        LinearLayout item = NativeUi.addSectionCard(reportNavigationHost, context, heading);
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setContentDescription(heading);
+        if (item.getChildAt(0) instanceof TextView) {
+            TextView titleView = (TextView) item.getChildAt(0);
+            titleView.setMinHeight(NativeUi.dpValue(context, 48));
+            titleView.setGravity(Gravity.CENTER);
+        }
+        item.setOnClickListener(view -> action.run());
+    }
+
+    /** Open Advanced Analysis in place of the two-heading screen. */
+    private void openAdvancedReport() {
+        if (reportNavigationHost == null || navigationResult == null) return;
+        enterStandaloneReportScreen();
+        reportNavigationHost.removeAllViews();
+        activeReportNavigation = 1;
+        advancedReport = new HoroscopeAdvancedReport(context, reportNavigationHost,
+                () -> activeReportNavigation = 1);
+        advancedReport.render(navigationResult, navigationStyle, en, false);
+    }
+
+    /** Open the 43-area Detailed Horoscope Predictions as its own report screen. */
+    private void openPredictionReport() {
+        if (reportNavigationHost == null) return;
+        enterStandaloneReportScreen();
+        reportNavigationHost.removeAllViews();
+        activeReportNavigation = 2;
+        predictionReport = new HoroscopePredictionReport(context, reportNavigationHost, en, false,
+                () -> activeReportNavigation = 2);
+        predictionReport.render(navigationPredictions, navigationPredictionError,
+                navigationPredictionPending);
     }
 
     // ---------------------------------------------------------------- sections

@@ -120,7 +120,9 @@ final class SudarshanaChakraView extends View {
                 int save = canvas.save();
                 canvas.clipPath(wedge);
 
-                double angle = Math.toRadians(-90 + h * 30 + 15);
+                // The wedge starts at -105° + 30°×h and spans 30°.
+                // Its true centre is start + 15°. Do not add another offset.
+                double angle = Math.toRadians(sectorCenterDegrees(h));
                 float middleRadius = (radius + innerRadius) / 2f;
                 float numberRadius = innerRadius + band * 0.68f;
                 float planetRadius = innerRadius + band * 0.31f;
@@ -173,6 +175,10 @@ final class SudarshanaChakraView extends View {
         }
     }
 
+    static float sectorCenterDegrees(int sectorIndex) {
+        return -105f + sectorIndex * 30f + 15f;
+    }
+
     private Path annularSector(float cx, float cy, float outerRadius, float innerRadius,
                                float startDegrees, float sweepDegrees) {
         RectF outerOval = new RectF(cx - outerRadius, cy - outerRadius,
@@ -196,17 +202,22 @@ final class SudarshanaChakraView extends View {
         float measured = paint.measureText(text);
         if (measured <= 0f) return;
         float originalScale = paint.getTextScaleX();
-        float scale = Math.min(1f, maxWidth / measured);
-        // Use horizontal scaling only as a final fit adjustment; the original
-        // font size remains legible and the wedge clipping is the hard boundary.
-        paint.setTextScaleX(Math.max(0.48f, scale));
-        if (measured * paint.getTextScaleX() > maxWidth && maxWidth < minimumScaleWidth) {
-            paint.setTextSize(Math.max(dp(4), paint.getTextSize() * 0.82f));
-            measured = paint.measureText(text);
-            paint.setTextScaleX(Math.max(0.4f, Math.min(1f, maxWidth / Math.max(1f, measured))));
+        float originalTextSize = paint.getTextSize();
+        try {
+            float scale = Math.min(1f, maxWidth / measured);
+            // Use horizontal scaling only as a final fit adjustment; the original
+            // font size remains legible and the wedge clipping is the hard boundary.
+            paint.setTextScaleX(Math.max(0.48f, scale));
+            if (measured * paint.getTextScaleX() > maxWidth && maxWidth < minimumScaleWidth) {
+                paint.setTextSize(Math.max(dp(4), originalTextSize * 0.82f));
+                measured = paint.measureText(text);
+                paint.setTextScaleX(Math.max(0.4f, Math.min(1f, maxWidth / Math.max(1f, measured))));
+            }
+            canvas.drawText(text, x, baseline, paint);
+        } finally {
+            paint.setTextScaleX(originalScale);
+            paint.setTextSize(originalTextSize);
         }
-        canvas.drawText(text, x, baseline, paint);
-        paint.setTextScaleX(originalScale);
     }
 
     private int dp(float value) {

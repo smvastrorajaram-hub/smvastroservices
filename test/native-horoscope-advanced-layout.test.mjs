@@ -97,7 +97,7 @@ test('Native Prediction report groups all 43 areas into the requested 11 categor
   ), 'utf8');
   assert.ok(report.includes('predictionReport.handleBackPressed()'));
   assert.ok(advanced.includes('NativeUi.addCreamTitleBox(renderTarget, context'));
-  assert.ok(advanced.includes('"மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis"'));
+  assert.ok(advanced.includes('"மேம்பட்ட ஜோதிட பகுப்பாய்வு", "Advanced Astrology Analysis"'));
 });
 
 test('Native Horoscope requests Predictions on demand and waits before PDF export', async () => {
@@ -427,4 +427,92 @@ test('Bhava Special Features calculation is shared by Website and Native payload
   assert.ok(website.includes("import('./offline/bhava-special-features.browser.mjs?v=20261215-bhava-v1')"));
   assert.ok(website.includes('await mountBhavaSpecialFeatures'));
   assert.ok(native.includes('bhavaFeatures.optJSONArray("rows")'));
+});
+
+
+test('Advanced results begin with only the two requested main headings and open independent report screens', () => {
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('showReportNavigation();'));
+  assert.ok(report.includes('t("மேம்பட்ட ஜோதிட பகுப்பாய்வு", "Advanced Astrology Analysis")'));
+  assert.ok(report.includes('t("விரிவான ஜாதக பலன்கள்", "Detailed Horoscope Predictions")'));
+  assert.ok(report.includes('openAdvancedReport()'));
+  assert.ok(report.includes('openPredictionReport()'));
+  assert.ok(report.includes('reportNavigationHost.removeAllViews()'));
+  assert.ok(report.includes('showReportNavigation();\n            return true;'),
+    'Android Back must return from each report screen to the two-heading menu');
+  const prediction = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(!prediction.includes('V. விரிவான ஜாதகப் பலன்கள்'));
+  assert.ok(!prediction.includes('V. Detailed Horoscope Predictions'));
+});
+
+test('Advanced section headings omit 1–19 prefixes and do not invent an Overview heading', () => {
+  const advanced = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(advanced.includes('if (!pdfLayout && ("chart".equals(activeCategoryKey) || "additional".equals(activeCategoryKey)))'));
+  assert.ok(advanced.includes('displayName = displayName.replaceFirst("^\\\\s*\\\\d{1,2}\\\\.\\\\s*", "")'));
+  assert.ok(advanced.includes('LinearLayout unheadedContent'));
+  assert.ok(advanced.includes('extractSubSections(ReportSection section)'));
+  assert.ok(advanced.includes('navigationHost.addView(section.unheadedContent, matchWrap())'));
+  assert.ok(!advanced.includes('title("முன்னுரை", "Overview")'));
+  assert.ok(!advanced.includes('title("விவரங்களைத் திறக்கவும்", "Tap to view details")'));
+  assert.ok(advanced.includes('section.card.addView(section.unheadedContent, matchWrap())'));
+});
+
+test('Prastara heading is the single Tamil-English PAV label; no Select Planet subheading remains', () => {
+  const advanced = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(advanced.includes('title("பிராஸ்தர அஷ்டக வர்க்கம் (PAV)", "Prastara Ashtakavarga (PAV)")'));
+  assert.ok(!advanced.includes('கிரகத்தைத் தேர்ந்தெடுக்கவும்'));
+  assert.ok(!advanced.includes('"Select Planet"'));
+});
+
+test('Sudarshana planet labels use the exact angular midpoint of each 30-degree wedge', () => {
+  const view = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/SudarshanaChakraView.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(view.includes('Math.toRadians(sectorCenterDegrees(h))'));
+  assert.ok(view.includes('static float sectorCenterDegrees(int sectorIndex)'));
+  assert.ok(view.includes('return -105f + sectorIndex * 30f + 15f;'));
+  assert.ok(!view.includes('Math.toRadians(-90 + h * 30 + 15)'));
+  for (let h = 0; h < 12; h++) {
+    const sectorStart = -105 + h * 30;
+    const sectorCenter = -105 + h * 30 + 15;
+    assert.equal(sectorCenter, sectorStart + 15);
+    assert.notEqual(sectorCenter, sectorStart + 30,
+      'Sector ' + h + ' must not put its text on the next divider');
+  }
+  assert.ok(view.includes('float originalTextSize = paint.getTextSize()'));
+  assert.ok(view.includes('paint.setTextSize(originalTextSize)'));
+});
+
+
+test('Advanced and Prediction main headings open a separate full-screen report root', () => {
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  const activity = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('private ScrollView standaloneReportScreen'));
+  assert.ok(report.includes('View getStandaloneReportScreen()'));
+  assert.ok(report.includes('private void enterStandaloneReportScreen()'));
+  assert.ok(report.includes('private void exitStandaloneReportScreen()'));
+  assert.ok(report.includes('standaloneReportContent.addView(reportNavigationHost, matchWrap())'));
+  assert.ok(report.includes('exitStandaloneReportScreen();\n            return true;'));
+  assert.ok(activity.includes('report.getStandaloneReportScreen()'));
+  assert.ok(activity.includes('setContentView(fullScreen)'));
+  assert.ok(activity.includes('displayScreen(SCREEN_HOROSCOPE)'));
 });
