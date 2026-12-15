@@ -304,9 +304,11 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('if (!pdfLayout) cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
   assert.ok(report.includes('NativeUi.tableCell(context, values[c], r == 0)'),
     'PDF table cells retain the NativeUi print defaults; compact font and padding changes apply only on screen.');
-  assert.ok(report.includes('return new float[]{0.28f, 0.36f, 0.36f};'));
-  assert.ok(report.includes('return new float[]{0.30f, 0.30f, 0.40f};'));
-  assert.ok(report.includes('return new float[]{0.14f, 0.32f, 0.20f, 0.34f};'));
+  assert.ok(report.includes('return pdfLayout'));
+  assert.ok(report.includes('return pdfLayout\n                        ? new float[]{0.25f, 0.375f, 0.375f}\n                        : new float[]{0.28f, 0.36f, 0.36f};'));
+  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.30f, 0.25f, 0.45f}\n                    : new float[]{0.30f, 0.30f, 0.40f};'));
+  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}\n                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};'),
+    'A4 PDF retains its prior table proportions; only native screen tables use the revised widths.');
   assert.ok(report.includes('table(card, rows, null, -1);'));
   assert.ok(report.includes('table(card, rows, flags, 1);'));
   assert.ok(report.includes('table(body, rows, flags, 3);'));
