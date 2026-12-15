@@ -386,7 +386,10 @@ test('SMV HOROSCOPE marriage methods offer dependent Rasi/Nakshatra inputs and s
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const nativeUi = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeUi.java');
   assert.match(activity, /openMarriageMethods\(false\)/);
-  assert.match(activity, /openMarriageMethods\(true\)/);
+  assert.match(activity, /openDeepMarriageMatching\(\)/);
+  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, body, englishResult\)/);
+  assert.match(activity, /case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen/);
+  assert.match(activity, /‹ முகப்பிற்குத் திரும்பு \/ Back to Home/);
   assert.match(activity, /ராசி மற்றும் நட்சத்திரம்\\nRasi & Nakshatra/);
   assert.match(activity, /பிறந்த தேதி, நேரம், இடம்\\nBirth Date, Time & Place/);
   assert.match(activity, /private void addRasiNakshatraPerson\(/);
