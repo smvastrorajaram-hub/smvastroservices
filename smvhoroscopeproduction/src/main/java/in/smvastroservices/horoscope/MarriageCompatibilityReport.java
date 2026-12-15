@@ -398,8 +398,12 @@ final class MarriageCompatibilityReport {
 
         LinearLayout card = section(title("1. திருமண அடிப்படை ஜாதக ஆய்வு", "1. Marriage Chart Foundation"));
         seventhHouseComparison(card, bundle.optJSONObject("bride"), bundle.optJSONObject("groom"));
+        marriageKarakaEvidence(card, bundle.optJSONObject("bride"), title("பெண்", "Bride"));
+        marriageKarakaEvidence(card, bundle.optJSONObject("groom"), title("ஆண்", "Groom"));
         specialLagnaEvidence(card, bundle.optJSONObject("bride"), title("பெண்", "Bride"));
         specialLagnaEvidence(card, bundle.optJSONObject("groom"), title("ஆண்", "Groom"));
+        jaiminiEvidence(card, bundle.optJSONObject("bride"), title("பெண்", "Bride"));
+        jaiminiEvidence(card, bundle.optJSONObject("groom"), title("ஆண்", "Groom"));
 
         card = section(title("2. கிரக & பாவ பல ஒப்பீடு", "2. Comparative Planetary & Bhava Strength"));
         strengthEvidence(card, bundle.optJSONObject("bride"), title("பெண்", "Bride"));
@@ -492,6 +496,52 @@ final class MarriageCompatibilityReport {
         addObjectTable(card, items, new String[]{"name", "rasi", "degree", "nakshatra", "pada", "purpose"},
                 new String[]{title("லக்னம்", "Lagna"), title("ராசி", "Sign"), title("பாகை", "Degree"),
                         title("நட்சத்திரம்", "Nakshatra"), title("பாதம்", "Pada"), title("குறிப்பு", "Reference")});
+    }
+
+    private void marriageKarakaEvidence(LinearLayout card, JSONObject result, String person) {
+        JSONObject chart = result == null ? null : result.optJSONObject("chart");
+        JSONArray planets = chart == null ? null : chart.optJSONArray("planets");
+        JSONObject venus = findPlanet(planets, "சுக்கிரன்");
+        JSONObject jupiter = findPlanet(planets, "குரு");
+        JSONObject d9 = findVarga(result == null ? null : result.optJSONObject("advanced"), 9);
+        JSONArray d9Planets = d9 == null ? null : d9.optJSONArray("planets");
+        JSONObject venusD9 = findPlanet(d9Planets, "சுக்கிரன்");
+        JSONObject jupiterD9 = findPlanet(d9Planets, "குரு");
+        addSubTitle(card, person + " · " + title("திருமணக் காரகர்கள் — சுக்கிரன் & குரு",
+                "Marriage Karakas — Venus & Jupiter"));
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{title("கிரகம்", "Planet"), title("D1 ராசி", "D1 Sign"),
+                title("D1 பாகை", "D1 Degree"), title("D9 ராசி", "D9 Sign"),
+                title("D9 பாகை", "D9 Degree")});
+        rows.add(karakaRow("சுக்கிரன்", venus, venusD9));
+        rows.add(karakaRow("குரு", jupiter, jupiterD9));
+        addTable(card, rows);
+    }
+
+    private String[] karakaRow(String name, JSONObject natal, JSONObject navamsa) {
+        return new String[]{
+                HoroscopeText.word(name, en),
+                natal == null ? "—" : display(natal, "rasi"),
+                natal == null ? "—" : display(natal, "degree"),
+                navamsa == null ? "—" : display(navamsa, "rasi"),
+                navamsa == null ? "—" : display(navamsa, "degree")
+        };
+    }
+
+    private void jaiminiEvidence(LinearLayout card, JSONObject result, String person) {
+        JSONObject advanced = result == null ? null : result.optJSONObject("advanced");
+        JSONObject phase2 = advanced == null ? null : advanced.optJSONObject("phase2");
+        if (phase2 == null) return;
+        addSubTitle(card, person + " · " + title("ஜைமினி சர காரகங்கள் & காரகாம்சம்",
+                "Jaimini Chara Karakas & Karakamsha"));
+        addObjectTable(card, phase2.optJSONArray("charaKarakas"),
+                new String[]{"karaka", "planet", "rasi", "degreeInSignDms"},
+                new String[]{title("காரகம்", "Karaka"), title("கிரகம்", "Planet"),
+                        title("ராசி", "Sign"), title("பாகை", "Degree")});
+        if (phase2.has("karakamsha")) {
+            addKeyValue(card, title("காரகாம்சம்", "Karakamsha"),
+                    HoroscopeText.word(phase2.optString("karakamsha", "—"), en));
+        }
     }
 
     private void strengthEvidence(LinearLayout card, JSONObject result, String person) {
@@ -628,6 +678,21 @@ final class MarriageCompatibilityReport {
                     new String[]{title("உபகிரகம்", "Upagraha"), title("ராசி", "Sign"),
                             title("பாகை", "Degree"), title("நட்சத்திரம்", "Nakshatra"), title("பாதம்", "Pada")});
         }
+        JSONObject avastha154 = advanced.optJSONObject("avastha154");
+        if (avastha154 != null) {
+            addSubTitle(card, person + " · " + title("விழிப்பு & மனநிலை அவஸ்தைகள்", "Alertness & Mood Avasthas"));
+            addObjectTable(card, avastha154.optJSONArray("alertness"),
+                    new String[]{"planet", "alertState", "moodState"},
+                    new String[]{title("கிரகம்", "Planet"), title("விழிப்பு நிலை", "Alertness"),
+                            title("மனநிலை", "Mood")});
+            addSubTitle(card, person + " · " + title("செயல் நிலை", "Activity State"));
+            addObjectTable(card, avastha154.optJSONArray("activity"),
+                    new String[]{"planet", "state", "meaning", "resultLevel", "house"},
+                    new String[]{title("கிரகம்", "Planet"), title("செயல்", "Activity"),
+                            title("விளக்கம்", "Meaning"), title("பலன் நிலை", "Result Level"),
+                            title("பாவம்", "House")});
+        }
+
         JSONObject phase2 = advanced.optJSONObject("phase2");
         JSONObject yogas = phase2 == null ? null : phase2.optJSONObject("yogas");
         JSONArray yogaItems = yogas == null ? null : yogas.optJSONArray("items");
