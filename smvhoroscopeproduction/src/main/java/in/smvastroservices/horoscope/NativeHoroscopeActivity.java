@@ -341,7 +341,15 @@ public final class NativeHoroscopeActivity extends Activity {
         resultHost = new LinearLayout(this);
         resultHost.setOrientation(LinearLayout.VERTICAL);
         page.addView(resultHost, params());
-        report = new HoroscopeReport(this, resultHost);
+        report = new HoroscopeReport(this, resultHost,
+                () -> {
+                    View fullScreen = report == null ? null : report.getStandaloneReportScreen();
+                    if (fullScreen != null) {
+                        currentScreen = SCREEN_HOROSCOPE;
+                        setContentView(fullScreen);
+                    }
+                },
+                () -> displayScreen(SCREEN_HOROSCOPE));
 
         // Equal-sized actions at the end of the report: Tamil label first, English second.
         reportActions = new LinearLayout(this);
