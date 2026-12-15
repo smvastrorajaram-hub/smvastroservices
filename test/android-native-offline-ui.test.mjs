@@ -733,6 +733,7 @@ test('Native Marriage Compatibility collects separate Bride/Groom data, calculat
   assert.match(report, /contains\(new int\[\]\{4,7,10,13,16,19,22,25\}, distance\)/);
   assert.match(report, /VEDHA_PAIRS/);
   assert.match(report, /YONI_ENEMIES/);
+  assert.match(report, /if \(a\.equals\(b\)\) return true/);
   assert.match(report, /Nadi Porutham/);
   assert.match(report, /private JSONArray dashaPeriods/);
   assert.match(report, /private JSONArray dashaSubPeriods/);
