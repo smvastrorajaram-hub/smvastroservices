@@ -530,21 +530,6 @@ public final class NativeHoroscopeActivity extends Activity {
         return (LinearLayout) scroll.getChildAt(0);
     }
 
-    private void openDeepMarriageMatching() {
-        if (marriageMatchingScreen == null) {
-            ScrollView scroll = createScrollPage();
-            LinearLayout body = scrollContent(scroll);
-            NativeUi.addHeader(body, this, "SMV HOROSCOPE", "திருமணப் பொருத்தம் / Marriage Matching");
-            addHomeAction(body, "‹ முகப்பிற்குத் திரும்பு / Back to Home", this::navigateBackInApp);
-            NativeUi.addCreamTitleBox(body, this,
-                    "ஆழ்ந்த திருமணப் பொருத்த ஆய்வு", "Deep Marriage Matching Analysis & Prediction");
-            marriageMatchingScreen = scroll;
-            marriageScreen = new MarriageMatchingScreen(this, scroll, body, englishResult);
-            if (runtime != null) marriageScreen.setRuntime(runtime);
-        }
-        navigateTo(SCREEN_MARRIAGE_MATCHING);
-    }
-
     private void openMarriageMethods(boolean advanced) {
         advancedMarriageMode = advanced;
         predictionMarriageMode = false;
@@ -689,14 +674,6 @@ public final class NativeHoroscopeActivity extends Activity {
     private void navigateTo(int target) {
         navigationStack.push(currentScreen);
         displayScreen(target);
-    }
-
-    private void navigateBackInApp() {
-        if (!navigationStack.isEmpty()) {
-            displayScreen(navigationStack.pop());
-            return;
-        }
-        displayScreen(SCREEN_HOME);
     }
 
     private void displayScreen(int screen) {
