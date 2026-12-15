@@ -780,10 +780,10 @@ public final class NativeHoroscopeActivity extends Activity {
             java.util.concurrent.CompletableFuture<JSONObject> groomCalc = runtime.calculateMatching(groomInput);
             java.util.concurrent.CompletableFuture<JSONObject> brideTransit = runtime.transit(brideTransitInput);
             java.util.concurrent.CompletableFuture<JSONObject> groomTransit = runtime.transit(groomTransitInput);
-            java.util.concurrent.CompletableFuture<JSONObject> brideGochara = runtime.gochara(
-                    createGocharaInput(brideTransitInput, brideCalc));
-            java.util.concurrent.CompletableFuture<JSONObject> groomGochara = runtime.gochara(
-                    createGocharaInput(groomTransitInput, groomCalc));
+            java.util.concurrent.CompletableFuture<JSONObject> brideGochara =
+                    calculateGocharaAsync(brideTransitInput, brideCalc);
+            java.util.concurrent.CompletableFuture<JSONObject> groomGochara =
+                    calculateGocharaAsync(groomTransitInput, groomCalc);
 
             java.util.concurrent.CompletableFuture.allOf(brideCalc, groomCalc, brideTransit,
                     groomTransit, brideGochara, groomGochara).whenComplete((ignored, error) -> runOnUiThread(() -> {
@@ -856,9 +856,34 @@ public final class NativeHoroscopeActivity extends Activity {
         return input;
     }
 
-    private JSONObject createGocharaInput(JSONObject transitInput,
-                                           java.util.concurrent.CompletableFuture<JSONObject> natalFuture) throws Exception {
-        JSONObject chart = natalFuture.join().optJSONObject("chart");
+    private java.util.concurrent.CompletableFuture<JSONObject> calculateGocharaAsync(
+            JSONObject transitInput, java.util.concurrent.CompletableFuture<JSONObject> natalFuture) {
+        java.util.concurrent.CompletableFuture<JSONObject> result = new java.util.concurrent.CompletableFuture<>();
+        natalFuture.whenComplete((natal, natalError) -> {
+            if (natalError != null) {
+                try { result.complete(new JSONObject().put("available", false).put("error", rootMessage(natalError))); }
+                catch (Exception ignored) { result.complete(new JSONObject()); }
+                return;
+            }
+            try {
+                JSONObject input = createGocharaInput(transitInput, natal);
+                runtime.gochara(input).whenComplete((value, error) -> {
+                    if (error == null && value != null) result.complete(value);
+                    else {
+                        try { result.complete(new JSONObject().put("available", false).put("error", rootMessage(error))); }
+                        catch (Exception ignored) { result.complete(new JSONObject()); }
+                    }
+                });
+            } catch (Exception error) {
+                try { result.complete(new JSONObject().put("available", false).put("error", rootMessage(error))); }
+                catch (Exception ignored) { result.complete(new JSONObject()); }
+            }
+        });
+        return result;
+    }
+
+    private JSONObject createGocharaInput(JSONObject transitInput, JSONObject natalResult) throws Exception {
+        JSONObject chart = natalResult == null ? null : natalResult.optJSONObject("chart");
         int moonRasi = chart == null ? -1 : HoroscopeText.rasiIndex(chart.optString("moonRasi"));
         if (moonRasi < 0) throw new IllegalArgumentException("Natal Moon Rasi is unavailable for Gochara comparison.");
         return new JSONObject()
