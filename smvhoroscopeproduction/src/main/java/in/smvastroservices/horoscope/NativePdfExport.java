@@ -20,8 +20,9 @@ import java.util.List;
 import java.util.TreeSet;
 
 /**
- * Writes an off-screen native View report to an A4 PDF with the same page-break rules the Horoscope report
- * uses: text and table borders stay vector-based and a page never ends in the middle of a row or heading.
+ * Writes off-screen Horoscope and Marriage Matching reports through one shared A4 vector-PDF
+ * layout and pagination engine. Text and table borders remain vector-based, and pages end at
+ * safe row, section or rendered-text-line boundaries rather than splitting table rows.
  */
 final class NativePdfExport {
     private static final int PAGE_WIDTH = 595;
