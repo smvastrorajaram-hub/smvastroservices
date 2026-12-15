@@ -249,7 +249,7 @@ public final class NativeHoroscopeActivity extends Activity {
         scroll.addView(page);
         NativeUi.addHeader(page, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
         NativeUi.addGap(page, this, 4);
-        horoscopeTierHeading = text("ஜாதகக் கணிப்பு\\nCreate Horoscope", 20, true);
+        horoscopeTierHeading = text("ஜாதகக் கணிப்பு\nCreate Horoscope", 20, true);
         horoscopeTierHeading.setGravity(android.view.Gravity.CENTER);
         horoscopeTierHeading.setTextColor(NativeUi.BRIGHT_BOLD_GOLD);
         horoscopeTierHeading.setPadding(0, dp(10), 0, dp(12));
@@ -453,8 +453,8 @@ public final class NativeHoroscopeActivity extends Activity {
 
         // Home contains only the two main headings. The next level is shown on a
         // separate screen after the user selects one of these headings.
-        addHomeAction(home, "ஜாதகக் கணிப்பு\\nCreate Horoscope", () -> navigateTo(SCREEN_HOROSCOPE_MENU));
-        addHomeAction(home, "திருமணப் பொருத்தம்\\nMarriage Compatibility", () -> navigateTo(SCREEN_MARRIAGE_MENU));
+        addHomeAction(home, "ஜாதகக் கணிப்பு\nCreate Horoscope", () -> navigateTo(SCREEN_HOROSCOPE_MENU));
+        addHomeAction(home, "திருமணப் பொருத்தம்\nMarriage Compatibility", () -> navigateTo(SCREEN_MARRIAGE_MENU));
         return scroll;
     }
 
@@ -463,9 +463,9 @@ public final class NativeHoroscopeActivity extends Activity {
         LinearLayout body = scrollContent(scroll);
         NativeUi.addHeader(body, this, "SMV HOROSCOPE", "ஜாதகக் கணிப்பு / Create Horoscope");
         NativeUi.addCreamTitleBox(body, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
-        addHomeAction(body, "அடிப்படை ஜாதகம்\\nBasic Horoscope", () -> openHoroscopeTier(0));
-        addHomeAction(body, "மேம்பட்ட ஜாதகம்\\nAdvanced Horoscope", () -> openHoroscopeTier(1));
-        addHomeAction(body, "ஜாதக பலன்கள்\\nHoroscope Results", () -> openHoroscopeTier(2));
+        addHomeAction(body, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
+        addHomeAction(body, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));
+        addHomeAction(body, "ஜாதக பலன்கள்\nHoroscope Results", () -> openHoroscopeTier(2));
         return scroll;
     }
 
@@ -474,11 +474,11 @@ public final class NativeHoroscopeActivity extends Activity {
         LinearLayout body = scrollContent(scroll);
         NativeUi.addHeader(body, this, "SMV HOROSCOPE", "திருமணப் பொருத்தம் / Marriage Compatibility");
         NativeUi.addCreamTitleBox(body, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
-        addHomeAction(body, "அடிப்படை திருமணப் பொருத்தம்\\nBasic Marriage Compatibility",
+        addHomeAction(body, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
                 () -> openMarriageMethods(false));
-        addHomeAction(body, "மேம்பட்ட திருமணப் பொருத்தம்\\nAdvanced Marriage Compatibility",
+        addHomeAction(body, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
                 () -> openDeepMarriageMatching(false));
-        addHomeAction(body, "திருமணப் பொருத்த பலன்கள்\\nMarriage Compatibility Predictions",
+        addHomeAction(body, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
                 () -> openDeepMarriageMatching(true));
         return scroll;
     }
@@ -487,7 +487,7 @@ public final class NativeHoroscopeActivity extends Activity {
         selectedHoroscopeTier = Math.max(0, Math.min(2, tier));
         String[] tamil = {"அடிப்படை ஜாதகம்", "மேம்பட்ட ஜாதகம்", "ஜாதக பலன்கள்"};
         String[] english = {"Basic Horoscope", "Advanced Horoscope", "Horoscope Results"};
-        horoscopeTierHeading.setText(tamil[selectedHoroscopeTier] + "\\n" + english[selectedHoroscopeTier]);
+        horoscopeTierHeading.setText(tamil[selectedHoroscopeTier] + "\n" + english[selectedHoroscopeTier]);
         navigateTo(SCREEN_HOROSCOPE);
     }
 
