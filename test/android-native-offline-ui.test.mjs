@@ -734,7 +734,7 @@ test('Native Marriage Compatibility collects separate Bride/Groom data, calculat
   assert.match(report, /VEDHA_PAIRS/);
   assert.match(report, /YONI_ENEMIES/);
   assert.match(report, /Nadi Porutham/);
-  assert.match(report, /private void dashaPeriods/);
+  assert.match(report, /private JSONArray dashaPeriods/);
   assert.match(report, /private JSONArray dashaSubPeriods/);
   assert.match(report, /individualized narrative Prediction Engine is not yet connected/);
 });
