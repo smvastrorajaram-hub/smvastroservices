@@ -18,7 +18,7 @@ test('all three production APKs exclude WebView Activities and compile only nati
     const manifest = await read(product.manifest);
     const nativeActivity = await read(product.activity);
     if (product.hasLegacyWebViewMainActivity === false) {
-      assert.doesNotMatch(gradle, /exclude "\\*\\*\\/MainActivity\\.java"/);
+      assert.equal(gradle.includes('exclude "**/MainActivity.java"'), false);
       await assert.rejects(
         read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'),
         error => error && error.code === 'ENOENT'
