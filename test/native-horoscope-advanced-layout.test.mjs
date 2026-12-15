@@ -36,6 +36,14 @@ test('the full Niryaana Shoola schedule is not repeated in Chart Analysis', () =
   assert.ok(!source.includes('addTimingRows'));
 });
 
+test('each available Dasa exposes current and next periods from its existing dates', () => {
+  assert.ok(source.includes('Period Status'));
+  assert.ok(source.includes('isCurrentPeriod(start, end, today)'));
+  assert.ok(source.includes('private String utcToday()'));
+  assert.ok(source.includes('optJSONArray("antardasas")'));
+  assert.ok(source.includes('Current / Next Bhukti – Antaram'));
+});
+
 test('divisional chart UI continues to render the selected Varga only', () => {
   assert.ok(source.includes('selectedHost.removeAllViews();'));
   assert.ok(source.includes('renderVarga(selectedHost, vargas.optJSONObject(position));'));
