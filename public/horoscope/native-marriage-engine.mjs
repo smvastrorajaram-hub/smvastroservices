@@ -20,7 +20,8 @@ import './smv-deep-english.js';
 import installMatchingEngine from 'smv-deep-matching-engine-source';
 import {
   poruthamReport, manualMoonLongitude, isManualSelectionValid,
-  STAR_NAMES_TA, STAR_NAMES_EN, SIGN_NAMES_TA, SIGN_NAMES_EN
+  STAR_NAMES_TA, STAR_NAMES_EN, SIGN_NAMES_TA, SIGN_NAMES_EN,
+  appendRajjuExceptionNote
 } from './native-marriage-porutham.mjs';
 
 // The marriage-relevant areas out of the 43 Deep Prediction areas, in reading order.
@@ -236,12 +237,14 @@ export async function matchMarriage(input, helpers) {
     refMs, startMs, language,
     names: {B: bridePerson.name, G: groomPerson.name}
   });
+  const porutham = poruthamFromCharts(brideChart, groomChart, language);
+  const deepReport = appendRajjuExceptionNote(plainReport(report), porutham);
   return {
     ok: true, mode: 'full', language, refMs, startMs: startMs == null ? null : startMs,
     bride: summarize(brideChart, language, 'bride'),
     groom: summarize(groomChart, language, 'groom'),
-    porutham: poruthamFromCharts(brideChart, groomChart, language),
-    deep: plainReport(report),
+    porutham,
+    deep: deepReport,
     lifeAreaIds: MARRIAGE_LIFE_AREAS.slice()
   };
 }

@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA
+  poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA,
+  appendRajjuExceptionNote
 } from '../public/horoscope/native-marriage-porutham.mjs';
 import { writeDeepMatchingModule } from '../scripts/native-deep-matching-source.mjs';
 
@@ -75,6 +76,59 @@ test('Rajju Aroha/Avaroha cancellation applies only to opposite-direction stars 
   assert.doesNotMatch(shiro.rows[8].detail, /ஆரோகண\/அவரோகண விதிவிலக்கு/);
 });
 
+test('Deep Matching displays the applied Aroha/Avaroha Rajju exception in the 11-factor Porutham section', () => {
+  const tamilPorutham = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(0, 1),
+    groomMoonLongitude: manualMoonLongitude(3, 7),
+    language: 'ta'
+  });
+  const tamilDeep = {
+    sections: [
+      {id: 'porutham', title: 'நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்', paragraphs: ['ஏற்கெனவே உள்ள பொருத்த விளக்கம்.']},
+      {id: 'summary', title: 'ஒட்டுமொத்தச் சுருக்கம்', paragraphs: ['சுருக்க உரை.']}
+    ]
+  };
+  const withTamilException = appendRajjuExceptionNote(tamilDeep, tamilPorutham);
+  assert.equal(tamilPorutham.total, 10);
+  assert.equal(tamilPorutham.rows[8].ok, true);
+  assert.match(withTamilException.sections[0].paragraphs.at(-1), /ஆரோகண–அவரோகண விதிவிலக்கு பொருந்துகிறது/);
+  assert.match(withTamilException.sections[0].paragraphs.at(-1), /சிரசு ரஜ்ஜுவுக்கு இந்த விதிவிலக்கு கிடையாது/);
+  assert.deepEqual(withTamilException.sections[1].paragraphs, ['சுருக்க உரை.']);
+  assert.equal(withTamilException.sections[0].paragraphs.length, 2,
+    'The explanatory note is appended exactly once.');
+
+  const englishPorutham = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(0, 1),
+    groomMoonLongitude: manualMoonLongitude(3, 7),
+    language: 'en'
+  });
+  const englishDeep = appendRajjuExceptionNote({
+    sections: [{id: 'porutham', paragraphs: []}]
+  }, englishPorutham);
+  assert.match(englishDeep.sections[0].paragraphs[0], /Aroha\/Avaroha exception is applied/);
+  assert.match(englishDeep.sections[0].paragraphs[0], /does not apply to Shiro Rajju/);
+});
+
+test('Deep Matching does not show an Aroha/Avaroha exception note when no exception was applied', () => {
+  const sameDirection = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(0, 0),
+    groomMoonLongitude: manualMoonLongitude(4, 9),
+    language: 'ta'
+  });
+  const sameDirectionDeep = {sections: [{id: 'porutham', paragraphs: ['original']}]};
+  appendRajjuExceptionNote(sameDirectionDeep, sameDirection);
+  assert.deepEqual(sameDirectionDeep.sections[0].paragraphs, ['original']);
+
+  const shiro = poruthamReport({
+    brideMoonLongitude: manualMoonLongitude(1, 4),
+    groomMoonLongitude: manualMoonLongitude(6, 13),
+    language: 'ta'
+  });
+  const shiroDeep = {sections: [{id: 'porutham', paragraphs: ['original']}]};
+  appendRajjuExceptionNote(shiroDeep, shiro);
+  assert.deepEqual(shiroDeep.sections[0].paragraphs, ['original']);
+});
+
 test('native star-only mode accepts only Rasi and Nakshatra pairs that really overlap', () => {
   assert.equal(STAR_NAMES_EN.length, 27);
   assert.equal(STAR_NAMES_TA.length, 27);
@@ -121,6 +175,7 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   }
   const engine = await read('public/horoscope/native-marriage-engine.mjs');
   assert.match(engine, /matchingOnly:\s*true/);
+  assert.match(engine, /appendRajjuExceptionNote\(plainReport\(report\), porutham\)/);
   assert.match(engine, /MARRIAGE_LIFE_AREAS/);
   const build = await read('scripts/build-native-engine-bundles.mjs');
   assert.match(build, /--alias:/);
