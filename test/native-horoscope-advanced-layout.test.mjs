@@ -214,9 +214,9 @@ test('Native Advanced Analysis renders Avastha arrays, SAV Rasi chart and three 
     'The complete Activity JSON array must not be printed as raw text.');
   assert.ok(source.includes('addSarvaChart(card, av == null ? null : av.optJSONArray("sarva"))'));
   assert.ok(source.includes('chart.setChart(chartStyle, -1, title("சர்வாஷ்டக வர்க்கம்", "Sarvashtakavarga")'));
-  assert.ok(source.includes('Temporary Friendship / Enmity — 9 × 9'));
-  assert.ok(source.includes('Permanent (Natural) Friendship / Enmity — 9 × 9'));
-  assert.ok(source.includes('Panchadha Maitri — 9 × 9'));
+  assert.ok(source.includes('title("தற்காலிக நட்பு", "Temporary Friendship")'));
+  assert.ok(source.includes('title("நிரந்தர நட்பு", "Permanent Friendship")'));
+  assert.ok(source.includes('title("பஞ்சாத நட்பு", "Panchadha Friendship")'));
   assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "temporary")'));
   assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "natural")'));
   assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "compound")'));
@@ -547,7 +547,7 @@ test('Numerology is rendered as one table rather than multiple sub-sub headings'
 test('Tamil Avastha results do not mix English-only source commentary', () => {
   assert.ok(source.includes('localizedAvasthaValue(field, text)'));
   for (const tamil of ['பால','குமார','யுவ','விருத்த','மிருத','உச்சம்','சுய ராசி',
-    'ஜாக்ரித — விழிப்பு','ஸ்வப்ன — கனவு','சுஷுப்த — உறக்கம்','தீப்த — ஒளிமை',
+    'ஜாக்ரித — விழிப்பு','ஸ்வப்ன — கனவு','சுஷுப்த — உறக்க நிலை; மிகக் குறைந்த பலன்','தீப்த — ஒளிமை',
     'சாந்த — அமைதி','துக்கித — துயரம்','சேஷ்டை','திருஷ்டி','விசேஷ்டை']) {
     assert.ok(source.includes(tamil), 'Missing Tamil Avastha label: ' + tamil);
   }
@@ -563,6 +563,7 @@ test('Website curated C.G. Rajan, B.V. Raman and PVR Ayurdaya results are repres
   const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
   const cg = readFileSync(new URL('../public/horoscope/offline/cg-rajan-ayurdaya-pinda.browser.mjs', import.meta.url), 'utf8');
   const bv = readFileSync(new URL('../public/horoscope/offline/bv-raman-ayurdaya-report.browser.mjs', import.meta.url), 'utf8');
+  const bvCore = readFileSync(new URL('../public/horoscope/offline/bv-raman-hpa-ayurdaya-combined.browser.mjs', import.meta.url), 'utf8');
   assert.ok(engine.includes("from './offline/cg-rajan-ayurdaya-pinda.browser.mjs'"));
   assert.ok(engine.includes("from './offline/bv-raman-ayurdaya-report.browser.mjs'"));
   assert.ok(engine.includes('cgRajanCompareGrahas(source)'));
@@ -571,7 +572,8 @@ test('Website curated C.G. Rajan, B.V. Raman and PVR Ayurdaya results are repres
   assert.ok(cg.includes('Customer-visible single-method Ayurdaya arithmetic'));
   assert.ok(cg.includes('export function cgRajanAyurdayaReportHtml'));
   assert.ok(bv.includes('export function bvRamanAyurdayaReportHtml'));
-  assert.ok(bv.includes('customerDisplayAllowed: false'));
+  assert.ok(bvCore.includes('customerDisplayAllowed: false'),
+    'The underlying B.V. Raman research engine must withhold customer-facing lifespan output.');
   assert.ok(bv.includes('RULE_LABELS_TA[rule.id]'));
   assert.ok(source.includes('addCGRajanAyurdaya(card, cgRajan)'));
   assert.ok(source.includes('addBVRamanAyurdaya(card, bvRaman)'));
@@ -625,7 +627,8 @@ test('Tamil advanced report localizes remaining direct Rasi, Nakshatra and speci
   assert.ok(source.includes('displayArray(signs, "signs")'));
   assert.ok(source.includes('displayArray(item.optJSONArray("relatedVimshottariNakshatras")'));
   assert.ok(source.includes('private String rasiValue(Object value)'));
-  assert.ok(source.includes('return en ? raw : HoroscopeText.word(raw, false)'));
+  assert.ok(source.includes('return HoroscopeText.word(raw, en);'),
+    'Rasi strings must be localized through the shared language-aware helper.');
 });
 
 test('Mantra Roman letters are explicitly identified as Sanskrit phonetic transliteration', () => {
