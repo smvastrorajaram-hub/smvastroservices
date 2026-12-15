@@ -426,7 +426,7 @@ test('SMV HOROSCOPE Basic Marriage star and birth-detail paths both calculate Po
   assert.ok(engine.includes("if (input.mode === 'basicBirth')"));
   assert.ok(engine.includes('porutham: poruthamFromCharts(brideChart, groomChart, language)'));
   assert.ok(report.includes('if ("basicBirth".equals(result.optString("mode")))'));
-  assert.ok(report.includes('if (porutham != null) poruthamBlock(basic, porutham, bride, groom, true)'));
+  assert.ok(report.includes('if (porutham != null) poruthamBlock(basic, porutham, bride, groom)'));
   assert.ok(nativeUi.includes('public static void styleSpinner(Spinner spinner)'));
   assert.ok(screen.includes('boolean handleBackPressed()'));
   assert.doesNotMatch(activity, /Back to Home|Back to Inputs|முகப்பிற்குத் திரும்பு|உள்ளீட்டிற்குத் திரும்பு/);

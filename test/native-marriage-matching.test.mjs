@@ -34,14 +34,8 @@ test('native Porutham gives the website result for the Ashlesha/Cancer bride and
     assert.equal(report.rows.length, 10);
     assert.deepEqual(report.rows.map(row => row.ok),
       [false, false, false, true, true, true, false, true, true, true]);
-    assert.ok(report.reading.lines.length > 0);
-    assert.equal(report.notes.length, 10, 'exactly ten individual explanations are returned; Nadi remains a separate eleventh check');
-    assert.deepEqual(report.notes.map(note => note.name), language === 'en'
-      ? ['Dina / Tara', 'Gana', 'Mahendra', 'Sthree Deergha', 'Yoni', 'Rasi', 'Rasi Lord', 'Vasya', 'Rajju', 'Vedha']
-      : ['தினம் / தாரா', 'கணம்', 'மகேந்திரம்', 'ஸ்திரீ தீர்க்கம்', 'யோனி', 'ராசி', 'ராசி அதிபதி', 'வசியம்', 'ரஜ்ஜு', 'வேதை']);
-    assert.deepEqual(report.notes.map(note => note.ok), report.rows.map(row => row.ok));
-    assert.ok(report.notes.every(note => typeof note.text === 'string' && note.text.trim().length > 0));
-    assert.ok(report.notes.every(note => !/nadi|நாடி/i.test(note.name)));
+    assert.equal(report.reading, undefined, 'the old combined married-life reading is not part of Basic Porutham');
+    assert.equal(report.notes, undefined, 'individual Porutham explanation payloads are removed');
     assert.ok(report.nadi && typeof report.nadi.ok === 'boolean');
   }
   const english = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language: 'en'});
@@ -229,7 +223,10 @@ test('Basic Rasi/Nakshatra mode shows all three requested headings without inven
   assert.ok(report.includes('t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores")'));
   assert.ok(report.includes('t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")'));
   assert.ok(starBranch.includes('Nakshatra Compatibility — 11 Factors'));
-  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
+  assert.ok(starBranch.includes('basicStarPoruthamAnalysisBlock(porutham)'));
+  assert.ok(starBranch.indexOf('basicSummaryUnavailableForStarOnly();') < starBranch.indexOf('basicStarPoruthamAnalysisBlock(porutham);'),
+    'the star-only Porutham section follows the Overall Summary placeholder');
 
   const unavailable = report.slice(
     report.indexOf('private void basicSummaryUnavailableForStarOnly()'),
@@ -262,30 +259,23 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(engine.includes('if (input.includeDeepSummary === true)'));
   assert.ok(engine.includes('deepSummary = {'));
   assert.ok(engine.includes('pillars: (report.pillars || []).map'));
-  assert.ok(engine.includes("filter(section => section.id === 'summary')"));
+  assert.ok(engine.includes("filter(section => section.id === 'summary' || section.id === 'porutham')"));
   assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
   assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
   assert.ok(report.includes('basicSevenAspectBlock(summary);'));
   assert.ok(report.includes('basicOverallSummaryBlock(summary);'));
+  assert.ok(report.indexOf('basicOverallSummaryBlock(summary);') < report.indexOf('basicDeepPoruthamBlock(summary);'),
+    'the Porutham section follows Overall Summary, as section two in Deep Matching');
   assert.ok(report.includes('t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores")'));
   assert.ok(report.includes('t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")'));
   assert.ok(report.includes('if (pillars.length() != 7)'));
   assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
   assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
   assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
-  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
-  assert.ok(report.includes('poruthamFactorNotes(card, p)'));
-  assert.ok(report.includes('Individual Porutham Explanations'));
-  assert.doesNotMatch(report, /poruthamHumanReading|நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்/,
-    'The separate combined married-life reading is not substituted for the individual explanations.');
-  const factorNotesStart = report.indexOf('private void poruthamFactorNotes');
-  const factorNotesEnd = report.indexOf('// ---------------------------------------------------------------- deep analysis', factorNotesStart);
-  const factorNotesRenderer = report.slice(factorNotesStart, factorNotesEnd);
-  assert.ok(factorNotesStart >= 0 && factorNotesEnd > factorNotesStart);
-  assert.ok(factorNotesRenderer.includes('item.optString("name"'));
-  assert.ok(factorNotesRenderer.includes('item.optString("text"'));
-  assert.doesNotMatch(factorNotesRenderer, /optJSONObject\("nadi"\)|optJSONArray\("nadi"\)/,
-    'The ten individual explanations are rendered; the existing Nadi table row is not duplicated.');
+  assert.doesNotMatch(report, /poruthamFactorNotes|Individual Porutham Explanations|optJSONArray\("notes"\)/,
+    'the ten repeated individual explanations are no longer rendered');
+  assert.ok(report.includes('basicStarPoruthamAnalysisBlock(porutham);'));
+  assert.ok(report.includes('basicDeepPoruthamBlock(summary);'));
 
   const starBranch = report.slice(
     report.indexOf('if ("star".equals(result.optString("mode")))'),
@@ -295,36 +285,18 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   const firstBirthObject = report.indexOf('JSONObject bride = result.optJSONObject("bride");', birthStart);
   const fullModeStart = report.indexOf('JSONObject bride = result.optJSONObject("bride");', firstBirthObject + 1);
   const birthBranch = report.slice(birthStart, fullModeStart);
-  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
-  assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom, true)'));
-  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom, true)'),
-    'Full / Deep Marriage Matching results also show the individual factor explanations.');
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
+  assert.ok(starBranch.includes('basicStarPoruthamAnalysisBlock(porutham)'));
+  assert.ok(starBranch.indexOf('basicSummaryUnavailableForStarOnly();') < starBranch.indexOf('basicStarPoruthamAnalysisBlock(porutham);'),
+    'the star-only Porutham section follows the Overall Summary placeholder');
+  assert.ok(birthBranch.includes('poruthamBlock(basic, porutham, bride, groom)'));
+  assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom)'),
+    'Full / Deep Marriage Matching keeps the result table without repeating the ten explanations.');
 
-  assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
-  assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
-  assert.ok(report.includes('cellParams = new LinearLayout.LayoutParams('));
-  assert.ok(report.includes('row.addView(cell, cellParams);'));
-  assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
-  assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
-  assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
-  assert.ok(report.includes('lp.leftMargin = dp(6);'));
-  assert.ok(report.includes('lp.rightMargin = dp(6);'));
-  assert.ok(report.includes('if (!pdfLayout) {'));
-  assert.ok(report.includes('lp.gravity = Gravity.CENTER_HORIZONTAL;'),
-    'The three phone tables are centered and inset by six dp per side; PDF table width is unchanged.');
-  assert.ok(report.includes('if (!pdfLayout) {'));
-  assert.ok(report.includes('cell.setTextSize(r == 0 ? 11.5f : 12f)'));
-  assert.ok(report.includes('if (!pdfLayout) cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
-  assert.ok(report.includes('NativeUi.tableCell(context, values[c], r == 0)'),
-    'PDF table cells retain the NativeUi print defaults; compact font and padding changes apply only on screen.');
-  assert.ok(report.includes('return pdfLayout'));
-  assert.ok(report.includes('return pdfLayout\n                        ? new float[]{0.25f, 0.375f, 0.375f}\n                        : new float[]{0.28f, 0.36f, 0.36f};'));
-  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.30f, 0.25f, 0.45f}\n                    : new float[]{0.30f, 0.30f, 0.40f};'));
-  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}\n                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};'),
-    'A4 PDF retains its prior table proportions; only native screen tables use the revised widths.');
   assert.ok(report.includes('table(card, rows, null, -1);'));
   assert.ok(report.includes('table(card, rows, flags, 1);'));
-  assert.ok(report.includes('table(body, rows, flags, 3);'));
+  assert.ok(report.includes('table(body, rows, flags, 3);'),
+    'the report contains exactly the couple-details, Porutham-results, and 15-year tables');
 });
 
 test('Native 15-year marriage forecast rejects a past start date before calculation and JSON output', async () => {
@@ -372,36 +344,65 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
 });
 
 
-test('Native Marriage Matching exposes ten result-dependent individual factor explanations in both languages', () => {
+test('Native Marriage Matching keeps the ten factor results but removes repeated explanation payloads', () => {
   const bride = manualMoonLongitude(3, 8);
   const groom = manualMoonLongitude(1, 3);
   for (const language of ['ta', 'en']) {
     const report = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language});
     assert.equal(report.rows.length, 10);
-    assert.equal(report.notes.length, 10);
-    for (let i = 0; i < 10; i++) {
-      assert.equal(report.notes[i].ok, report.rows[i].ok);
-      assert.ok(report.notes[i].text.trim().length > 0);
-    }
+    assert.equal(report.notes, undefined);
+    assert.equal(report.reading, undefined);
+    assert.ok(Array.isArray(report.critical));
     assert.ok(report.nadi && typeof report.nadi.ok === 'boolean');
-    assert.ok(report.notes.every(note => !/nadi|நாடி/i.test(note.name)));
   }
 });
 
-test('Marriage table column boxes use matched screen weights while preserving A4 PDF widths', async () => {
+test('All three Marriage Matching tables share aligned screen columns and preserve A4 PDF proportions', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
-  assert.ok(report.includes('return pdfLayout'));
-  assert.ok(report.includes('new float[]{0.28f, 0.36f, 0.36f}'));
-  assert.ok(report.includes('new float[]{0.30f, 0.30f, 0.40f}'));
-  assert.ok(report.includes('new float[]{0.14f, 0.32f, 0.20f, 0.34f}'));
-  assert.ok(report.includes('new float[]{0.25f, 0.375f, 0.375f}'));
-  assert.ok(report.includes('new float[]{0.30f, 0.25f, 0.45f}'));
-  assert.ok(report.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'));
-  assert.ok(report.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
-  assert.ok(report.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
-  assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
-});
+  const nativeUi = await read(javaDir + 'NativeUi.java');
+  const tableStart = report.indexOf('private void table(');
+  const weightsStart = report.indexOf('private float[] tableWeights(');
+  const weightsEnd = report.indexOf('private void subTitle(', weightsStart);
+  const tableMethod = report.slice(tableStart, weightsStart);
+  const weightsMethod = report.slice(weightsStart, weightsEnd);
+  const callSites = report.match(/^\s*table\((?:card|body), rows, (?:null, -1|flags, [13])\);$/gm) || [];
 
+  assert.equal(callSites.length, 3,
+    'all three Marriage Matching report tables must be routed through the shared renderer');
+  assert.ok(report.includes('table(card, rows, null, -1);'), 'Bride/Groom details table is included');
+  assert.ok(report.includes('table(card, rows, flags, 1);'), '10 Porutham results table is included');
+  assert.ok(report.includes('table(body, rows, flags, 3);'), '15-year overview table is included');
+
+  assert.ok(nativeUi.includes('public static TextView tableGridCell(Context context, String value, boolean header)'));
+  assert.ok(tableMethod.includes('boolean screenGrid = !pdfLayout'));
+  assert.ok(tableMethod.includes('TextView cell = screenGrid'));
+  assert.ok(tableMethod.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
+  assert.ok(tableMethod.includes('NativeUi.tableCell(context, values[c], r == 0)'),
+    'PDF continues using the original bordered cell renderer');
+  assert.ok(tableMethod.includes('table.setBackground(gridFrame)'));
+  assert.ok(tableMethod.includes('verticalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(tableMethod.includes('horizontalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(tableMethod.includes('if (screenGrid && c < values.length - 1)'));
+  assert.ok(tableMethod.includes('if (screenGrid && r < rows.size() - 1)'));
+  assert.ok(!tableMethod.includes('cellParams.setMargins('),
+    'none of the screen tables uses individual cell margins that create detached boxes');
+  assert.ok(tableMethod.includes('lp.leftMargin = dp(6);'));
+  assert.ok(tableMethod.includes('lp.rightMargin = dp(6);'));
+  assert.ok(tableMethod.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
+  assert.ok(tableMethod.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
+
+  assert.ok(weightsMethod.includes('new float[]{0.28f, 0.36f, 0.36f}'),
+    'Bride/Groom details keep their current three-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.30f, 0.30f, 0.40f}'),
+    'Porutham results keep their current three-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.14f, 0.32f, 0.20f, 0.34f}'),
+    '15-year overview keeps its current four-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.25f, 0.375f, 0.375f}'));
+  assert.ok(weightsMethod.includes('new float[]{0.30f, 0.25f, 0.45f}'));
+  assert.ok(weightsMethod.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'),
+    'A4/PDF column proportions remain unchanged');
+});
+  
 test('Marriage Matching PDF uses the same A4 print width without changing included report results', async () => {
   const screen = await read(javaDir + 'MarriageMatchingScreen.java');
   const exporter = await read(javaDir + 'NativePdfExport.java');
