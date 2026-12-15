@@ -48,3 +48,46 @@ test('divisional chart UI continues to render the selected Varga only', () => {
   assert.ok(source.includes('selectedHost.removeAllViews();'));
   assert.ok(source.includes('renderVarga(selectedHost, vargas.optJSONObject(position));'));
 });
+
+
+test('Native Prediction report groups all 43 areas into the requested 11 categories', async () => {
+  const renderer = await readFile(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java',
+    import.meta.url
+  ), 'utf8');
+  const ids = [
+    'career', 'jobchange', 'govjob', 'business', 'tech', 'medprof', 'teaching', 'arts', 'skills',
+    'finance', 'invest', 'expense', 'debt',
+    'agri', 'property', 'vehicle', 'inherit',
+    'marriage', 'spouse', 'love',
+    'family', 'parents', 'father', 'mother', 'siblings', 'friends',
+    'children', 'education', 'highered', 'exams',
+    'health', 'mind', 'personality', 'travel', 'foreign',
+    'status', 'fortune', 'spiritual', 'politics', 'turning', 'legal', 'doshas', 'later'
+  ];
+  assert.equal(ids.length, 43);
+  for (const id of ids) assert.ok(renderer.includes('"' + id + '"'), 'Missing native area ' + id);
+  assert.equal((renderer.match(/new Category\(/g) || []).length, 11);
+  assert.ok(renderer.includes('body.setVisibility(pdfLayout ? View.VISIBLE : View.GONE)'));
+  assert.ok(renderer.includes('trigger.setOnClickListener'));
+  assert.ok(renderer.includes('Calculation Evidence'));
+  assert.ok(renderer.includes('area.optJSONArray("sections")'));
+});
+
+test('Native Horoscope requests Predictions on demand and waits before PDF export', async () => {
+  const activity = await readFile(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  const runtime = await readFile(new URL(
+    '../smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(activity.includes('if (selectedHoroscopeTier >= 2) ensurePredictions();'));
+  assert.ok(activity.includes('runtime.predictAll(chart, options)'));
+  assert.ok(activity.includes('targetResult.put("predictions", predictions)'));
+  assert.ok(activity.includes('predictionCalculationBusy'));
+  assert.ok(activity.includes('Download the PDF after all 43 predictions are ready.'));
+  assert.ok(runtime.includes('CompletableFuture<JSONObject> predictAll(JSONObject chart, JSONObject options)'));
+  assert.ok(runtime.includes('SMVNativeHoroscope.predictAll'));
+});
