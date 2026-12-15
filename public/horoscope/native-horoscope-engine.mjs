@@ -5,6 +5,20 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
+import {matchMarriage, marriageLifeResults} from './native-marriage-engine.mjs';
+import './smv-deep-core.js';
+import './smv-deep-common.js';
+import './smv-deep-career-bank.js';
+import './smv-deep-career.js';
+import './smv-deep-career-timing.js';
+import './smv-deep-ingress.js';
+import './smv-deep-bank.js';
+import './smv-deep-domains.js';
+import './smv-deep-engine.js';
+import './smv-deep-hooks.js';
+import './smv-deep-timing.js';
+import './smv-deep-predict.js';
+import './smv-deep-english.js';
 
 // The Android JavaScriptSandbox isolate is a bare V8 context. The shared
 // Saturn timeline yields with setTimeout(0) between search steps; provide a
@@ -106,6 +120,46 @@ export async function calculate(input) {
   return result;
 }
 
+/**
+ * Generate the existing 43 life-area predictions for the native report.
+ * This is the same rule engine used by the web/PWA, imported without its DOM UI.
+ * Returns JSON-safe report sections only; the internal calculation model is not exposed.
+ */
+export function predictAll(chart, options = {}) {
+  if (!chart || typeof chart !== 'object' || !chart.lagna || !Array.isArray(chart.planets)) {
+    throw new TypeError('A complete native Horoscope chart is required for Predictions.');
+  }
+  const deep = globalThis.SMVDeep;
+  if (!deep?.core?.buildModel || !deep?.engine?.predictAll || !globalThis.SMVDeepEnglish?.build) {
+    throw new Error('The SMV 43-domain Prediction Engine is not fully initialized.');
+  }
+  const language = String(options.language || options.lang || 'ta').toLowerCase() === 'en' ? 'en' : 'ta';
+  const refMs = Number(options.refMs) > 0 ? Number(options.refMs) : Date.now();
+  const name = String(options.name || chart.nativeName || chart.birthName || '');
+  const model = deep.core.buildModel(chart, {refMs, name});
+  const result = deep.engine.predictAll(chart, {
+    model,
+    refMs,
+    name,
+    gender: String(options.gender || ''),
+    language,
+    years: Math.max(1, Math.min(15, Number(options.years) || 10)),
+    shareNarrator: true
+  });
+  const areas = result?.areas;
+  const order = Array.isArray(result?.order) ? result.order : [];
+  if (order.length !== 43 || !areas || order.some(id => !areas[id]?.sections?.length)) {
+    throw new Error('The 43-domain Prediction Engine returned an incomplete report.');
+  }
+  return {
+    available: true,
+    language,
+    generatedAt: new Date(refMs).toISOString(),
+    order,
+    areas
+  };
+}
+
 // Birth-chart Gochara periods used by the native Basic Calculation report:
 // Saturn special periods (Sade Sati / Ashtama / Ardhashtama / Kantaka) from
 // the natal Moon Rasi, plus the next favourable Jupiter transit period.
@@ -146,4 +200,16 @@ export async function gochara(input) {
   };
 }
 
-globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, resolveBirthTime, gochara});
+// Marriage Matching (native): Nakshatra Porutham + Deep Marriage Matching Analysis + the marriage-relevant
+// life results of both partners. Both calls reuse the chart calculation above and return plain JSON.
+export async function marriage(input) {
+  await initialize();
+  return matchMarriage(input, {calculate});
+}
+
+export async function marriageLife(input) {
+  await initialize();
+  return marriageLifeResults(input, {calculate});
+}
+
+globalThis.SMVNativeHoroscope = Object.freeze({initialize, calculate, predictAll, resolveBirthTime, gochara, marriage, marriageLife});
