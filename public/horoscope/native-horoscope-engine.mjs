@@ -7,6 +7,7 @@ import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.brows
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
 import {cgRajanCompareGrahas, cgRajanSelectAyurdayaMethod} from './offline/cg-rajan-ayurdaya-pinda.browser.mjs';
 import {bvRamanAyurdayaResearchResult} from './offline/bv-raman-ayurdaya-report.browser.mjs';
+import {calculateSodhyaPindaTransitWindows} from './offline/pvr-longevity-sodhya-timing.browser.mjs';
 import {matchMarriage, marriageLifeResults} from './native-marriage-engine.mjs';
 import './smv-deep-core.js';
 import './smv-deep-common.js';
@@ -118,6 +119,28 @@ export async function calculate(input) {
   // contract at the native boundary. The Website/PWA Swiss engine uses the
   // same helper directly; this adapter does not alter longitudes or ephemeris.
   applyNativeNodeRelationships(result.chart);
+
+  // Match the Website's PVR §25.6 calendar: use the Sodhya-Pinda-derived
+  // target nakshatra/rasi rows and calculate actual Saturn/Jupiter crossings
+  // with the same local Lahiri Swiss Ephemeris over the next 15 IST years.
+  // This is deliberately best-effort so an unavailable transit ephemeris does
+  // not block the natal chart or the rest of the Advanced Analysis report.
+  const pvrEventTiming = result.phase4?.pvrResearch?.sodhyaPindaEventTiming;
+  if (Array.isArray(pvrEventTiming?.rows) && pvrEventTiming.rows.length) {
+    try {
+      pvrEventTiming.transitCalendarStatus = 'loading';
+      pvrEventTiming.transitCalendar = await calculateSodhyaPindaTransitWindows(
+        pvrEventTiming.rows,
+        {utcOffsetMinutes: 330}
+      );
+      pvrEventTiming.transitCalendarStatus = 'complete';
+      delete pvrEventTiming.transitCalendarError;
+    } catch (error) {
+      pvrEventTiming.transitCalendarStatus = 'failed';
+      pvrEventTiming.transitCalendarError = String(error?.message || error || 'Transit calculation failed');
+    }
+  }
+
   // Keep the Website's two Ayurdaya research tracks alongside Native results.
   // They are separate, non-certified candidates and never produce a final lifespan.
   if (result.advanced && typeof result.advanced === 'object') {
