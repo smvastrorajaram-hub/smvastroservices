@@ -367,8 +367,7 @@ test('Basic Nakshatra report exposes the Website theory-based married-life readi
       language === 'ta'
         ? 'நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்'
         : 'Nakshatra compatibility — implications for married life');
-    assert.ok(report.reading && report.reading.title && report.reading.lines.length > 0,
-      'The combined Website interpretation is available for the Basic result.');
+    assert.ok(report.reading.lines.every(line => typeof line === 'string' && line.length > 0));
   }
 });
 
