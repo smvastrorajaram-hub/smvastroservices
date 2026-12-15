@@ -70,15 +70,18 @@ final class HoroscopePredictionReport {
         this.pdfLayout = pdfLayout;
     }
 
-    void render(JSONObject predictions, String error) {
+    void render(JSONObject predictions, String error, boolean pending) {
         LinearLayout root = NativeUi.addSectionCard(host, context,
                 t("V. விரிவான ஜாதகப் பலன்கள்", "V. Detailed Horoscope Predictions"));
         if (predictions == null || !predictions.optBoolean("available", false)) {
-            String message = error == null || error.trim().isEmpty()
+            String message = pending
+                    ? t("43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…",
+                            "Generating all 43 evidence-based life-area predictions…")
+                    : error == null || error.trim().isEmpty()
                     ? t("43 வாழ்க்கைப் பலன்கள் இன்னும் கணக்கிடப்படவில்லை.",
                             "The 43 life-area predictions have not been calculated yet.")
                     : t("பலன்களைக் கணக்கிட முடியவில்லை: ", "Prediction calculation failed: ") + error;
-            note(root, message, true);
+            note(root, message, !pending);
             return;
         }
 
