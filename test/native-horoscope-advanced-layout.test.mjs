@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { buildVargas, planetRelations } from '../public/horoscope/offline/astro_advanced.browser.mjs';
 
 const reportPath = new URL(
   '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
@@ -153,4 +154,79 @@ test('Basic Horoscope omits Shadbala and Bhava Bala while Advanced Analysis reta
   ), 'utf8');
   assert.ok(advanced.includes('addShadbala(card, chart.optJSONArray("planets"))'));
   assert.ok(advanced.includes('addBhavaBala(card, chart.optJSONObject("bhavaBala"))'));
+});
+
+test('all 16 Native Vargas include the transformed Lagna and planet nakshatra pada data', () => {
+  const chart = {
+    lagna: {longitude: 45.25},
+    planets: [
+      {name: 'சூரியன்', longitude: 12.5, degree: '12°30′', nakshatra: 'Ashwini', pada: 1},
+      {name: 'சந்திரன்', longitude: 88.25, degree: '28°15′', nakshatra: 'Punarvasu', pada: 3}
+    ]
+  };
+  const vargas = buildVargas(chart, 'en');
+  assert.equal(vargas.length, 16);
+  assert.equal(vargas[0].division, 'D-1');
+  assert.equal(vargas[8].division, 'D-16');
+  for (const varga of vargas) {
+    assert.ok(varga.lagna, varga.division + ' contains an Ascendant');
+    assert.ok(varga.lagna.rasi);
+    assert.ok(varga.lagna.degree);
+    assert.ok(varga.lagna.nakshatra);
+    assert.ok(varga.lagna.pada >= 1 && varga.lagna.pada <= 4);
+    assert.equal(varga.planets.length, 2);
+    for (const planet of varga.planets) {
+      assert.ok(planet.degree);
+      assert.ok(planet.nakshatra);
+      assert.ok(planet.pada >= 1 && planet.pada <= 4);
+    }
+  }
+});
+
+test('planetary relationships expose 9x9 temporary, permanent and Panchadha source rows', () => {
+  const names = ['சூரியன்','சந்திரன்','செவ்வாய்','புதன்','குரு','சுக்கிரன்','சனி','ராகு','கேது'];
+  const chart = {
+    planets: names.map((name, index) => ({name, longitude: index * 37.5}))
+  };
+  const result = planetRelations(chart, 'en');
+  assert.deepEqual(result.planets, names);
+  assert.equal(result.rows.length, 9 * 8);
+  assert.match(result.nodeConvention, /Rahu = Saturn-like; Ketu = Mars-like/);
+  const at = (from, to) => result.rows.find(row => row.from === from && row.to === to);
+  assert.equal(at('ராகு', 'சூரியன்').natural, at('சனி', 'சூரியன்').natural,
+    'Rahu uses the explicitly labelled Saturn analogy');
+  assert.equal(at('கேது', 'சூரியன்').natural, at('செவ்வாய்', 'சூரியன்').natural,
+    'Ketu uses the explicitly labelled Mars analogy');
+  assert.ok(['friend','enemy'].includes(at('ராகு', 'கேது').temporary),
+    'temporary relationships use the actual nine-graha sign positions');
+  assert.ok(['adhimitra','mitra','sama','satru','adhisatru'].includes(at('ராகு', 'கேது').compound));
+});
+
+test('Native Advanced Analysis renders Avastha arrays, SAV Rasi chart and three 9x9 relationship matrices', () => {
+  assert.ok(source.includes('optJSONArray("activity")'));
+  assert.ok(source.includes('Activity State — Planet-wise Table'));
+  assert.ok(source.includes('Activity State — Calculation Details'));
+  assert.ok(!source.includes('String.valueOf(avasthaExtra.opt("activity"))'),
+    'The complete Activity JSON array must not be printed as raw text.');
+  assert.ok(source.includes('addSarvaChart(card, av == null ? null : av.optJSONArray("sarva"))'));
+  assert.ok(source.includes('chart.setChart(chartStyle, -1, title("சர்வாஷ்டக வர்க்கம்", "Sarvashtakavarga")'));
+  assert.ok(source.includes('Temporary Friendship / Enmity — 9 × 9'));
+  assert.ok(source.includes('Permanent (Natural) Friendship / Enmity — 9 × 9'));
+  assert.ok(source.includes('Panchadha Maitri — 9 × 9'));
+  assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "temporary")'));
+  assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "natural")'));
+  assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "compound")'));
+});
+
+test('Kota and Sudarshana visuals gain legends while Sarvatobhadra remains on its existing view', async () => {
+  const base = '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
+  const kota = readFileSync(new URL(base + 'KotaChakraView.java', import.meta.url), 'utf8');
+  const sudarshana = readFileSync(new URL(base + 'SudarshanaChakraView.java', import.meta.url), 'utf8');
+  const sarvatobhadra = readFileSync(new URL(base + 'SarvatobhadraChakraView.java', import.meta.url), 'utf8');
+  assert.ok(kota.includes('drawZoneLegend'));
+  assert.ok(kota.includes('ஸ்தம்பம்') && kota.includes('துர்காந்தரம்'));
+  assert.ok(sudarshana.includes('Three-ring Sudarshana Chakra'));
+  assert.ok(sudarshana.includes('canvas.drawCircle(cx, cy'));
+  assert.ok(source.includes('new SarvatobhadraChakraView(context)'));
+  assert.ok(sarvatobhadra.includes('81-cell Sarvatobhadra Chakra'));
 });

@@ -260,27 +260,41 @@ function shashtiamsaDesignation(lon){
 function buildVargas(chart,lang){
   const ds=[1,2,3,4,7,9,10,12,16,20,24,27,30,40,45,60];
   const names={1:'Rasi',2:'Hora',3:'Drekkana',4:'Chaturthamsa',7:'Saptamsa',9:'Navamsa',10:'Dasamsa',12:'Dwadasamsa',16:'Shodasamsa',20:'Vimsamsa',24:'Chaturvimsamsa',27:'Bhamsa',30:'Trimsamsa',40:'Khavedamsa',45:'Akshavedamsa',60:'Shashtiamsa'};
-  return ds.map(d=>({
-    division:`D-${d}`,
-    name:names[d],
-    planets:(chart.planets||[]).map(p=>{
-      const vLon=vargaLongitude(p.longitude,d);
-      const nk=nakshatraInfoFromLongitude(vLon,lang);
-      return {
-        planet:p.name,
-        rasi:signName(vargaSign(p.longitude,d),lang),
-        longitude:vLon,
-        degree:dms(vLon),
-        nakshatra:nk.nakshatra,
-        pada:nk.pada,
-        natalLongitude:p.longitude,
-        natalDegree:p.degree,
-        natalNakshatra:p.nakshatra,
-        natalPada:p.pada,
-        ...(d===60?{shashtiamsa:shashtiamsaDesignation(p.longitude)}:{})
-      };
-    })
-  }));
+  const natalLagna=Number(chart?.lagna?.longitude);
+  const hasLagna=Number.isFinite(natalLagna);
+  return ds.map(d=>{
+    const lagnaLongitude=hasLagna?vargaLongitude(natalLagna,d):null;
+    const lagnaNakshatra=hasLagna?nakshatraInfoFromLongitude(lagnaLongitude,lang):null;
+    return {
+      division:`D-${d}`,
+      name:names[d],
+      lagna:hasLagna?{
+        rasi:signName(vargaSign(natalLagna,d),lang),
+        longitude:lagnaLongitude,
+        degree:dms(lagnaLongitude),
+        nakshatra:lagnaNakshatra.nakshatra,
+        pada:lagnaNakshatra.pada,
+        natalLongitude:natalLagna
+      }:null,
+      planets:(chart.planets||[]).map(p=>{
+        const vLon=vargaLongitude(p.longitude,d);
+        const nk=nakshatraInfoFromLongitude(vLon,lang);
+        return {
+          planet:p.name,
+          rasi:signName(vargaSign(p.longitude,d),lang),
+          longitude:vLon,
+          degree:dms(vLon),
+          nakshatra:nk.nakshatra,
+          pada:nk.pada,
+          natalLongitude:p.longitude,
+          natalDegree:p.degree,
+          natalNakshatra:p.nakshatra,
+          natalPada:p.pada,
+          ...(d===60?{shashtiamsa:shashtiamsaDesignation(p.longitude)}:{})
+        };
+      })
+    };
+  });
 }
 function ashtakavarga(chart,lang){const pm=planetMap(chart),refs=[...P7,'லக்கினம்'];const refLon=Object.fromEntries(P7.map(x=>[x,Number(pm[x]?.longitude??0)]));refLon['லக்கினம்']=Number(chart?.lagna?.longitude??0);const rows=[];for(const target of P7){const table=BAV_TABLES[target]||[];const bindus=Array(12).fill(0),prastara=Array.from({length:12},()=>Array(8).fill(0));for(let h=1;h<=12;h++)for(let j=0;j<8;j++)if(table[h-1]?.[j]){const sign=norm(rasi(refLon[refs[j]])+h-1);bindus[sign]++;prastara[sign][j]=1;}const total=bindus.reduce((a,b)=>a+b,0);rows.push({planet:target,sign:signName(rasi(pm[target]?.longitude??0),lang),bindus,total,classification:bindus.map(v=>v>=5?'favorable':v===4?'neutral':'unfavorable'),referencePositions:refs.map(s=>({source:s,rasi:signName(rasi(refLon[s]),lang)})),prastara});}const sarva=Array.from({length:12},(_,i)=>rows.reduce((n,x)=>n+x.bindus[i],0)),totals=Object.fromEntries(rows.map(x=>[x.planet,x.total])),expected={சூரியன்:48,சந்திரன்:49,செவ்வாய்:39,புதன்:54,குரு:56,சுக்கிரன்:52,சனி:39},checks=Object.fromEntries(Object.entries(expected).map(([p,e])=>[p,{expected:e,actual:totals[p],ok:totals[p]===e}])),savTotal=sarva.reduce((a,b)=>a+b,0),kL=['சனி','குரு','செவ்வாய்','சூரியன்','சுக்கிரன்','புதன்','சந்திரன்','லக்கினம்'];const kakshyas=(chart.planets||[]).filter(Boolean).map(p=>{const idx=Math.min(7,Math.floor(degIn(p.longitude||0)/3.75)),sign=rasi(p.longitude||0),row=rows.find(x=>x.planet===p.name),contributorIndex=refs.indexOf(kL[idx]);return {planet:p.name,rasi:signName(sign,lang),degree:degIn(p.longitude||0),kakshyaIndex:idx+1,lord:lang==='en'?(LORD_EN[kL[idx]]||kL[idx]):kL[idx],hasRekha:contributorIndex>=0&&!!row?.prastara?.[sign]?.[contributorIndex]};});return {bhinna:rows,sarva,sarvaTotal:savTotal,planetTotals:totals,referencePoints:refs,validation:{expectedBavTotals:expected,checks,expectedSavTotal:337,actualSavTotal:savTotal,ok:savTotal===337,note:'Textbook Tables 19-26 validation: BAV 5-8 favorable, 4 neutral, 0-3 unfavorable; SAV 30+ is a strong sign in the supplied examples.'},kakshya:{lords:kL,items:kakshyas},method:'Phase 3 classical Ashtakavarga using supplied textbook Tables 19-26 plus BAV/SAV and Kakshya diagnostics.'};}
 // V337 Book Table 35: odd signs ascend Bala→Mrita; even signs reverse.
@@ -957,16 +971,23 @@ const NAT_REL={
 };
 const REL_EN={friend:'Friend',neutral:'Neutral',enemy:'Enemy',adhimitra:'Adhimitra',mitra:'Mitra',sama:'Sama',satru:'Satru',adhisatru:'Adhisatru'};
 const REL_TA={friend:'நட்பு',neutral:'சமம்',enemy:'பகை',adhimitra:'அதிமித்திரம்',mitra:'மித்திரம்',sama:'சமம்',satru:'சத்ரு',adhisatru:'அதிசத்ரு'};
+// The classical permanent-relationship tables supplied in the project books cover
+// the seven visible grahas. The Vedic Book also records the Rahu~Saturn and
+// Ketu~Mars analogy, while explicitly noting variation among node traditions.
+// We expose that analogy as a labelled proxy rather than presenting it as universal.
+const NODE_RELATION_PROXY={'ராகு':'சனி','கேது':'செவ்வாய்'};
 function planetRelations(chart,lang='ta'){
- const ta=lang!=='en', pm=planetMap(chart), rows=[];
- const names=P7.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
+ const pm=planetMap(chart), rows=[];
+ const names=ALL.filter(n=>pm[n]&&Number.isFinite(Number(pm[n].longitude)));
  const tempFriends=[2,3,4,10,11,12];
+ const naturalProfile=p=>NODE_RELATION_PROXY[p]||p;
  for(const a of names){
    const sa=rasi(pm[a].longitude);
-   for(const b of names){ if(a===b) continue;
+   for(const b of names){
+     if(a===b) continue;
      const sb=rasi(pm[b].longitude); const house=norm(sb-sa+1);
      const temp=tempFriends.includes(house)?'friend':'enemy';
-     const natural=NAT_REL[a]?.[b]||'neutral';
+     const natural=NAT_REL[naturalProfile(a)]?.[naturalProfile(b)]||'neutral';
      let compound;
      if(natural==='friend'&&temp==='friend')compound='adhimitra';
      else if(natural==='friend'&&temp==='enemy')compound='sama';
@@ -977,7 +998,13 @@ function planetRelations(chart,lang='ta'){
      rows.push({from:a,to:b,temporary:temp,natural,compound,houseFrom:house});
    }
  }
- return {planets:names,rows,method:''};
+ return {
+   planets:names,rows,
+   method:'Seven-graha natural relations follow the supplied Vedic textbook tables. For the nine-graha view, Rahu is shown by the Saturn analogy and Ketu by the Mars analogy; compound relations combine that labelled proxy with each actual chart-based temporary relation.',
+   methodTa:'ஏழு பாரம்பரிய கிரகங்களின் இயற்கை உறவு நூல் அட்டவணைப்படி. 9 கிரகக் காட்சிக்காக ராகு–சனி, கேது–செவ்வாய் ஒப்புமை பயன்படுத்தப்பட்டுள்ளது; பஞ்சதா உறவு உண்மையான ஜாதக இடைவெளியுடன் சேர்த்துக் கணக்கிடப்படுகிறது.',
+   nodeConvention:'Rahu = Saturn-like; Ketu = Mars-like (a traditional analogy, not a universally agreed permanent-friendship table).',
+   nodeConventionTa:'ராகு = சனி ஒப்புமை; கேது = செவ்வாய் ஒப்புமை. இது ஒரு மரபு ஒப்புமை மட்டுமே; எல்லா ஜோதிட மரபுகளும் ஏற்கும் நிரந்தர நட்பு அட்டவணை அல்ல.'
+ };
 }
 function bookRemedies(chart,lang='ta'){
  const ta=lang!=='en';
@@ -997,4 +1024,4 @@ function bookRemedies(chart,lang='ta'){
 }
 
 function advanced(chart,lang='ta'){const c=chart?.tajakaAnnual?{...chart.tajakaAnnual,tajakaNatal:chart}:chart; const av=ashtakavarga(chart,lang),vargas=buildVargas(chart,lang),phase2=phase2StrengthAndJaimini(chart,lang,vargas); return {ashtakavarga:av,vargas,avastha:avastha(chart,lang),avastha154:avastha154(chart,lang),avakhada:avakhada(chart,lang),kota:kota(chart,lang),sudarshana:sudarshana(chart,lang),sarvatobhadra:sarvatobhadra(chart,lang),v5:v5Extras(chart,lang,av),planetRelations:planetRelations(chart,lang),remedies:bookRemedies(chart,lang),phase2,tajaka:tajaka(c,lang)};}
-export {advanced,vargaSign,vargaLongitude,shashtiamsaDesignation};
+export {advanced,vargaSign,vargaLongitude,shashtiamsaDesignation,buildVargas,planetRelations};

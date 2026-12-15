@@ -284,3 +284,47 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('table(card, rows, flags, 1);'));
   assert.ok(report.includes('table(body, rows, flags, 3);'));
 });
+
+test('Native 15-year marriage forecast rejects a past start date before calculation and JSON output', async () => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'smv-past-marriage-forecast-'));
+  const deepModule = await writeDeepMatchingModule(root, output);
+  const original = await read('public/horoscope/native-marriage-engine.mjs');
+  const horoscopeBase = pathToFileURL(path.join(root, 'public/horoscope') + path.sep).href;
+  const executable = original
+    .replace("from 'smv-deep-matching-engine-source'",
+      "from '" + pathToFileURL(deepModule).href + "'")
+    .replace(/(from\s+|import\s+)(['"])\.\/([^'"]+)\2/g,
+      (_match, prefix, quote, relative) => prefix + quote + new URL(relative, horoscopeBase).href + quote);
+  const { matchMarriage } = await import(
+    'data:text/javascript;base64,' + Buffer.from(executable).toString('base64')
+  );
+  let chartCalculations = 0;
+  const input = {
+    mode: 'full',
+    language: 'en',
+    refMs: Date.UTC(2026, 11, 15, 12),
+    startMs: Date.UTC(2026, 11, 14, 12),
+    bride: {
+      name: 'Bride Test', date: '1990-02-03', time: '10:20:00',
+      latitude: 13.0827, longitude: 80.2707, timezone: 'Asia/Kolkata', place: 'Chennai'
+    },
+    groom: {
+      name: 'Groom Test', date: '1991-04-05', time: '11:25:00',
+      latitude: 12.9716, longitude: 77.5946, timezone: 'Asia/Kolkata', place: 'Bengaluru'
+    }
+  };
+  await assert.rejects(
+    matchMarriage(input, {
+      calculate: async () => {
+        chartCalculations += 1;
+        return {chart: {lagna: {longitude: 0}, planets: []}};
+      }
+    }),
+    {name: 'RangeError', message: /cannot be earlier than the reference date/}
+  );
+  assert.equal(chartCalculations, 0, 'a past date must be rejected before chart or forecast JSON is calculated');
+
+  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
+  assert.match(screen, /if \(startMs < todayMs\)/);
+  assert.match(screen, /No forecast was generated for a past date/);
+});
