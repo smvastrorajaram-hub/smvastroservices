@@ -192,6 +192,20 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(engine.includes("filter(section => section.id === 'summary')"));
   assert.ok(screen.includes('.put("includeDeepSummary", basicOnly)'));
   assert.ok(report.includes('basicSummaryBlock(result.optJSONObject("deepSummary"))'));
-  assert.ok(report.includes('JSONObject reading = p.optJSONObject("reading")'));
-  assert.ok(report.includes('JSONArray notes = p.optJSONArray("notes")'));
+  assert.doesNotMatch(report, /p\\.optJSONObject\\("reading"\\)/,
+    'marriage-life reading is not rendered in Basic, Advanced or Prediction matching output');
+  assert.doesNotMatch(report, /p\\.optJSONArray\\("notes"\\)/,
+    'per-Porutham explanation notes are not rendered in any matching mode');
+  assert.doesNotMatch(report,
+    /நட்சத்திரப் பொருத்தத்தின் பலன்கள்|நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்|ஒவ்வொரு பொருத்தத்தின் விளக்கம்|Implications for married life|Explanation of each Porutham/);
+
+  assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
+  assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
+  assert.ok(report.includes('new LinearLayout.LayoutParams(\\n                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)'));
+  assert.ok(report.includes('return new float[]{0.25f, 0.375f, 0.375f};'));
+  assert.ok(report.includes('return new float[]{0.30f, 0.25f, 0.45f};'));
+  assert.ok(report.includes('return new float[]{0.14f, 0.36f, 0.18f, 0.32f};'));
+  assert.ok(report.includes('table(card, rows, null, -1);'));
+  assert.ok(report.includes('table(card, rows, flags, 1);'));
+  assert.ok(report.includes('table(body, rows, flags, 3);'));
 });
