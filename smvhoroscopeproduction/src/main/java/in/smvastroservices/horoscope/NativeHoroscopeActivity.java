@@ -744,7 +744,7 @@ public final class NativeHoroscopeActivity extends Activity {
     private void selectMarriageBirthLocation(MarriagePersonInput person, JSONObject location) {
         person.generation++;
         if (person.searchTask != null) person.searchTask.cancel(false);
-        person.selectedLocation = new JSONObject(location.toString());
+        person.selectedLocation = location;
         person.suppressWatcher = true;
         person.place.setText(location.optString("place", ""));
         person.suppressWatcher = false;
