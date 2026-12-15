@@ -630,8 +630,8 @@ test('Native Ayurdaya includes the full Website Chart-based Longevity panel and 
 
   assert.ok(website.includes('completePvrTransitCalendar(data,lang,slot)'));
   assert.ok(website.includes("timing.transitCalendar=await mod.calculateSodhyaPindaTransitWindows"));
-  assert.ok(website.includes('transitCell(trow,\\'Saturn\\')'));
-  assert.ok(website.includes('transitCell(trow,\\'Jupiter\\')'));
+  assert.ok(website.includes("transitCell(trow,'Saturn')"));
+  assert.ok(website.includes("transitCell(trow,'Jupiter')"));
 });
 
 test('The two report main headings restore the cream background and system Back exits to Horoscope Results', () => {
