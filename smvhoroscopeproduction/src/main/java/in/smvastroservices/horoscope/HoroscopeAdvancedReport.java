@@ -525,7 +525,7 @@ final class HoroscopeAdvancedReport {
         LinearLayout card = section(title("கோட்டா சக்கரம்", "Kota Chakra"));
         if (kota != null) {
             KotaChakraView kotaView = new KotaChakraView(context);
-            kotaView.setData(kota);
+            kotaView.setData(kota, en);
             card.addView(kotaView, matchWrap());
             addKeyValue(card, title("கோட்டா நிறங்களின் விளக்கம்", "Kota zone colour guide"),
                     title("ஸ்தம்பம் · துர்காந்தரம் / மத்தியம் · பிராகாரம் · பாஹ்யம்",
