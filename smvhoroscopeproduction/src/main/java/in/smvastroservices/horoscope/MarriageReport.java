@@ -75,10 +75,12 @@ final class MarriageReport {
         }
         JSONObject porutham = result.optJSONObject("porutham");
         if ("star".equals(result.optString("mode"))) {
+            basicSummaryUnavailableForStarOnly();
             LinearLayout card = NativeUi.addSectionCard(host, context,
-                    t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Poruthams"));
-            note(card, t("இது தேர்ந்தெடுத்த ராசி + நட்சத்திரத்தை மட்டும் கொண்ட பொருத்தம். பிறந்த விவரங்களுடன் கணக்கிட்டால் ஆழ்ந்த திருமணப் பொருத்த ஆய்வும் 15 ஆண்டுக் கணிப்பும் கிடைக்கும்.",
-                    "This match uses only the selected Rasi and Nakshatra. Enter both birth details to get the Deep Marriage Matching Analysis and the 15-year forecast."));
+                    t("நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்",
+                            "Nakshatra Compatibility — 11 Factors"));
+            note(card, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
+                    "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
             if (porutham != null) poruthamBlock(card, porutham, null, null);
             return;
         }
@@ -88,10 +90,13 @@ final class MarriageReport {
             partnerNames[0] = bride == null ? "" : bride.optString("name");
             partnerNames[1] = groom == null ? "" : groom.optString("name");
             couple(bride, groom);
-            LinearLayout basic = NativeUi.addSectionCard(host, context,
-                    t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Poruthams"));
-            if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
             basicSummaryBlock(result.optJSONObject("deepSummary"));
+            LinearLayout basic = NativeUi.addSectionCard(host, context,
+                    t("நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்",
+                            "Nakshatra Compatibility — 11 Factors"));
+            note(basic, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
+                    "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
+            if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
             return;
         }
         JSONObject bride = result.optJSONObject("bride");
@@ -161,16 +166,31 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
-
-
+        if (nadi != null) {
+            note(card, t("நாடி கூடுதல் ஆய்வு மட்டுமே; 10 பொருத்தங்களின் /10 மதிப்பெண்ணில் இது சேர்க்கப்படாது.",
+                    "Nadi is an additional review and is not included in the 10-Porutham /10 score."));
+        }
     }
 
     // ---------------------------------------------------------------- deep analysis
 
+    /**
+     * Basic birth-details mode reuses only these two chart-based sections from the
+     * Advanced Marriage engine. No 15-year forecast or partner life-results are added.
+     */
     private void basicSummaryBlock(JSONObject summary) {
-        if (summary == null) return;
+        basicSevenAspectBlock(summary);
+        basicOverallSummaryBlock(summary);
+    }
+
+    private void basicSevenAspectBlock(JSONObject summary) {
         LinearLayout card = NativeUi.addSectionCard(host, context,
-                t("திருமணப் பொருத்த மதிப்பீடு", "Marriage Compatibility Assessment"));
+                t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores"));
+        if (summary == null) {
+            note(card, t("இந்த முடிவில் ஏழு அம்ச மதிப்பெண்கள் கிடைக்கவில்லை.",
+                    "Seven aspect scores are unavailable in this result."));
+            return;
+        }
         JSONObject verdict = summary.optJSONObject("verdict");
         if (verdict != null) {
             double score = verdict.optDouble("score", 0);
@@ -178,12 +198,32 @@ final class MarriageReport {
                     score >= 7 ? GREEN : (score >= 5 ? AMBER : RED));
         }
         JSONArray pillars = summary.optJSONArray("pillars");
-        if (pillars != null && pillars.length() > 0) {
-            subTitle(card, t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores"));
-            for (int i = 0; i < pillars.length(); i++) {
-                JSONObject pillar = pillars.optJSONObject(i);
-                if (pillar != null) pillarBar(card, pillar.optString("name"), pillar.optDouble("score", 0));
+        if (pillars == null || pillars.length() == 0) {
+            note(card, t("ஏழு அம்ச மதிப்பெண்கள் இந்தக் கணக்கீட்டில் கிடைக்கவில்லை.",
+                    "The seven aspect scores were not returned by this calculation."));
+            return;
+        }
+        for (int i = 0; i < pillars.length(); i++) {
+            JSONObject pillar = pillars.optJSONObject(i);
+            if (pillar != null) {
+                pillarBar(card, pillar.optString("name"), pillar.optDouble("score", 0));
             }
+        }
+        if (pillars.length() != 7) {
+            note(card, t("குறிப்பு: இந்த முடிவில் " + pillars.length()
+                            + " அம்ச மதிப்பெண்கள் மட்டுமே கிடைத்தன; 7 அம்சங்களும் முழுமையாக கிடைக்கவில்லை.",
+                            "Note: only " + pillars.length()
+                            + " aspect scores were returned; the full set of 7 is unavailable."), true);
+        }
+    }
+
+    private void basicOverallSummaryBlock(JSONObject summary) {
+        LinearLayout card = NativeUi.addSectionCard(host, context,
+                t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary"));
+        if (summary == null) {
+            note(card, t("ஒட்டுமொத்த சுருக்கம் கிடைக்கவில்லை.",
+                    "The overall summary is unavailable."));
+            return;
         }
         JSONArray sections = summary.optJSONArray("sections");
         boolean foundSummary = false;
@@ -191,16 +231,35 @@ final class MarriageReport {
             JSONObject section = sections.optJSONObject(i);
             if (section == null || !"summary".equals(section.optString("id"))) continue;
             foundSummary = true;
-            LinearLayout body = collapsible(card,
-                    section.optString("title", t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")),
-                    false, true);
+            String sectionTitle = section.optString("title", "");
+            if (!sectionTitle.trim().isEmpty()
+                    && !sectionTitle.equals(t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary"))) {
+                subTitle(card, sectionTitle);
+            }
             JSONArray paragraphs = section.optJSONArray("paragraphs");
             for (int k = 0; paragraphs != null && k < paragraphs.length(); k++) {
-                paragraph(body, paragraphs.optString(k));
+                paragraph(card, paragraphs.optString(k));
             }
         }
-        if (!foundSummary) note(card, t("ஒட்டுமொத்த சுருக்கத் தகவல் கிடைக்கவில்லை.",
-                "The overall summary is not available for this chart pair."));
+        if (!foundSummary) {
+            note(card, t("ஒட்டுமொத்த சுருக்கத் தகவல் கிடைக்கவில்லை.",
+                    "The overall summary is not available for this chart pair."));
+        }
+    }
+
+    /**
+     * Rasi + Nakshatra-only input has no complete natal planetary positions.
+     * Keep both requested headings visible, but never invent chart-based pillars or a verdict.
+     */
+    private void basicSummaryUnavailableForStarOnly() {
+        LinearLayout scores = NativeUi.addSectionCard(host, context,
+                t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores"));
+        note(scores, t("ராசி மற்றும் நட்சத்திரம் மட்டும் உள்ளீட்டில் முழு கிரக நிலைகள் கிடையாது. உண்மையான ஏழு அம்ச மதிப்பெண்களைக் கணக்கிட மணமகள் மற்றும் மணமகனின் பிறந்த தேதி, நேரம், இடம் தேவை.",
+                "Rasi and Nakshatra alone do not provide the complete planetary positions. Accurate seven-aspect scores require both partners' birth dates, times and places."));
+        LinearLayout summary = NativeUi.addSectionCard(host, context,
+                t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary"));
+        note(summary, t("முழு ஜாதக அடிப்படையிலான ஒட்டுமொத்த சுருக்கத்தை உருவாக்க பிறந்த தேதி, நேரம், இடம் ஆகியவற்றைத் தேர்ந்தெடுக்கவும்.",
+                "Enter both partners' birth dates, times and places to generate the full-chart overall summary."));
     }
 
     private void deepBlock(JSONObject deep) {
