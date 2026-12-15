@@ -29,6 +29,7 @@ import java.util.List;
 final class HoroscopeAdvancedReport {
     private final Context context;
     private final LinearLayout host;
+    private final Runnable onNavigation;
     private LinearLayout renderTarget;
     private LinearLayout navigationHost;
     private boolean captureSections;
@@ -59,8 +60,13 @@ final class HoroscopeAdvancedReport {
     }
 
     HoroscopeAdvancedReport(Context context, LinearLayout host) {
+        this(context, host, () -> { });
+    }
+
+    HoroscopeAdvancedReport(Context context, LinearLayout host, Runnable onNavigation) {
         this.context = context;
         this.host = host;
+        this.onNavigation = onNavigation == null ? () -> { } : onNavigation;
         this.renderTarget = host;
     }
 
@@ -137,6 +143,7 @@ final class HoroscopeAdvancedReport {
 
     /** Second layer: the section headings under the chosen main heading. */
     private void showCategory(String key, JSONObject advanced, JSONObject chart, JSONObject phase4) {
+        onNavigation.run();
         backStack.push(() -> showMainMenu(advanced, chart, phase4));
         activeCategoryKey = key;
         navigationHost.removeAllViews();
@@ -183,6 +190,7 @@ final class HoroscopeAdvancedReport {
 
     private void showSection(ReportSection section, JSONObject advanced,
                              JSONObject chart, JSONObject phase4) {
+        onNavigation.run();
         String previousCategory = activeCategoryKey;
         backStack.push(() -> showCategory(previousCategory, advanced, chart, phase4));
         if (section.subSections == null || section.subSections.isEmpty()) {
@@ -195,6 +203,7 @@ final class HoroscopeAdvancedReport {
     /** Detail page opened only after a subheading is touched. */
     private void showSubSectionDetail(ReportSection section, ReportSubSection sub,
                                       JSONObject advanced, JSONObject chart, JSONObject phase4) {
+        onNavigation.run();
         backStack.push(() -> showSubSectionMenu(section, advanced, chart, phase4));
         navigationHost.removeAllViews();
         heading(sub.title);
