@@ -636,3 +636,14 @@ test('Native 43-domain predictions are recalculated and rendered in the selected
   assert.ok(engine.includes('language,'));
   assert.ok(engine.includes('globalThis.SMVDeepEnglish?.build'));
 });
+
+
+test('Native Numerology profile colors and gemstones follow the report language', () => {
+  const modulePath = new URL('../public/horoscope/offline/numerology.browser.mjs', import.meta.url);
+  const numerologySource = readFileSync(modulePath, 'utf8');
+  assert.ok(numerologySource.includes('calculateNumerology(name, dob, language = \'ta\')'));
+  assert.ok(numerologySource.includes('index === 1 || index === 3 ? COLOR_EN'));
+  assert.ok(numerologySource.includes('index === 2 ? GEM_EN'));
+  const engine = readFileSync(new URL('../public/horoscope/offline/offline-engine.mjs', import.meta.url), 'utf8');
+  assert.ok(engine.includes('calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||\'\',lang)'));
+});
