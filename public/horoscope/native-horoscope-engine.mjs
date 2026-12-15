@@ -121,7 +121,7 @@ export async function calculate(input) {
   applyNativeNodeRelationships(result.chart);
 
   // Match the Website's PVR §25.6 transit method, but show only the next
-  // two IST calendar years in the Native Ayurdaya report.
+  // five IST calendar years in the Native Ayurdaya report.
   // The end date is exclusive, matching calculateSodhyaPindaTransitWindows().
   const pvrEventTiming = result.phase4?.pvrResearch?.sodhyaPindaEventTiming;
   if (Array.isArray(pvrEventTiming?.rows) && pvrEventTiming.rows.length) {
@@ -130,7 +130,7 @@ export async function calculate(input) {
       const transitStartDate = new Date(Date.now() + transitOffsetMinutes * 60000)
         .toISOString().slice(0, 10);
       const [transitYear, transitMonth, transitDay] = transitStartDate.split('-').map(Number);
-      const transitEndYear = transitYear + 2;
+      const transitEndYear = transitYear + 5;
       const lastDayOfEndMonth = new Date(Date.UTC(transitEndYear, transitMonth, 0)).getUTCDate();
       const transitEndDate = transitEndYear + '-' +
         String(transitMonth).padStart(2, '0') + '-' +
