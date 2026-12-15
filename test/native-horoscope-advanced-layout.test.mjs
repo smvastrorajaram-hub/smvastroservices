@@ -679,7 +679,11 @@ test('Tamil advanced report localizes remaining direct Rasi, Nakshatra and speci
   assert.ok(source.includes('HoroscopeText.word(details.optString("lagnaNakshatra", "—"), en)'));
   assert.ok(source.includes('HoroscopeText.word(jaimini.optString("karakamsha"'));
   assert.ok(source.includes('displayArray(signs, "signs")'));
-  assert.ok(source.includes('displayArray(item.optJSONArray("relatedVimshottariNakshatras")'));
+  assert.ok(!source.includes('Vimshottari reference'));
+  assert.ok(!source.includes('relatedVimshottariNakshatras'),
+    'The Sodhya Pinda event table no longer renders the Vimshottari reference column.');
+  assert.ok(source.includes('title("சனி சஞ்சார காலங்கள் (IST)", "Saturn transit windows (IST)")'));
+  assert.ok(source.includes('title("குரு சஞ்சார காலங்கள் (IST)", "Jupiter transit windows (IST)")'));
   assert.ok(source.includes('private String rasiValue(Object value)'));
   assert.ok(source.includes('return HoroscopeText.word(raw, en);'),
     'Rasi strings must be localized through the shared language-aware helper.');

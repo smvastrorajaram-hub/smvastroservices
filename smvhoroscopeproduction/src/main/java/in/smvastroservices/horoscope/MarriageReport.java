@@ -81,7 +81,7 @@ final class MarriageReport {
                             "Nakshatra Compatibility — 11 Factors"));
             note(card, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
                     "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
-            if (porutham != null) poruthamBlock(card, porutham, null, null);
+            if (porutham != null) poruthamBlock(card, porutham, null, null, true);
             return;
         }
         if ("basicBirth".equals(result.optString("mode"))) {
@@ -96,7 +96,7 @@ final class MarriageReport {
                             "Nakshatra Compatibility — 11 Factors"));
             note(basic, t("10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது. நாடி /10 மதிப்பெண்ணில் சேராது.",
                     "This includes 10 scored Poruthams plus the additional 11th Nadi review. Nadi is not included in the /10 score."));
-            if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
+            if (porutham != null) poruthamBlock(basic, porutham, bride, groom, true);
             return;
         }
         JSONObject bride = result.optJSONObject("bride");
@@ -106,7 +106,7 @@ final class MarriageReport {
         couple(bride, groom);
         LinearLayout basic = NativeUi.addSectionCard(host, context,
                 t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
-        if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
+        if (porutham != null) poruthamBlock(basic, porutham, bride, groom, false);
         JSONObject deep = result.optJSONObject("deep");
         if (deep != null) deepBlock(deep);
         if (includeLifeResults) lifeContainers(bride, groom);
@@ -138,7 +138,8 @@ final class MarriageReport {
 
     // ---------------------------------------------------------------- basic porutham
 
-    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom) {
+    private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom,
+                               boolean showBasicExplanations) {
         int total = p.optInt("total", 10);
         int score = p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
@@ -166,7 +167,27 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
+        if (showBasicExplanations) poruthamHumanReading(card, p);
+    }
 
+    /**
+     * Shows the Website's result-dependent theory reading for how Nakshatra compatibility
+     * can manifest in married life. The 10 Porutham rows and additional Nadi result are
+     * already displayed above; do not repeat their factor-by-factor explanations here.
+     */
+    private void poruthamHumanReading(LinearLayout card, JSONObject p) {
+        JSONObject reading = p.optJSONObject("reading");
+        if (reading == null) return;
+        JSONArray lines = reading.optJSONArray("lines");
+        if (lines == null || lines.length() == 0) return;
+
+        subTitle(card, reading.optString("title",
+                t("நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்",
+                        "Nakshatra compatibility — implications for married life")));
+        for (int i = 0; i < lines.length(); i++) {
+            String line = lines.optString(i, "");
+            if (!line.trim().isEmpty()) paragraph(card, line);
+        }
     }
 
     // ---------------------------------------------------------------- deep analysis
@@ -497,7 +518,18 @@ final class MarriageReport {
             row.setWeightSum(weightSum);
             for (int c = 0; c < values.length; c++) {
                 TextView cell = NativeUi.tableCell(context, values[c], r == 0);
-                cell.setGravity(Gravity.CENTER_VERTICAL);
+                // Keep the A4/PDF table cells exactly on their existing NativeUi defaults.
+                // Compact typography and Tamil-safe wrapping are screen-only adjustments.
+                if (!pdfLayout) {
+                    cell.setTextSize(r == 0 ? 11.5f : 12f);
+                    cell.setGravity(r == 0 || (resultFlags != null && c == flagColumn)
+                            ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
+                    cell.setIncludeFontPadding(false);
+                    cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+                    cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+                    cell.setLineSpacing(dp(1), 1.0f);
+                    cell.setPadding(dp(4), dp(6), dp(4), dp(6));
+                }
                 cell.setMinWidth(0);
                 if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
                     Boolean flag = resultFlags.get(r);
@@ -507,8 +539,10 @@ final class MarriageReport {
                     }
                 }
                 float weight = c < weights.length ? weights[c] : 1f;
-                row.addView(cell, new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));
+                LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+                if (!pdfLayout) cellParams.setMargins(dp(1), dp(1), dp(1), dp(1));
+                row.addView(cell, cellParams);
             }
             table.addView(row, matchWrap());
         }
@@ -521,14 +555,22 @@ final class MarriageReport {
     private float[] tableWeights(String[] header) {
         int columns = header == null ? 0 : header.length;
         if (columns == 3) {
-            // Couple details: label + equal partner columns. Porutham: readable
-            // name/result columns with the widest share reserved for the evidence.
+            // Keep the previously tuned A4/PDF proportions. The revised proportions
+            // below are only for the compact Native Android screen tables.
             if (header[0] == null || header[0].trim().isEmpty()) {
-                return new float[]{0.25f, 0.375f, 0.375f};
+                return pdfLayout
+                        ? new float[]{0.25f, 0.375f, 0.375f}
+                        : new float[]{0.28f, 0.36f, 0.36f};
             }
-            return new float[]{0.30f, 0.25f, 0.45f};
+            return pdfLayout
+                    ? new float[]{0.30f, 0.25f, 0.45f}
+                    : new float[]{0.30f, 0.30f, 0.40f};
         }
-        if (columns == 4) return new float[]{0.14f, 0.36f, 0.18f, 0.32f};
+        if (columns == 4) {
+            return pdfLayout
+                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}
+                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};
+        }
         if (columns == 2) return new float[]{0.35f, 0.65f};
         float[] equal = new float[Math.max(1, columns)];
         for (int i = 0; i < equal.length; i++) equal[i] = 1f;
