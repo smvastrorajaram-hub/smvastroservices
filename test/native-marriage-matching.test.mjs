@@ -188,14 +188,14 @@ test('native engine exposes marriage and marriageLife without browser dependenci
 
 test('Basic Marriage report uses only the 10 Porutham score and a shared overall summary', async () => {
   const activity = await read(javaDir + 'MarriageReport.java');
-  assert.match(activity, /int total = p\\.optInt\\("total", 10\\)/);
-  assert.match(activity, /int score = p\\.optInt\\("score", 0\\)/);
-  assert.doesNotMatch(activity, /deepPoints\\.optInt\\("(?:total|pass)"\\)/,
+  assert.match(activity, /int total = p\.optInt\("total", 10\)/);
+  assert.match(activity, /int score = p\.optInt\("score", 0\)/);
+  assert.doesNotMatch(activity, /deepPoints\.optInt\("(?:total|pass)"\)/,
     'The separate Deep Matching count must not replace the 10-Porutham score.');
-  assert.match(activity, /overallSummary\\(card, p, deep\\)/);
-  assert.doesNotMatch(activity, /JSONObject reading = p\\.optJSONObject\\("reading"\\)/,
+  assert.match(activity, /overallSummary\(card, p, deep\)/);
+  assert.doesNotMatch(activity, /JSONObject reading = p\.optJSONObject\("reading"\)/,
     'The legacy Nakshatra married-life reading remains removed.');
-  assert.match(activity, /if \\(deep != null\\) deepBlock\\(deep\\)/,
+  assert.match(activity, /if \(deep != null\) deepBlock\(deep\)/,
     'The other Deep Matching sections remain available.');
 });
 test('Android Marriage Matching shows only Basic Porutham, Deep Matching and life results', async () => {
@@ -241,7 +241,6 @@ test('Both Basic input modes share the concise pair, overall summary and Nakshat
     'The same per-Porutham narrative section is omitted from Deep Analysis.');
   assert.match(report, /section\.optString\("id"\).*?summary/s);
 });
-
 test('Couple Details, Basic Nakshatra Porutham and 15-year Overview use aligned horizontal-scroll table widths', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
   assert.match(report, /table\(card, rows, null, -1, new int\[\]\{145, 235, 235\}\)/);
