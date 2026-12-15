@@ -167,7 +167,7 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
-        if (showBasicExplanations) poruthamExplanations(card, p);
+        if (showBasicExplanations) poruthamHumanReading(card, p);
     }
 
     /**
@@ -175,50 +175,23 @@ final class MarriageReport {
      * review, and the combined interpretation. This is deliberately enabled only in the
      * two Basic flows; the existing full Marriage Matching report remains unchanged.
      */
-    private void poruthamExplanations(LinearLayout card, JSONObject p) {
-        JSONArray notes = p.optJSONArray("notes");
-        JSONObject nadi = p.optJSONObject("nadi");
+    /**
+     * Shows the Website's result-dependent theory reading for how Nakshatra compatibility
+     * can manifest in married life. The 10 Porutham rows and additional Nadi result are
+     * already displayed above; do not repeat their factor-by-factor explanations here.
+     */
+    private void poruthamHumanReading(LinearLayout card, JSONObject p) {
         JSONObject reading = p.optJSONObject("reading");
-        if ((notes == null || notes.length() == 0) && nadi == null && reading == null) return;
+        if (reading == null) return;
+        JSONArray lines = reading.optJSONArray("lines");
+        if (lines == null || lines.length() == 0) return;
 
-        subTitle(card, t("ஒவ்வொரு நட்சத்திரப் பொருத்தத்தின் விளக்கம்", "Individual Porutham Explanations"));
-        for (int i = 0; notes != null && i < notes.length(); i++) {
-            JSONObject item = notes.optJSONObject(i);
-            if (item == null) continue;
-            String name = item.optString("name", t("பொருத்தம்", "Porutham"));
-            String verdict = item.optBoolean("ok")
-                    ? t("பொருந்தும்", "MATCH") : t("பொருந்தாது", "NO MATCH");
-            subTitle(card, name + " — " + verdict);
-            paragraph(card, item.optString("text", ""));
-        }
-
-        if (nadi != null) {
-            String verdict = nadi.optBoolean("ok")
-                    ? t("பொருந்துகிறது", "Different Nadi")
-                    : t("ஒரே நாடி — விலக்கு ஆய்வு தேவை", "Same Nadi — review cancellation");
-            subTitle(card, nadi.optString("label", t("நாடி — 11-வது கூடுதல் ஆய்வு", "Nadi — 11th additional review"))
-                    + " — " + verdict);
-            StringBuilder explanation = new StringBuilder();
-            String note = nadi.optString("verdict", "");
-            String detail = nadi.optString("detail", "");
-            if (!note.trim().isEmpty()) explanation.append(note);
-            if (!detail.trim().isEmpty()) {
-                if (explanation.length() > 0) explanation.append(" · ");
-                explanation.append(detail);
-            }
-            if (explanation.length() > 0) paragraph(card, explanation.toString());
-        }
-
-        if (reading != null) {
-            JSONArray lines = reading.optJSONArray("lines");
-            if (lines != null && lines.length() > 0) {
-                subTitle(card, reading.optString("title",
-                        t("நட்சத்திரப் பொருத்தத்தின் ஒருங்கிணைந்த பலன்", "Combined Nakshatra Interpretation")));
-                for (int i = 0; i < lines.length(); i++) {
-                    String line = lines.optString(i, "");
-                    if (!line.trim().isEmpty()) paragraph(card, line);
-                }
-            }
+        subTitle(card, reading.optString("title",
+                t("நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்",
+                        "Nakshatra compatibility — implications for married life")));
+        for (int i = 0; i < lines.length(); i++) {
+            String line = lines.optString(i, "");
+            if (!line.trim().isEmpty()) paragraph(card, line);
         }
     }
 
