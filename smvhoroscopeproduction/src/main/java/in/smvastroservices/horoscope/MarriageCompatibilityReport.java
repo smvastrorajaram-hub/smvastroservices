@@ -670,7 +670,7 @@ final class MarriageCompatibilityReport {
             String position = item.optString("position", item.optString("blocksPosition", "—"));
             lines.add(position + (names.isEmpty() ? "" : " · " + join(names)));
         }
-        return lines.isEmpty() ? "—" : String.join("\\n", lines);
+        return lines.isEmpty() ? "—" : String.join("\n", lines);
     }
 
     private void addDrishtiEvidence(LinearLayout card, JSONArray items, boolean graha) {
