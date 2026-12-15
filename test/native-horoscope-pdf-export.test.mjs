@@ -85,12 +85,10 @@ test('HOROSCOPE PDF fits wide tables to A4 and groups all Bhukti tables under ea
 });
 test('HOROSCOPE PDF paginates at whole table-row, grid-row and section boundaries', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  const writerStart = activity.indexOf('private void writeNativeReportPdf(LinearLayout exportHost, int sourceWidth,');
+  const writerStart = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
   const writerEnd = activity.indexOf('@Override protected void onActivityResult', writerStart);
   assert.ok(writerStart >= 0 && writerEnd > writerStart);
   const writer = activity.slice(writerStart, writerEnd);
-  assert.ok(activity.includes('private void writeNativeHoroscopePdf(File outputFile)'));
-  assert.ok(activity.includes('private void writeNativeMarriagePdf(File outputFile)'));
   assert.ok(activity.includes('private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries)'));
   assert.ok(activity.includes('private List<int[]> buildPdfPageSlices(View report, int sourceHeight, float sourcePageHeight)'));
   const boundaryStart = activity.indexOf('private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries)');

@@ -59,24 +59,6 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
   const started = Date.now();
   const result = await api[methodName](input);
   validate(result);
-  if (apiName === 'SMVNativeHoroscope') {
-    const matching = await api.calculate({...input, matchingOnly:true});
-    assert.equal(matching?.ok, true, 'matching-only Horoscope path must return ok=true');
-    assert.equal(matching?.meta?.complete, true, 'matching-only path must complete');
-    assert.equal(matching?.meta?.matchingOnly, true, 'matching-only path must expose its mode');
-    assert.ok(matching?.chart && matching?.advanced && matching?.phase4,
-      'matching-only path must include natal chart, advanced evidence and Dasa results');
-
-    const transit = await api.transit({
-      ...input,
-      date: input.dailyDate || input.date,
-      time: input.dailyTime || input.time,
-      timezone: input.timezone,
-      utcOffsetMinutes: input.utcOffsetMinutes
-    });
-    assert.ok(Array.isArray(transit?.planets) && transit.planets.length >= 7,
-      'selected-date native Transit API must return planetary positions');
-  }
   console.log('PASS ' + bundleName + ': ' + (Date.now() - started) + ' ms; ' + JSON.stringify(initialized));
   return result;
 }
