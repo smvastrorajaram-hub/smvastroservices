@@ -1718,18 +1718,46 @@ final class HoroscopeAdvancedReport {
     private String display(JSONObject item, String field) {
         Object value = item.opt(field);
         if (value == null || value == JSONObject.NULL) return "—";
-        if (value instanceof JSONArray) return jsonStrings((JSONArray) value);
+        if (value instanceof JSONArray) return displayArray((JSONArray) value, field);
         if (value instanceof JSONObject) return value.toString();
         if (value instanceof Boolean) return ((Boolean) value) ? title("ஆம்", "Yes") : title("இல்லை", "No");
         String text = String.valueOf(value);
         if (!en) {
             String localized = localizedAvasthaValue(field, text);
             if (localized != null) return localized;
+            if (isHoroscopeWordField(field)) return HoroscopeText.word(text, false);
         }
-        if (("planet".equals(field) || "from".equals(field) || "to".equals(field)
-                || "lord".equals(field) || "rasi".equals(field))
-                && !en) return HoroscopeText.word(text, false);
         return text;
+    }
+
+    private boolean isHoroscopeWordField(String field) {
+        return "planet".equals(field) || "from".equals(field) || "to".equals(field)
+                || "lord".equals(field) || "rasi".equals(field) || "name".equals(field)
+                || "sourceSign".equals(field) || "lordSign".equals(field) || "arudha".equals(field)
+                || "sign".equals(field) || "transitRasi".equals(field) || "d9Rasi".equals(field)
+                || "nakshatra".equals(field) || "fromNakshatra".equals(field)
+                || "toNakshatra".equals(field) || "aspectedNakshatra".equals(field)
+                || "transitPlanet".equals(field) || "natalPlanet".equals(field)
+                || "rudraPlanet".equals(field);
+    }
+
+    private String displayArray(JSONArray values, String field) {
+        if (values == null) return "—";
+        boolean wordList = "planets".equals(field) || "activatedPlanets".equals(field)
+                || "obstructors".equals(field) || "signs".equals(field)
+                || "tithis".equals(field) || "weekdays".equals(field)
+                || "relatedVimshottariNakshatras".equals(field);
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < values.length(); i++) {
+            Object value = values.opt(i);
+            if (value == null || value == JSONObject.NULL) continue;
+            String part = String.valueOf(value);
+            if (!en && wordList) part = HoroscopeText.word(part, false);
+            else if (value instanceof Boolean) part = ((Boolean) value)
+                    ? title("ஆம்", "Yes") : title("இல்லை", "No");
+            parts.add(part);
+        }
+        return parts.isEmpty() ? "—" : join(parts, " · ");
     }
 
     private void addGenericRows(LinearLayout card, JSONArray values, String subtitle) {
