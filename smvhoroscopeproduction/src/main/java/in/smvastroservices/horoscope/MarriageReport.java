@@ -77,6 +77,17 @@ final class MarriageReport {
             if (porutham != null) poruthamBlock(card, porutham, null, null);
             return;
         }
+        if ("basicBirth".equals(result.optString("mode"))) {
+            JSONObject bride = result.optJSONObject("bride");
+            JSONObject groom = result.optJSONObject("groom");
+            partnerNames[0] = bride == null ? "" : bride.optString("name");
+            partnerNames[1] = groom == null ? "" : groom.optString("name");
+            couple(bride, groom);
+            LinearLayout basic = NativeUi.addSectionCard(host, context,
+                    t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
+            if (porutham != null) poruthamBlock(basic, porutham, bride, groom);
+            return;
+        }
         JSONObject bride = result.optJSONObject("bride");
         JSONObject groom = result.optJSONObject("groom");
         partnerNames[0] = bride == null ? "" : bride.optString("name");
