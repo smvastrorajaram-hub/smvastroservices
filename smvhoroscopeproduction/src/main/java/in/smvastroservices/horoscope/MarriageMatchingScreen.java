@@ -68,8 +68,9 @@ final class MarriageMatchingScreen {
     private SmvNativeCalculationRuntime runtime;
 
     private boolean english;
+    private boolean includeLifeResults;
     private boolean starMode;
-    private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton, pdfButton, backToInputs;
+    private Button languageTamil, languageEnglish, modeFull, modeStar, matchButton, pdfButton;
     private LinearLayout fullForm, starForm;
     private EditText brideName, brideDate, brideTime, groomName, groomDate, groomTime, forecastStart;
     private BirthPlacePicker bridePlace, groomPlace;
@@ -81,27 +82,18 @@ final class MarriageMatchingScreen {
     private JSONObject lastInput, lastResult, lastBrideLife, lastGroomLife;
     private long generation;
 
-    MarriageMatchingScreen(Activity activity, ScrollView scroll, LinearLayout host, boolean english) {
+    MarriageMatchingScreen(Activity activity, ScrollView scroll, LinearLayout host,
+                            boolean english, boolean includeLifeResults) {
         this.activity = activity;
         this.scroll = scroll;
         this.host = host;
         this.english = english;
+        this.includeLifeResults = includeLifeResults;
         build();
-        backToInputs = new Button(activity);
-        backToInputs.setText("‹ உள்ளீட்டிற்குத் திரும்பு / Back to Inputs");
-        NativeUi.styleCompactButton(backToInputs);
-        backToInputs.setVisibility(View.GONE);
-        host.addView(backToInputs, matchWrap());
         resultHost = new LinearLayout(activity);
         resultHost.setOrientation(LinearLayout.VERTICAL);
         resultHost.setVisibility(View.GONE);
         host.addView(resultHost, matchWrap());
-        backToInputs.setOnClickListener(view -> {
-            resultHost.setVisibility(View.GONE);
-            backToInputs.setVisibility(View.GONE);
-            if (pdfButton != null) pdfButton.setVisibility(View.GONE);
-            scroll.post(() -> scroll.smoothScrollTo(0, 0));
-        });
         report = new MarriageReport(activity, resultHost);
         buildPdfButton();
         refreshChoices();
@@ -121,6 +113,16 @@ final class MarriageMatchingScreen {
         generation++;
         if (bridePlace != null) bridePlace.close();
         if (groomPlace != null) groomPlace.close();
+    }
+
+    /** Android system Back returns from the result page to the existing input page. */
+    boolean handleBackPressed() {
+        if (resultHost == null || resultHost.getVisibility() != View.VISIBLE) return false;
+        generation++;
+        resultHost.setVisibility(View.GONE);
+        if (pdfButton != null) pdfButton.setVisibility(View.GONE);
+        scroll.post(() -> scroll.smoothScrollTo(0, 0));
+        return true;
     }
 
     /** Returns true when the request code belonged to this screen. */
@@ -515,7 +517,6 @@ final class MarriageMatchingScreen {
             lastInput = null;
             resultHost.removeAllViews();
             resultHost.setVisibility(View.GONE);
-            backToInputs.setVisibility(View.GONE);
             pdfButton.setVisibility(View.GONE);
         }
         status.setText(t("பொருத்தம் கணக்கிடப்படுகிறது…", "Calculating the match…"));
@@ -532,10 +533,9 @@ final class MarriageMatchingScreen {
             lastGroomLife = null;
             status.setText(t("பொருத்தக் கணக்கீடு முடிந்தது • Offline", "Matching complete • Offline"));
             resultHost.setVisibility(View.VISIBLE);
-            report.render(result, english, false);
-            backToInputs.setVisibility(View.VISIBLE);
+            report.render(result, english, false, includeLifeResults);
             pdfButton.setVisibility(View.VISIBLE);
-            if ("full".equals(result.optString("mode"))) {
+            if (includeLifeResults && "full".equals(result.optString("mode"))) {
                 loadLife(true, mine);
             }
             if (fresh) {
@@ -623,7 +623,8 @@ final class MarriageMatchingScreen {
             Toast.makeText(activity, t("முதலில் பொருத்தம் பார்க்கவும்.", "Run the match first."), Toast.LENGTH_LONG).show();
             return;
         }
-        if ("full".equals(lastResult.optString("mode")) && (lastBrideLife == null || lastGroomLife == null)) {
+        if (includeLifeResults && "full".equals(lastResult.optString("mode"))
+                && (lastBrideLife == null || lastGroomLife == null)) {
             Toast.makeText(activity, t("வாழ்க்கைப் பலன்கள் கணக்கிடப்படுகின்றன; சில விநாடிகளுக்குப் பின் முயற்சிக்கவும்.",
                     "Life results are still being calculated; try again in a moment."), Toast.LENGTH_LONG).show();
             return;
@@ -649,9 +650,9 @@ final class MarriageMatchingScreen {
             exportHost.setOrientation(LinearLayout.VERTICAL);
             exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
             MarriageReport exportReport = new MarriageReport(activity, exportHost);
-            exportReport.render(lastResult, english, true);
-            if (lastBrideLife != null) exportReport.fillLife(true, lastBrideLife, null);
-            if (lastGroomLife != null) exportReport.fillLife(false, lastGroomLife, null);
+            exportReport.render(lastResult, english, true, includeLifeResults);
+            if (includeLifeResults && lastBrideLife != null) exportReport.fillLife(true, lastBrideLife, null);
+            if (includeLifeResults && lastGroomLife != null) exportReport.fillLife(false, lastGroomLife, null);
             NativePdfExport.write(activity, exportHost, width, temporary, "SMV HOROSCOPE • Marriage Matching");
             OutputStream out = activity.getContentResolver().openOutputStream(destination, "w");
             if (out == null) throw new IOException("PDF destination is not writable.");
