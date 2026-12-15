@@ -104,6 +104,8 @@ test('Android Marriage Matching shows only Basic Porutham, Deep Matching and lif
   assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);
   assert.match(runtime, /public CompletableFuture<JSONObject> marriageLife\(JSONObject input\)/);
   const activity = await read(javaDir + 'NativeHoroscopeActivity.java');
+  const report = await read(javaDir + 'MarriageReport.java');
+  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
   assert.match(activity, /private void openDeepMarriageMatching\(\)/);
   assert.match(activity, /new MarriageMatchingScreen\(this, scroll, body, englishResult\)/);
   assert.match(activity, /case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen/);
@@ -113,8 +115,6 @@ test('Android Marriage Matching shows only Basic Porutham, Deep Matching and lif
   assert.match(screen, /Back to Inputs/);
   assert.match(screen, /backToInputs\.setOnClickListener/);
   assert.match(screen, /backToInputs\.setVisibility\(View\.VISIBLE\)/);
-  const report = await read(javaDir + 'MarriageReport.java');
-  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
   for (const heading of ['Basic Nakshatra Porutham', 'Deep Marriage Matching Analysis', 'Life Results']) {
     assert.ok(report.includes(heading), heading);
   }
