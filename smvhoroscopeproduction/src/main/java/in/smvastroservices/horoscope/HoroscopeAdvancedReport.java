@@ -1757,7 +1757,7 @@ final class HoroscopeAdvancedReport {
                     ? title("ஆம்", "Yes") : title("இல்லை", "No");
             parts.add(part);
         }
-        return parts.isEmpty() ? "—" : join(parts, " · ");
+        return parts.isEmpty() ? "—" : join(parts);
     }
 
     private void addGenericRows(LinearLayout card, JSONArray values, String subtitle) {
