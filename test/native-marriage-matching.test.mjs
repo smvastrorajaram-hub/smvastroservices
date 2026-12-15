@@ -267,12 +267,17 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
   assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
   assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
-  assert.ok(report.includes('p.optJSONArray("notes")'));
+  assert.ok(!report.includes('p.optJSONArray("notes")'),
+    'The existing ten Porutham factor explanations must not be repeated.');
   assert.ok(report.includes('p.optJSONObject("reading")'));
   assert.ok(report.includes('reading.optJSONArray("lines")'));
-  assert.ok(report.includes('poruthamExplanations(card, p)'));
-  assert.ok(report.includes('nadi.optString("verdict", "")'));
-  assert.ok(report.includes('for (int i = 0; notes != null && i < notes.length(); i++)'));
+  assert.ok(report.includes('poruthamHumanReading(card, p)'));
+  assert.ok(report.includes('நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்'));
+  assert.doesNotMatch(
+    report.slice(report.indexOf('private void poruthamHumanReading'), report.indexOf('// ---------------------------------------------------------------- deep analysis', report.indexOf('private void poruthamHumanReading'))),
+    /p\.optJSONObject\("nadi"\)|p\.optJSONArray\("notes"\)/,
+    'Only the combined theory reading is added; Nadi and factor explanations remain in the existing table.'
+  );
 
   const starBranch = report.slice(
     report.indexOf('if ("star".equals(result.optString("mode")))'),
@@ -350,17 +355,18 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
 });
 
 
-test('Basic Nakshatra report exposes ten per-factor Website explanations plus the 11th Nadi review in both languages', () => {
+test('Basic Nakshatra report exposes the Website theory-based married-life reading in both languages', () => {
   const bride = manualMoonLongitude(3, 8);
   const groom = manualMoonLongitude(1, 3);
   for (const language of ['ta', 'en']) {
     const report = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language});
     assert.equal(report.rows.length, 10);
-    assert.equal(report.notes.length, 10);
-    assert.ok(report.notes.every(item => item.name && item.text),
-      'Every scored Porutham factor has its translated Website explanation.');
-    assert.ok(report.nadi && report.nadi.label && report.nadi.detail && report.nadi.verdict,
-      'Nadi remains a separate 11th review outside the /10 score.');
+    assert.ok(report.reading && report.reading.title && report.reading.lines.length > 0,
+      'The Website theory-based married-life interpretation is present.');
+    assert.equal(report.reading.title,
+      language === 'ta'
+        ? 'நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்'
+        : 'Nakshatra compatibility — implications for married life');
     assert.ok(report.reading && report.reading.title && report.reading.lines.length > 0,
       'The combined Website interpretation is available for the Basic result.');
   }
