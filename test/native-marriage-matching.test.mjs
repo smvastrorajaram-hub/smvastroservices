@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  poruthamReport, isManualSelectionValid, manualMoonLongitude, STAR_NAMES_EN, STAR_NAMES_TA
+} from '../public/horoscope/native-marriage-porutham.mjs';
+import { writeDeepMatchingModule } from '../scripts/native-deep-matching-source.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => readFile(path.join(root, relative), 'utf8');
+const javaDir = 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/';
+
+test('native Porutham tables are verbatim copies of the website Marriage Matching tables', async () => {
+  const module = await read('public/horoscope/native-marriage-porutham.mjs');
+  const website = await read('public/horoscope/marriage-matching.js');
+  const declarations = module.split('\n').filter(line => /^const [A-Za-z_0-9]+=/.test(line) && line.length > 40 && line.endsWith(';'));
+  assert.ok(declarations.length >= 12, 'the table declarations are present');
+  for (const line of declarations) {
+    assert.ok(website.includes(line), 'copied table is identical to marriage-matching.js: ' + line.slice(0, 70));
+  }
+});
+
+test('native Porutham gives the website result for the Ashlesha/Cancer bride and Rohini/Taurus groom in both languages', () => {
+  const bride = manualMoonLongitude(3, 8);
+  const groom = manualMoonLongitude(1, 3);
+  for (const language of ['en', 'ta']) {
+    const report = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language});
+    assert.equal(report.total, 10);
+    assert.equal(report.score, 6);
+    assert.equal(report.rows.length, 10);
+    assert.deepEqual(report.rows.map(row => row.ok),
+      [false, false, false, true, true, true, false, true, true, true]);
+    assert.ok(report.reading.lines.length > 0);
+    assert.ok(report.notes.length >= 10);
+    assert.ok(report.nadi && typeof report.nadi.ok === 'boolean');
+  }
+  const english = poruthamReport({brideMoonLongitude: bride, groomMoonLongitude: groom, language: 'en'});
+  assert.equal(english.rows[3].name, 'Sthree Deergha');
+  assert.match(english.rows[3].detail, /23/);
+});
+
+test('native star-only mode accepts only Rasi and Nakshatra pairs that really overlap', () => {
+  assert.equal(STAR_NAMES_EN.length, 27);
+  assert.equal(STAR_NAMES_TA.length, 27);
+  for (let star = 0; star < 27; star += 1) {
+    const rasis = [];
+    for (let rasi = 0; rasi < 12; rasi += 1) if (isManualSelectionValid(rasi, star)) rasis.push(rasi);
+    assert.ok(rasis.length >= 1 && rasis.length <= 2, 'nakshatra ' + star + ' lies in one or two Rasis');
+    // The Android spinner uses the same overlap rule.
+    const overlapping = [];
+    for (let rasi = 0; rasi < 12; rasi += 1) {
+      const overlap = Math.min((rasi + 1) * 30, (star + 1) * 360 / 27) - Math.max(rasi * 30, star * 360 / 27);
+      if (overlap > 1e-7) overlapping.push(rasi);
+    }
+    assert.deepEqual(overlapping, rasis);
+  }
+  assert.equal(isManualSelectionValid(0, 8), false);
+});
+
+test('Deep Marriage Matching source is expanded from the compressed website parts at build time', async () => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'smv-deep-'));
+  const generated = await writeDeepMatchingModule(root, output);
+  assert.ok((await readdir(output)).length >= 1);
+  const source = await readFile(generated, 'utf8');
+  assert.match(source, /export default function installMatchingEngine\(inAge\)/);
+  assert.ok(source.length > 80000, 'the full matching engine is embedded');
+  const check = spawnSync(process.execPath, ['--check', generated], {encoding: 'utf8'});
+  assert.equal(check.status, 0, check.stderr);
+});
+
+test('native engine exposes marriage and marriageLife without browser dependencies', async () => {
+  const entry = await read('public/horoscope/native-horoscope-engine.mjs');
+  assert.match(entry, /export async function marriage\(input\)/);
+  assert.match(entry, /export async function marriageLife\(input\)/);
+  assert.match(entry, /Object\.freeze\(\{initialize, calculate, resolveBirthTime, gochara, marriage, marriageLife\}\)/);
+  for (const relative of [
+    'public/horoscope/native-horoscope-engine.mjs',
+    'public/horoscope/native-marriage-engine.mjs',
+    'public/horoscope/native-marriage-porutham.mjs',
+    'public/horoscope/native-deep-prelude.mjs'
+  ]) {
+    const check = spawnSync(process.execPath, ['--check', path.join(root, relative)], {encoding: 'utf8'});
+    assert.equal(check.status, 0, relative + ': ' + check.stderr);
+    assert.doesNotMatch(await read(relative), /\b(?:window|document|navigator)\b/, relative);
+  }
+  const engine = await read('public/horoscope/native-marriage-engine.mjs');
+  assert.match(engine, /matchingOnly:\s*true/);
+  assert.match(engine, /MARRIAGE_LIFE_AREAS/);
+  const build = await read('scripts/build-native-engine-bundles.mjs');
+  assert.match(build, /--alias:/);
+  assert.match(build, /writeDeepMatchingModule/);
+  const gradle = await read('smvnative/build.gradle');
+  assert.match(gradle, /smv-deep-\*\.js/);
+  assert.match(gradle, /smv-deep-matching-engine-\*\.txt/);
+  assert.match(gradle, /native-deep-matching-source\.mjs/);
+});
+
+test('Android Marriage Matching shows only Basic Porutham, Deep Matching and life results', async () => {
+  const runtime = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java');
+  assert.match(runtime, /public CompletableFuture<JSONObject> marriage\(JSONObject input\)/);
+  assert.match(runtime, /public CompletableFuture<JSONObject> marriageLife\(JSONObject input\)/);
+  const activity = await read(javaDir + 'NativeHoroscopeActivity.java');
+  assert.match(activity, /new MarriageMatchingScreen\(this, scroll, marriageHost/);
+  assert.match(activity, /திருமணப் பொருத்தம்\\nMarriage Matching/);
+  assert.match(activity, /marriageScreen\.setRuntime\(value\)/);
+  assert.match(activity, /marriageScreen\.handleActivityResult\(requestCode, resultCode, data\)/);
+  const report = await read(javaDir + 'MarriageReport.java');
+  const screen = await read(javaDir + 'MarriageMatchingScreen.java');
+  for (const heading of ['Basic Nakshatra Porutham', 'Deep Marriage Matching Analysis', 'Life Results']) {
+    assert.ok(report.includes(heading), heading);
+  }
+  const withoutComments = source => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  for (const source of [withoutComments(report), withoutComments(screen)]) {
+    assert.doesNotMatch(source, /Remed|Mantra|மந்திரம்|பரிகார|Numerology|Adhidev|Deities/i,
+      'remedies, mantras and other parts are not part of Marriage Matching');
+    assert.doesNotMatch(source, /WebView|loadUrl|addJavascriptInterface/);
+  }
+  assert.doesNotMatch(withoutComments(report), /Horoscope analysis|Ashtakavarga|Shadbala/i);
+  assert.match(screen, /LIFE_CHUNK = 5/);
+});
