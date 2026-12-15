@@ -41,21 +41,24 @@ test('HOROSCOPE Save is one Tamil/English action box and Saved Horoscopes have a
   assert.ok(nativeUi.includes('public static void styleActionBox(LinearLayout box)'));
 });
 
-test('HOROSCOPE PDF draws native text, tables and horoscope charts directly as vector content', async () => {
+test('HOROSCOPE and Marriage Matching PDFs share one direct vector Canvas export engine', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
-  assert.ok(activity.includes('private LinearLayout createCompletePdfReportView(int sourceWidth)'));
+  const exporter = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativePdfExport.java');
+
+  assert.ok(activity.includes('private LinearLayout createCompletePdfReportView()'));
   assert.ok(activity.includes('exportReport.render(lastResult, lastGochara, englishResult, chartStyle,'));
   assert.ok(activity.includes('selectedPlace, name.getText().toString(), true, true)'));
-  assert.ok(activity.includes('exportHost.measure('));
-  assert.ok(activity.includes('exportHost.layout('));
-  assert.ok(activity.includes('Canvas pdfCanvas = pdfPage.getCanvas()'));
-  assert.ok(activity.includes('exportHost.draw(pdfCanvas)'));
-  assert.ok(activity.includes('pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight)'));
-  assert.ok(activity.includes('pdfCanvas.restoreToCount(canvasSave)'));
-  assert.ok(activity.includes('MAX_NATIVE_PDF_PAGES = 500'));
-  assert.ok(activity.includes('pageCount > MAX_NATIVE_PDF_PAGES'));
+  assert.ok(activity.includes('NativePdfExport.write(this, exportHost, outputFile, "SMV HOROSCOPE")'));
+  assert.ok(exporter.includes('exportHost.measure('));
+  assert.ok(exporter.includes('exportHost.layout('));
+  assert.ok(exporter.includes('Canvas canvas = pdfPage.getCanvas()'));
+  assert.ok(exporter.includes('exportHost.draw(canvas)'));
+  assert.ok(exporter.includes('canvas.clipRect(0f, 0f, sourceWidth, sliceHeight)'));
+  assert.ok(exporter.includes('canvas.restoreToCount(saved)'));
+  assert.ok(exporter.includes('MAX_PAGES = 500'));
+  assert.ok(exporter.includes('pageCount > MAX_PAGES'));
+  assert.doesNotMatch(exporter, /Bitmap|drawBitmap|createBitmap/);
   assert.doesNotMatch(activity, /Bitmap|drawBitmap|createBitmap/);
-  assert.doesNotMatch(activity, /pageCount > 80/);
   assert.doesNotMatch(activity, /resultHost\.draw\(canvas\)/);
 });
 
@@ -83,30 +86,30 @@ test('HOROSCOPE PDF fits wide tables to A4 and groups all Bhukti tables under ea
   assert.ok(report.includes('render(result, gochara, english, style, place, nativeName, false, false)'));
   assert.ok(report.includes('children.setVisibility(expandAllLevels || active ? View.VISIBLE : View.GONE)'));
 });
-test('HOROSCOPE PDF paginates at whole table-row, grid-row and section boundaries', async () => {
+test('Shared A4 PDF exporter paginates at whole table-row, grid-row and section boundaries', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
+  const exporter = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativePdfExport.java');
   const writerStart = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
   const writerEnd = activity.indexOf('@Override protected void onActivityResult', writerStart);
   assert.ok(writerStart >= 0 && writerEnd > writerStart);
   const writer = activity.slice(writerStart, writerEnd);
-  assert.ok(activity.includes('private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries)'));
-  assert.ok(activity.includes('private List<int[]> buildPdfPageSlices(View report, int sourceHeight, float sourcePageHeight)'));
-  const boundaryStart = activity.indexOf('private void collectPdfSafeBoundaries(View view, int absoluteTop, TreeSet<Integer> boundaries)');
-  const boundaryEnd = activity.indexOf('private List<int[]> buildPdfPageSlices', boundaryStart);
-  const boundaryHelper = activity.slice(boundaryStart, boundaryEnd);
+  assert.ok(writer.includes('NativePdfExport.write(this, exportHost, outputFile, "SMV HOROSCOPE")'));
+  assert.ok(exporter.includes('private static void collect(View view, int absoluteTop, TreeSet<Integer> boundaries, boolean insideHorizontalRow)'));
+  assert.ok(exporter.includes('private static List<int[]> buildSlices(View report, int sourceHeight, float sourcePageHeight)'));
+  const boundaryStart = exporter.indexOf('private static void collect(');
+  const boundaryEnd = exporter.indexOf('private static List<int[]> buildSlices', boundaryStart);
+  const boundaryHelper = exporter.slice(boundaryStart, boundaryEnd);
   assert.ok(boundaryHelper.includes('if (child instanceof ViewGroup)'));
   assert.ok(boundaryHelper.indexOf('if (!insideHorizontalRow && !horizontal)') >
     boundaryHelper.indexOf('if (child instanceof ViewGroup)'),
     'Page breaks must follow complete ViewGroup blocks, not standalone heading TextViews.');
-  assert.ok(writer.includes('List<int[]> pageSlices = buildPdfPageSlices(exportHost, sourceHeight, sourcePageHeight)'));
-  const scale = writer.indexOf('pdfCanvas.scale(scale, scale)');
-  const clip = writer.indexOf('pdfCanvas.clipRect(0f, 0f, sourceWidth, sliceHeight)');
-  const translate = writer.indexOf('pdfCanvas.translate(0f, -sourceTop)');
-  const draw = writer.indexOf('exportHost.draw(pdfCanvas)');
+  assert.ok(exporter.includes('List<int[]> slices = buildSlices(exportHost, sourceHeight, sourcePageHeight)'));
+  const scale = exporter.indexOf('canvas.scale(scale, scale)');
+  const clip = exporter.indexOf('canvas.clipRect(0f, 0f, sourceWidth, sliceHeight)');
+  const translate = exporter.indexOf('canvas.translate(0f, -top)');
+  const draw = exporter.indexOf('exportHost.draw(canvas)');
   assert.ok(scale >= 0 && clip > scale && translate > clip && draw > translate);
-  assert.ok(writer.includes('int sourceTop = pageSlices.get(index)[0]'));
-  assert.ok(writer.includes('int sourceBottom = pageSlices.get(index)[1]'));
-  assert.ok(writer.includes('new PdfDocument.PageInfo.Builder('));
+  assert.ok(exporter.includes('PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, index + 1)'));
 });
 test('HOROSCOPE PDF page-slice packing prefers the largest safe boundary inside the A4 content window', () => {
   const safeBoundaries = [0, 120, 300, 465, 610, 790, 950, 1130, 1290];
@@ -124,7 +127,7 @@ test('HOROSCOPE PDF page-slice packing prefers the largest safe boundary inside 
   assert.deepEqual(slices, [[0, 465], [465, 950], [950, 1290]]);
 });
 
-test('HOROSCOPE PDF uses the shared A4 print width instead of the handset viewport width', async () => {
+test('HOROSCOPE and Marriage Matching use one density-independent A4 print layout width', async () => {
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const exporter = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativePdfExport.java');
   const writerStart = activity.indexOf('private void writeNativeHoroscopePdf(File outputFile)');
@@ -135,14 +138,19 @@ test('HOROSCOPE PDF uses the shared A4 print width instead of the handset viewpo
   assert.ok(exporter.includes('static int a4PrintLayoutWidthPx(Context context)'));
   assert.ok(exporter.includes('(PAGE_WIDTH - (MARGIN * 2f)) * PDF_LAYOUT_DPI / 72f'));
   assert.ok(exporter.includes('Math.round(sourceWidthDp * density)'));
-  assert.ok(writer.includes('int sourceWidth = NativePdfExport.a4PrintLayoutWidthPx(this)'));
+  assert.ok(writer.includes('LinearLayout exportHost = createCompletePdfReportView()'));
+  assert.ok(writer.includes('NativePdfExport.write(this, exportHost, outputFile, "SMV HOROSCOPE")'));
   assert.doesNotMatch(writer, /page\.getWidth\(\)|rootScroll\.getWidth\(\)|widthPixels/,
     'PDF line wrapping must not inherit the phone screen width.');
-  assert.ok(writer.includes('createCompletePdfReportView(sourceWidth)'));
-  const reportViewStart = activity.indexOf('private LinearLayout createCompletePdfReportView(int sourceWidth)');
-  const reportViewEnd = activity.indexOf('/** Collect safe boundaries', reportViewStart);
-  const reportView = activity.slice(reportViewStart, reportViewEnd);
-  assert.ok(reportView.includes('exportReport.render(lastResult, lastGochara, englishResult, chartStyle,'));
-  assert.ok(reportView.includes('selectedPlace, name.getText().toString(), true, true)'),
-    'The PDF must continue to render all report levels and preserve every result section.');
+  assert.ok(activity.includes('exportReport.render(lastResult, lastGochara, englishResult, chartStyle,'));
+  assert.ok(activity.includes('selectedPlace, name.getText().toString(), true, true)'),
+    'All report levels and sections remain included in the Horoscope PDF.');
+
+  const sourceWidthDp = (595 - 2 * 30) * 96 / 72;
+  for (const density of [1, 1.5, 2, 2.75, 3]) {
+    const sourceWidthPx = Math.round(sourceWidthDp * density);
+    const outputFontPt = 14 * density * (535 / sourceWidthPx);
+    assert.ok(Math.abs(outputFontPt - 10.5) < 0.02,
+      '14sp should render at a consistent 10.5pt across Android screen densities.');
+  }
 });
