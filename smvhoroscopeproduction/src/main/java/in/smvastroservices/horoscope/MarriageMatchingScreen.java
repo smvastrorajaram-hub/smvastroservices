@@ -503,8 +503,21 @@ final class MarriageMatchingScreen {
             JSONObject input = starMode ? starInput() : fullInput();
             run(input, true);
         } catch (Exception error) {
+            // A rejected date must never leave an earlier forecast visible as though it
+            // belonged to the current input. Also invalidate any pending asynchronous result.
+            generation++;
+            lastResult = null;
+            lastBrideLife = null;
+            lastGroomLife = null;
+            lastInput = null;
+            resultHost.removeAllViews();
+            resultHost.setVisibility(View.GONE);
+            setPdfButtonsVisibility(View.GONE);
+            matchButton.setEnabled(runtime != null);
             Toast.makeText(activity, String.valueOf(error.getMessage()), Toast.LENGTH_LONG).show();
-            status.setText(t("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.", "Please check the entered details."));
+            status.setText(error.getMessage() == null
+                    ? t("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.", "Please check the entered details.")
+                    : error.getMessage());
         }
     }
 
@@ -565,20 +578,19 @@ final class MarriageMatchingScreen {
         utc.clear();
         utc.setLenient(false);
         utc.set(year, month - 1, day, 12, 0, 0);
+        final long startMs;
         try {
-            long startMs = utc.getTimeInMillis();
-            long todayMs = localNoonUtc(System.currentTimeMillis());
-            if (startMs < todayMs) {
-                throw new IllegalArgumentException(t(
-                        "15 ஆண்டு கணிப்புத் தொடக்கத் தேதி இன்று அல்லது எதிர்காலத் தேதியாக இருக்க வேண்டும். கடந்த தேதியை உள்ளிட்டதால் கணிப்பு உருவாக்கப்படவில்லை.",
-                        "The 15-year forecast must start today or in the future. No forecast was generated for a past date."));
-            }
-            return startMs;
+            startMs = utc.getTimeInMillis();
         } catch (IllegalArgumentException error) {
-            if (error.getMessage() != null && (error.getMessage().contains("15 ஆண்டு")
-                    || error.getMessage().contains("15-year forecast"))) throw error;
             throw new IllegalArgumentException(t("தொடக்கத் தேதி சரியில்லை.", "The forecast start date is not valid."));
         }
+        long todayMs = localNoonUtc(System.currentTimeMillis());
+        if (startMs < todayMs) {
+            throw new IllegalArgumentException(t(
+                    "15 ஆண்டு கணிப்புத் தொடக்கத் தேதி இன்று அல்லது எதிர்காலத் தேதியாக இருக்க வேண்டும். கடந்த தேதியை உள்ளிட்டதால் கணிப்பு உருவாக்கப்படவில்லை.",
+                    "The 15-year forecast must start today or in the future. No forecast was generated for a past date."));
+        }
+        return startMs;
     }
 
     /** The reference instant is noon UTC of the person's own calendar day, so printed dates never shift. */
