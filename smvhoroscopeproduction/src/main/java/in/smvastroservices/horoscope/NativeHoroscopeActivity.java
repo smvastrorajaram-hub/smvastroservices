@@ -100,6 +100,8 @@ public final class NativeHoroscopeActivity extends Activity {
     private Button genderMale, genderFemale;
     private String selectedGender = "";
     private JSONObject lastResult, lastGochara, lastInput;
+    private boolean predictionCalculationBusy;
+    private int predictionRequestToken;
     private static final int REQUEST_CREATE_HOROSCOPE_PDF = 7421;
     private static final int PDF_PAGE_WIDTH = 595;
     private static final int PDF_PAGE_HEIGHT = 842;
@@ -114,14 +116,20 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView marriageMethodScreen;
     private ScrollView marriageRasiScreen;
     private ScrollView marriageBirthScreen;
+    private ScrollView marriageMatchingScreen;
+    private MarriageMatchingScreen marriageScreen;
     private final Deque<Integer> navigationStack = new ArrayDeque<>();
     private int currentScreen = SCREEN_HOME;
+    // Persisted across saved reports: 0 Basic, 1 Advanced, 2 Predictions.
+    private int selectedHoroscopeTier;
     private boolean advancedMarriageMode;
+    private boolean predictionMarriageMode;
     private static final int SCREEN_HOME = 0;
     private static final int SCREEN_HOROSCOPE = 1;
     private static final int SCREEN_MARRIAGE_METHODS = 2;
     private static final int SCREEN_MARRIAGE_RASI = 3;
     private static final int SCREEN_MARRIAGE_BIRTH = 4;
+    private static final int SCREEN_MARRIAGE_MATCHING = 5;
 
     private static final String[] RASI_TA = {
             "மேஷம்", "ரிஷபம்", "மிதுனம்", "கடகம்", "சிம்மம்", "கன்னி",
@@ -219,6 +227,7 @@ public final class NativeHoroscopeActivity extends Activity {
                         return;
                     }
                     runtime = value;
+                    if (marriageScreen != null) marriageScreen.setRuntime(value);
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
                     calculate.setEnabled(true);
                     updateUtcTimeDisplay();
@@ -432,17 +441,27 @@ public final class NativeHoroscopeActivity extends Activity {
         NativeUi.addHeader(home, this, "SMV HOROSCOPE", "ஜாதகம் / Horoscope");
 
         NativeUi.addCreamTitleBox(home, this, "ஜாதகக் கணிப்பு", "Create Horoscope");
-        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
-        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> navigateTo(SCREEN_HOROSCOPE));
-        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> navigateTo(SCREEN_HOROSCOPE));
+        addHomeAction(home, "அடிப்படை ஜாதகம்\nBasic Horoscope", () -> openHoroscopeTier(0));
+        addHomeAction(home, "மேம்பட்ட ஜாதகம்\nAdvanced Horoscope", () -> openHoroscopeTier(1));
+        addHomeAction(home, "ஜாதக பலன்கள்\nHoroscope Results", () -> openHoroscopeTier(2));
 
         NativeUi.addGap(home, this, 14);
         NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்தம்", "Marriage Compatibility");
         addHomeAction(home, "அடிப்படை திருமணப் பொருத்தம்\nBasic Marriage Compatibility",
                 () -> openMarriageMethods(false));
         addHomeAction(home, "மேம்பட்ட திருமணப் பொருத்தம்\nAdvanced Marriage Compatibility",
-                () -> openMarriageMethods(true));
+                () -> openDeepMarriageMatching());
+
+        NativeUi.addGap(home, this, 8);
+        NativeUi.addCreamTitleBox(home, this, "திருமணப் பொருத்த பலன்கள்", "Marriage Compatibility Predictions");
+        addHomeAction(home, "திருமணப் பொருத்த பலன்கள்\nMarriage Compatibility Predictions",
+                () -> openDeepMarriageMatching());
         return scroll;
+    }
+
+    private void openHoroscopeTier(int tier) {
+        selectedHoroscopeTier = Math.max(0, Math.min(2, tier));
+        navigateTo(SCREEN_HOROSCOPE);
     }
 
     private void addHomeAction(LinearLayout parent, String label, Runnable action) {
@@ -470,10 +489,36 @@ public final class NativeHoroscopeActivity extends Activity {
         return (LinearLayout) scroll.getChildAt(0);
     }
 
+    private void openDeepMarriageMatching() {
+        if (marriageMatchingScreen == null) {
+            ScrollView scroll = createScrollPage();
+            LinearLayout body = scrollContent(scroll);
+            NativeUi.addHeader(body, this, "SMV HOROSCOPE", "திருமணப் பொருத்தம் / Marriage Matching");
+            addHomeAction(body, "‹ முகப்பிற்குத் திரும்பு / Back to Home", this::navigateBackInApp);
+            NativeUi.addCreamTitleBox(body, this,
+                    "ஆழ்ந்த திருமணப் பொருத்த ஆய்வு", "Deep Marriage Matching Analysis & Prediction");
+            marriageMatchingScreen = scroll;
+            marriageScreen = new MarriageMatchingScreen(this, scroll, body, englishResult);
+            if (runtime != null) marriageScreen.setRuntime(runtime);
+        }
+        navigateTo(SCREEN_MARRIAGE_MATCHING);
+    }
+
     private void openMarriageMethods(boolean advanced) {
         advancedMarriageMode = advanced;
+        predictionMarriageMode = false;
         marriageMethodScreen = buildMarriageMethodsScreen();
         navigateTo(SCREEN_MARRIAGE_METHODS);
+    }
+
+    /**
+     * Advanced and Prediction use the existing birth-detail form directly.
+     * The Basic flow deliberately retains its Rasi/Nakshatra or Birth Details chooser.
+     */
+    private void openMarriageAdvancedBirthInput(boolean prediction) {
+        advancedMarriageMode = !prediction;
+        predictionMarriageMode = prediction;
+        openMarriageBirthInput();
     }
 
     private ScrollView buildMarriageMethodsScreen() {
@@ -560,9 +605,11 @@ public final class NativeHoroscopeActivity extends Activity {
     private ScrollView buildMarriageBirthScreen() {
         ScrollView scroll = createScrollPage();
         LinearLayout body = scrollContent(scroll);
-        NativeUi.addCreamTitleBox(body, this,
-                advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்",
-                advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility");
+        String marriageTamilTitle = predictionMarriageMode ? "திருமணப் பொருத்த பலன்கள்"
+                : advancedMarriageMode ? "மேம்பட்ட திருமணப் பொருத்தம்" : "அடிப்படை திருமணப் பொருத்தம்";
+        String marriageEnglishTitle = predictionMarriageMode ? "Marriage Compatibility Predictions"
+                : advancedMarriageMode ? "Advanced Marriage Compatibility" : "Basic Marriage Compatibility";
+        NativeUi.addCreamTitleBox(body, this, marriageTamilTitle, marriageEnglishTitle);
         TextView note = text("இருவரின் பிறந்த விவரங்களையும் தனித்தனியாக உள்ளிடவும்.\n"
                 + "Enter birth details separately for both people.", 13, false);
         NativeUi.styleStatus(note);
@@ -603,6 +650,14 @@ public final class NativeHoroscopeActivity extends Activity {
         displayScreen(target);
     }
 
+    private void navigateBackInApp() {
+        if (!navigationStack.isEmpty()) {
+            displayScreen(navigationStack.pop());
+            return;
+        }
+        displayScreen(SCREEN_HOME);
+    }
+
     private void displayScreen(int screen) {
         View target;
         switch (screen) {
@@ -611,6 +666,7 @@ public final class NativeHoroscopeActivity extends Activity {
             case SCREEN_MARRIAGE_METHODS: target = marriageMethodScreen; break;
             case SCREEN_MARRIAGE_RASI: target = marriageRasiScreen; break;
             case SCREEN_MARRIAGE_BIRTH: target = marriageBirthScreen; break;
+            case SCREEN_MARRIAGE_MATCHING: target = marriageMatchingScreen; break;
             default: target = homeScreen; screen = SCREEN_HOME; break;
         }
         if (target == null) return;
@@ -640,6 +696,8 @@ public final class NativeHoroscopeActivity extends Activity {
         lastInput = null;
         lastResult = null;
         lastGochara = null;
+        predictionRequestToken++;
+        predictionCalculationBusy = false;
         if (resultHost != null) resultHost.removeAllViews();
         showReportActions();
         output.setVisibility(View.GONE);
@@ -706,17 +764,93 @@ public final class NativeHoroscopeActivity extends Activity {
     private void renderReport() {
         if (lastResult == null || report == null) return;
         output.setVisibility(android.view.View.GONE);
+        report.setReportTier(selectedHoroscopeTier);
+        if (selectedHoroscopeTier >= 2) ensurePredictions();
         report.render(lastResult, lastGochara, englishResult, chartStyle, selectedPlace, name.getText().toString());
+        showReportActions();
+    }
+
+    /** Generate the full 43-area report only when the user selected Prediction tier. */
+    private void ensurePredictions() {
+        if (lastResult == null || runtime == null || selectedHoroscopeTier < 2) return;
+        String language = englishResult ? "en" : "ta";
+        boolean completedForLanguage = language.equals(lastResult.optString("predictionsLanguage"))
+                && (lastResult.optJSONObject("predictions") != null || lastResult.has("predictionsError"));
+        if (completedForLanguage || predictionCalculationBusy) return;
+
+        JSONObject chart = lastResult.optJSONObject("chart");
+        if (chart == null) {
+            try {
+                lastResult.put("predictionsLanguage", language);
+                lastResult.put("predictionsError", "The natal chart is missing.");
+            } catch (Exception ignored) {}
+            return;
+        }
+
+        // Do not display a previously generated report in the wrong language.
+        lastResult.remove("predictions");
+        lastResult.remove("predictionsError");
+        try { lastResult.put("predictionsPending", true); } catch (Exception ignored) {}
+        predictionCalculationBusy = true;
+        int token = ++predictionRequestToken;
+        JSONObject targetResult = lastResult;
+        JSONObject options = new JSONObject();
+        try {
+            options.put("language", language);
+            options.put("name", name.getText().toString().trim());
+            options.put("gender", selectedGender);
+            options.put("years", 10);
+            options.put("refMs", System.currentTimeMillis());
+        } catch (Exception ignored) {}
+
+        status.setText(englishResult
+                ? "Generating 43 detailed life-area predictions…"
+                : "43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…");
+        showReportActions();
+        runtime.predictAll(chart, options).whenComplete((predictions, error) -> runOnUiThread(() -> {
+            if (token != predictionRequestToken || targetResult != lastResult) return;
+            predictionCalculationBusy = false;
+            targetResult.remove("predictionsPending");
+            try {
+                targetResult.put("predictionsLanguage", language);
+                if (error == null && predictions != null && predictions.optBoolean("available", false)
+                        && predictions.optJSONArray("order") != null
+                        && predictions.optJSONArray("order").length() == 43) {
+                    targetResult.put("predictions", predictions);
+                    targetResult.remove("predictionsError");
+                    status.setText(englishResult
+                            ? "Horoscope and 43 predictions complete • Offline"
+                            : "ஜாதகமும் 43 வாழ்க்கைப் பலன்களும் முடிந்தன • Offline");
+                } else {
+                    targetResult.remove("predictions");
+                    targetResult.put("predictionsError", error == null
+                            ? "The native engine returned an incomplete 43-area report."
+                            : rootMessage(error));
+                    status.setText(englishResult
+                            ? "Horoscope complete; predictions could not be generated"
+                            : "ஜாதகம் முடிந்தது; பலன்களை உருவாக்க முடியவில்லை");
+                }
+            } catch (Exception ignored) {}
+            renderReport();
+        }));
     }
 
     private void showReportActions() {
         boolean available = lastResult != null && lastInput != null;
+        String language = englishResult ? "en" : "ta";
+        boolean predictionReady = selectedHoroscopeTier < 2 || (lastResult != null
+                && language.equals(lastResult.optString("predictionsLanguage"))
+                && (lastResult.optJSONObject("predictions") != null || lastResult.has("predictionsError")));
+        boolean actionsReady = available && predictionReady && !predictionCalculationBusy;
         if (reportActions != null) reportActions.setVisibility(available ? View.VISIBLE : View.GONE);
         if (saveReportButton != null) {
-            saveReportButton.setEnabled(available);
-            saveReportButton.setAlpha(available ? 1f : 0.55f);
+            saveReportButton.setEnabled(actionsReady);
+            saveReportButton.setAlpha(actionsReady ? 1f : 0.55f);
         }
-        if (downloadPdfButton != null) downloadPdfButton.setEnabled(available);
+        if (downloadPdfButton != null) {
+            downloadPdfButton.setEnabled(actionsReady);
+            downloadPdfButton.setAlpha(actionsReady ? 1f : 0.55f);
+        }
     }
 
     private File savedHoroscopeDirectory() {
@@ -858,6 +992,7 @@ public final class NativeHoroscopeActivity extends Activity {
             record.put("timezone", timezone.getText().toString().trim());
             record.put("gender", selectedGender);
             record.put("chartStyle", chartStyle.name());
+            record.put("horoscopeTier", selectedHoroscopeTier);
             record.put("englishResult", englishResult);
             record.put("savedAt", System.currentTimeMillis());
             record.put("input", new JSONObject(lastInput.toString()));
@@ -908,6 +1043,7 @@ public final class NativeHoroscopeActivity extends Activity {
             longitude.setText(record.optString("longitude", ""));
             timezone.setText(record.optString("timezone", ""));
             selectedGender = record.optString("gender", "");
+            selectedHoroscopeTier = Math.max(0, Math.min(2, record.optInt("horoscopeTier", 0)));
             try {
                 chartStyle = HoroscopeChartView.Style.valueOf(
                         record.optString("chartStyle", HoroscopeChartView.Style.SOUTH.name()));
@@ -942,6 +1078,17 @@ public final class NativeHoroscopeActivity extends Activity {
     }
 
     private void requestHoroscopePdfDownload() {
+        if (selectedHoroscopeTier >= 2) {
+            String language = englishResult ? "en" : "ta";
+            boolean ready = lastResult != null && language.equals(lastResult.optString("predictionsLanguage"))
+                    && (lastResult.optJSONObject("predictions") != null || lastResult.has("predictionsError"));
+            if (!ready || predictionCalculationBusy) {
+                renderReport();
+                Toast.makeText(this, "43 பலன்கள் தயாரானதும் PDF பதிவிறக்கம் செய்யலாம் / "
+                        + "Download the PDF after all 43 predictions are ready.", Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
         if (lastResult == null || resultHost == null || resultHost.getChildCount() == 0) {
             Toast.makeText(this, "முதலில் ஒரு ஜாதகத்தை உருவாக்கவும் அல்லது சேமித்த ஜாதகத்தைத் திறக்கவும்.",
                     Toast.LENGTH_LONG).show();
@@ -964,6 +1111,7 @@ public final class NativeHoroscopeActivity extends Activity {
         exportHost.setOrientation(LinearLayout.VERTICAL);
         exportHost.setBackgroundColor(Color.parseColor("#FFF6E3"));
         HoroscopeReport exportReport = new HoroscopeReport(this, exportHost);
+        exportReport.setReportTier(selectedHoroscopeTier);
         // Export mode opens every Mahadasha, Bhukti and Antaram level.
         exportReport.render(lastResult, lastGochara, englishResult, chartStyle,
                 selectedPlace, name.getText().toString(), true, true);
@@ -1116,6 +1264,7 @@ public final class NativeHoroscopeActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (marriageScreen != null && marriageScreen.handleActivityResult(requestCode, resultCode, data)) return;
         if (requestCode != REQUEST_CREATE_HOROSCOPE_PDF || resultCode != RESULT_OK
                 || data == null || data.getData() == null) return;
         Uri destination = data.getData();
@@ -1620,6 +1769,7 @@ public final class NativeHoroscopeActivity extends Activity {
         locationWorker.shutdownNow();
         locationOnlineWorker.shutdownNow();
         locationTimezoneWorker.shutdownNow();
+        if (marriageScreen != null) marriageScreen.close();
         if (runtime != null) runtime.close();
         super.onDestroy();
     }
