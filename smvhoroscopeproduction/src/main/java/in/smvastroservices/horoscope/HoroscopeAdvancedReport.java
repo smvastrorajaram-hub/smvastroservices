@@ -222,25 +222,9 @@ final class HoroscopeAdvancedReport {
         // 13. Ayurdaya references and timing windows. Do not print an overall life category.
         card = section(title("13. ஆயுள் கணக்கீடுகள் & தசா காலச் சாளரங்கள்",
                 "13. Ayurdaya & Dasa Timing Windows"));
-        addItemsTable(card, sodhya == null ? null : sodhya.optJSONArray("planetPindas"),
-                new String[]{title("கிரகம்", "Planet"), title("ராசி", "Rasi"),
-                        title("ராசி பிண்டம்", "Rasi Pinda"), title("கிரக பிண்டம்", "Graha Pinda"),
-                        title("சோத்ய பிண்டம்", "Sodhya Pinda")},
-                new String[]{"planet", "rasi", "rasiPinda", "grahaPinda", "sodyaPinda"});
         addAyurdayaWindows(card, phase4);
 
-        // 14. Additional calculations & guidance (only outputs actually in payload are shown).
-        card = section(title("14. துணைக் கணக்கீடுகள் & வழிகாட்டுதல்",
-                "14. Additional Calculations & Guidance"));
-        JSONObject remedies = advanced.optJSONObject("remedies");
-        if (remedies == null && v5 != null) remedies = v5.optJSONObject("remedies");
-        addSubTitle(card, title("பரிகார நடவடிக்கைகள்", "Remedial Measures"));
-        addItemsTable(card, remedies == null ? null : remedies.optJSONArray("rows"),
-                new String[]{title("கிரகம்", "Planet"), title("ரத்தினம்", "Gemstone"),
-                        title("உலோகம்", "Metal"), title("நற்செயல்", "Good Deed"),
-                        title("தானியம்", "Grain"), title("தெய்வம்", "Deity")},
-                new String[]{"planet", "gemstone", "metal", "goodDeed", "grain", "deity"});
-        addMissingAdditionalNotes(card, advanced);
+
     }
 
     private void dasaAnalysis(JSONObject phase4) {
