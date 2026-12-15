@@ -106,7 +106,7 @@ final class MarriageReport {
         couple(bride, groom);
         LinearLayout basic = NativeUi.addSectionCard(host, context,
                 t("நட்சத்திரப் பொருத்தம் (அடிப்படை)", "Basic Nakshatra Porutham"));
-        if (porutham != null) poruthamBlock(basic, porutham, bride, groom, false);
+        if (porutham != null) poruthamBlock(basic, porutham, bride, groom, true);
         JSONObject deep = result.optJSONObject("deep");
         if (deep != null) deepBlock(deep);
         if (includeLifeResults) lifeContainers(bride, groom);
@@ -139,7 +139,7 @@ final class MarriageReport {
     // ---------------------------------------------------------------- basic porutham
 
     private void poruthamBlock(LinearLayout card, JSONObject p, JSONObject bride, JSONObject groom,
-                               boolean showBasicExplanations) {
+                               boolean showFactorExplanations) {
         int total = p.optInt("total", 10);
         int score = p.optInt("score", 0);
         verdictLine(card, t("பொருத்தங்கள்: ", "Poruthams: ") + score + " / " + total,
@@ -167,26 +167,27 @@ final class MarriageReport {
             flags.add(nadi.optBoolean("ok"));
         }
         table(card, rows, flags, 1);
-        if (showBasicExplanations) poruthamHumanReading(card, p);
+        if (showFactorExplanations) poruthamFactorNotes(card, p);
     }
 
     /**
-     * Shows the Website's result-dependent theory reading for how Nakshatra compatibility
-     * can manifest in married life. The 10 Porutham rows and additional Nadi result are
-     * already displayed above; do not repeat their factor-by-factor explanations here.
+     * Renders the same ten result-dependent individual explanations as the Website's
+     * MMV253_PUBLIC section. The separate Nadi result remains in the table above and is
+     * intentionally not duplicated as an eleventh note.
      */
-    private void poruthamHumanReading(LinearLayout card, JSONObject p) {
-        JSONObject reading = p.optJSONObject("reading");
-        if (reading == null) return;
-        JSONArray lines = reading.optJSONArray("lines");
-        if (lines == null || lines.length() == 0) return;
+    private void poruthamFactorNotes(LinearLayout card, JSONObject p) {
+        JSONArray notes = p.optJSONArray("notes");
+        if (notes == null || notes.length() == 0) return;
 
-        subTitle(card, reading.optString("title",
-                t("நட்சத்திரப் பொருத்தம் — திருமண வாழ்க்கையில் வெளிப்படும் பலன்கள்",
-                        "Nakshatra compatibility — implications for married life")));
-        for (int i = 0; i < lines.length(); i++) {
-            String line = lines.optString(i, "");
-            if (!line.trim().isEmpty()) paragraph(card, line);
+        subTitle(card, t("ஒவ்வொரு பொருத்தத்தின் விளக்கம்", "Individual Porutham Explanations"));
+        for (int i = 0; i < notes.length(); i++) {
+            JSONObject item = notes.optJSONObject(i);
+            if (item == null) continue;
+            String name = item.optString("name", "");
+            String explanation = item.optString("text", "");
+            if (name.trim().isEmpty() || explanation.trim().isEmpty()) continue;
+            paragraphBold(card, name);
+            paragraph(card, explanation);
         }
     }
 
@@ -549,6 +550,13 @@ final class MarriageReport {
         LinearLayout.LayoutParams lp = matchWrap();
         lp.topMargin = dp(6);
         lp.bottomMargin = dp(6);
+        if (!pdfLayout) {
+            // Keep every phone table slightly inside the report text edges.
+            // PDF retains the full A4 print width and its previous table proportions.
+            lp.leftMargin = dp(6);
+            lp.rightMargin = dp(6);
+        }
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
         card.addView(table, lp);
     }
 
