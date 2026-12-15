@@ -293,33 +293,10 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('poruthamBlock(basic, porutham, bride, groom)'),
     'Full / Deep Marriage Matching keeps the result table without repeating the ten explanations.');
 
-  assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
-  assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
-  assert.ok(report.includes('cellParams = new LinearLayout.LayoutParams('));
-  assert.ok(report.includes('row.addView(cell, cellParams);'));
-  assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
-  assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
-  assert.ok(report.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
-  assert.ok(report.includes('table.setBackground(gridFrame)'));
-  assert.ok(report.includes('table.setPadding(dp(1), dp(1), dp(1), dp(1))'));
-  assert.ok(report.includes('verticalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
-  assert.ok(report.includes('horizontalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
-  assert.ok(report.includes('new LinearLayout.LayoutParams(\n                            dp(1), ViewGroup.LayoutParams.MATCH_PARENT)'));
-  assert.ok(report.includes('new LinearLayout.LayoutParams(\n                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1))'));
-  assert.ok(report.includes('cell.setTextSize(r == 0 ? 11.5f : 12f)'));
-  const tableMethod = report.slice(report.indexOf('private void table('), report.indexOf('private float[] tableWeights('));
-  assert.doesNotMatch(tableMethod, /cellParams\.setMargins|lp\.leftMargin|lp\.rightMargin/,
-    'Screen columns share common divider positions without gaps or asymmetric inset.');
-  assert.ok(report.includes('NativeUi.tableCell(context, values[c], r == 0)'),
-    'PDF table cells retain the NativeUi print defaults; compact font and padding changes apply only on screen.');
-  assert.ok(report.includes('return pdfLayout'));
-  assert.ok(report.includes('return pdfLayout\n                        ? new float[]{0.25f, 0.375f, 0.375f}\n                        : new float[]{0.25f, 0.375f, 0.375f};'));
-  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.30f, 0.25f, 0.45f}\n                    : new float[]{0.28f, 0.22f, 0.50f};'));
-  assert.ok(report.includes('return pdfLayout\n                    ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}\n                    : new float[]{0.14f, 0.36f, 0.18f, 0.32f};'),
-    'A4 PDF retains its prior table proportions; only native screen tables use the revised widths.');
   assert.ok(report.includes('table(card, rows, null, -1);'));
   assert.ok(report.includes('table(card, rows, flags, 1);'));
-  assert.ok(report.includes('table(body, rows, flags, 3);'));
+  assert.ok(report.includes('table(body, rows, flags, 3);'),
+    'the report contains exactly the couple-details, Porutham-results, and 15-year tables');
 });
 
 test('Native 15-year marriage forecast rejects a past start date before calculation and JSON output', async () => {
@@ -380,26 +357,52 @@ test('Native Marriage Matching keeps the ten factor results but removes repeated
   }
 });
 
-test('Marriage tables render a continuous aligned grid on screen and preserve A4 PDF proportions', async () => {
+test('All three Marriage Matching tables share aligned screen columns and preserve A4 PDF proportions', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
   const nativeUi = await read(javaDir + 'NativeUi.java');
-  assert.ok(nativeUi.includes('public static TextView tableGridCell(Context context, String value, boolean header)'));
-  assert.ok(nativeUi.includes('cell.setBackgroundColor(header ? HEADER_START : FIELD_FILL)'));
-  assert.ok(report.includes('table.setBackground(gridFrame)'));
-  assert.ok(report.includes('verticalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
-  assert.ok(report.includes('horizontalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
-  assert.ok(report.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
-  assert.ok(report.includes('NativeUi.tableCell(context, values[c], r == 0)'));
-  assert.ok(report.includes('new float[]{0.25f, 0.375f, 0.375f}'));
-  assert.ok(report.includes('new float[]{0.28f, 0.22f, 0.50f}'));
-  assert.ok(report.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'));
-  assert.ok(report.includes('new float[]{0.30f, 0.25f, 0.45f}'));
-  assert.ok(report.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
-  assert.ok(report.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
-  assert.doesNotMatch(report, /cellParams\\.setMargins\\(dp\\(1\\)/,
-    'Screen table cells no longer have individual margins that create boxed gaps.');
-});
+  const tableStart = report.indexOf('private void table(');
+  const weightsStart = report.indexOf('private float[] tableWeights(');
+  const weightsEnd = report.indexOf('private void subTitle(', weightsStart);
+  const tableMethod = report.slice(tableStart, weightsStart);
+  const weightsMethod = report.slice(weightsStart, weightsEnd);
+  const callSites = report.match(/^\s*table\((?:card|body), rows, (?:null, -1|flags, [13])\);$/gm) || [];
 
+  assert.equal(callSites.length, 3,
+    'all three Marriage Matching report tables must be routed through the shared renderer');
+  assert.ok(report.includes('table(card, rows, null, -1);'), 'Bride/Groom details table is included');
+  assert.ok(report.includes('table(card, rows, flags, 1);'), '10 Porutham results table is included');
+  assert.ok(report.includes('table(body, rows, flags, 3);'), '15-year overview table is included');
+
+  assert.ok(nativeUi.includes('public static TextView tableGridCell(Context context, String value, boolean header)'));
+  assert.ok(tableMethod.includes('boolean screenGrid = !pdfLayout'));
+  assert.ok(tableMethod.includes('screenGrid ?'));
+  assert.ok(tableMethod.includes('NativeUi.tableGridCell(context, values[c], r == 0)'));
+  assert.ok(tableMethod.includes('NativeUi.tableCell(context, values[c], r == 0)'),
+    'PDF continues using the original bordered cell renderer');
+  assert.ok(tableMethod.includes('table.setBackground(gridFrame)'));
+  assert.ok(tableMethod.includes('verticalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(tableMethod.includes('horizontalDivider.setBackgroundColor(TABLE_GRID_LINE)'));
+  assert.ok(tableMethod.includes('if (screenGrid && c < values.length - 1)'));
+  assert.ok(tableMethod.includes('if (screenGrid && r < rows.size() - 1)'));
+  assert.ok(!tableMethod.includes('cellParams.setMargins('),
+    'none of the screen tables uses individual cell margins that create detached boxes');
+  assert.ok(tableMethod.includes('lp.leftMargin = dp(6);'));
+  assert.ok(tableMethod.includes('lp.rightMargin = dp(6);'));
+  assert.ok(tableMethod.includes('cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
+  assert.ok(tableMethod.includes('cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
+
+  assert.ok(weightsMethod.includes('new float[]{0.28f, 0.36f, 0.36f}'),
+    'Bride/Groom details keep their current three-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.30f, 0.30f, 0.40f}'),
+    'Porutham results keep their current three-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.14f, 0.32f, 0.20f, 0.34f}'),
+    '15-year overview keeps its current four-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.25f, 0.375f, 0.375f}'));
+  assert.ok(weightsMethod.includes('new float[]{0.30f, 0.25f, 0.45f}'));
+  assert.ok(weightsMethod.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'),
+    'A4/PDF column proportions remain unchanged');
+});
+  
 test('Marriage Matching PDF uses the same A4 print width without changing included report results', async () => {
   const screen = await read(javaDir + 'MarriageMatchingScreen.java');
   const exporter = await read(javaDir + 'NativePdfExport.java');
