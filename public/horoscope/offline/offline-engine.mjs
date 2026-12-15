@@ -19,11 +19,12 @@ export async function full(body){
  // Nakshatra Porutham should not pay to parse modules it never calculates.
  // Keep the Advanced module URL versioned so deployed PWAs/WebViews do not
  // reuse a cached calculation module after report-language changes.
- const [{advanced},{phase4Dasa},{calculateNumerology},{buildAdditionalReferences}]=await Promise.all([
+ const [{advanced},{phase4Dasa},{calculateNumerology},{buildAdditionalReferences},{buildAdvancedTransitDetails}]=await Promise.all([
   import('./astro_advanced.browser.mjs?v=20261201-bphs-eleven-upagrahas-v1'),
   import('./dasa_engine.browser.mjs'),
   import('./numerology.browser.mjs?v=20261215-shared-numerology-v1'),
-  import('./advanced-reference.browser.mjs?v=20261215-advanced-reference-v1')
+  import('./advanced-reference.browser.mjs?v=20261215-advanced-reference-v1'),
+  import('./advanced-transit-details.browser.mjs?v=20261215-advanced-transit-v1')
  ]);
  const adv=advanced(chart,lang);
  // Reuse the Website's shared SMV Numerology formula/matrix, and the Website's
@@ -54,6 +55,7 @@ export async function full(body){
  const sameDaily=cacheLanguage&&String(cachedBasic?.referenceDate||'')===dailyDate&&String(cachedBasic?.referenceTime||'')===dailyTime;
  const dailyPanchang=sameDaily&&cachedBasic?.dailyPanchang?cachedBasic.dailyPanchang:panchang({...body,date:dailyDate,time:dailyTime});
  const tr=sameDaily&&cachedBasic?.transit?cachedBasic.transit:transit({...body,date:dailyDate,time:dailyTime});
+ adv.transitDetails=buildAdvancedTransitDetails(chart,tr,lang,adv?.v5?.sahams?.items||[]);
  const phase4=phase4Dasa(chart,adv,birthPanchang);
  return{ok:true,meta:{complete:true,version:'SMV-full-1'},chart,advanced:adv,birthPanchang,dailyPanchang,transit:tr,phase4};
 }
