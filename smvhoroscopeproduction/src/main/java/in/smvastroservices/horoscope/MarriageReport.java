@@ -158,10 +158,15 @@ final class MarriageReport {
                 break;
             }
         }
-        if (paragraphs != null && paragraphs.length() > 0) {
-            for (int i = 0; i < paragraphs.length(); i++) paragraph(card, paragraphs.optString(i));
-            return;
+        boolean hasSummaryText = false;
+        for (int i = 0; paragraphs != null && i < paragraphs.length(); i++) {
+            String value = paragraphs.optString(i);
+            if (value != null && !value.trim().isEmpty()) {
+                paragraph(card, value);
+                hasSummaryText = true;
+            }
         }
+        if (hasSummaryText) return;
 
         int score = porutham == null ? 0 : porutham.optInt("score", 0);
         int total = porutham == null ? 10 : porutham.optInt("total", 10);
@@ -391,26 +396,76 @@ final class MarriageReport {
     }
 
     /**
-     * Screen tables use a fixed, readable column grid inside a horizontal scroller.
-     * PDF layout keeps the previous fit-to-page behaviour.
+     * PDF keeps its weighted TableLayout. On the phone, every row is a real fixed-width
+     * LinearLayout grid inside one HorizontalScrollView; this guarantees that each column
+     * starts at exactly the same x-position in every row and is not re-measured per row.
      */
     private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags,
                       int flagColumn, int[] columnWidthsDp) {
-        TableLayout table = new TableLayout(context);
-        table.setStretchAllColumns(pdfLayout);
-        table.setShrinkAllColumns(pdfLayout);
-        int columns = columnWidthsDp == null ? 0 : columnWidthsDp.length;
-        int tableWidthDp = 0;
-        if (!pdfLayout && columnWidthsDp != null) {
-            for (int width : columnWidthsDp) tableWidthDp += width;
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = dp(6);
+        lp.bottomMargin = dp(6);
+
+        if (pdfLayout) {
+            TableLayout table = new TableLayout(context);
+            table.setStretchAllColumns(true);
+            table.setShrinkAllColumns(true);
+            for (int r = 0; r < rows.size(); r++) {
+                TableRow tableRow = new TableRow(context);
+                tableRow.setGravity(Gravity.TOP);
+                String[] values = rows.get(r);
+                for (int c = 0; c < values.length; c++) {
+                    TextView cell = NativeUi.tableCell(context, values[c], r == 0);
+                    if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
+                        Boolean flag = resultFlags.get(r);
+                        if (flag != null) {
+                            cell.setTextColor(flag.booleanValue() ? GREEN : RED);
+                            cell.setTypeface(Typeface.create("serif", Typeface.BOLD));
+                        }
+                    }
+                    cell.setGravity(Gravity.CENTER_VERTICAL
+                            | (r == 0 || c > 0 ? Gravity.CENTER_HORIZONTAL : Gravity.START));
+                    tableRow.addView(cell, new TableRow.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                }
+                table.addView(tableRow, new TableLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            card.addView(table, lp);
+            return;
         }
 
+        int columns = columnWidthsDp == null || columnWidthsDp.length == 0
+                ? (rows.isEmpty() ? 0 : rows.get(0).length) : columnWidthsDp.length;
+        if (columns == 0) return;
+
+        int[] columnWidthsPx = new int[columns];
+        int tableWidthPx = 0;
+        for (int c = 0; c < columns; c++) {
+            int widthDp = columnWidthsDp == null || c >= columnWidthsDp.length
+                    ? 150 : Math.max(48, columnWidthsDp[c]);
+            columnWidthsPx[c] = dp(widthDp);
+            tableWidthPx += columnWidthsPx[c];
+        }
+
+        LinearLayout grid = new LinearLayout(context);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setBaselineAligned(false);
+
         for (int r = 0; r < rows.size(); r++) {
-            TableRow tr = new TableRow(context);
-            tr.setGravity(Gravity.TOP);
             String[] values = rows.get(r);
-            for (int c = 0; c < values.length; c++) {
-                TextView cell = NativeUi.tableCell(context, values[c], r == 0);
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.TOP);
+            row.setBaselineAligned(false);
+
+            for (int c = 0; c < columns; c++) {
+                String value = c < values.length ? values[c] : "";
+                TextView cell = NativeUi.tableCell(context, value, r == 0);
+                cell.setGravity(Gravity.CENTER_VERTICAL
+                        | (r == 0 || c > 0 ? Gravity.CENTER_HORIZONTAL : Gravity.START));
+                cell.setMinHeight(dp(42));
+
                 if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
                     Boolean flag = resultFlags.get(r);
                     if (flag != null) {
@@ -418,28 +473,12 @@ final class MarriageReport {
                         cell.setTypeface(Typeface.create("serif", Typeface.BOLD));
                     }
                 }
-                TableRow.LayoutParams cellParams;
-                if (pdfLayout) {
-                    cellParams = new TableRow.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-                } else if (columnWidthsDp != null && c < columns) {
-                    cellParams = new TableRow.LayoutParams(dp(columnWidthsDp[c]), ViewGroup.LayoutParams.WRAP_CONTENT);
-                } else {
-                    cellParams = new TableRow.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                }
-                tr.addView(cell, cellParams);
-            }
-            TableLayout.LayoutParams rowParams = new TableLayout.LayoutParams(
-                    pdfLayout ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            table.addView(tr, rowParams);
-        }
 
-        LinearLayout.LayoutParams lp = matchWrap();
-        lp.topMargin = dp(6);
-        lp.bottomMargin = dp(6);
-        if (pdfLayout || columnWidthsDp == null) {
-            card.addView(table, lp);
-            return;
+                row.addView(cell, new LinearLayout.LayoutParams(
+                        columnWidthsPx[c], ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            grid.addView(row, new LinearLayout.LayoutParams(
+                    tableWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
 
         HorizontalScrollView horizontal = new HorizontalScrollView(context);
@@ -447,9 +486,8 @@ final class MarriageReport {
         horizontal.setHorizontalScrollBarEnabled(true);
         horizontal.setSmoothScrollingEnabled(true);
         horizontal.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        int width = Math.max(dp(tableWidthDp), dp(1));
-        horizontal.addView(table, new HorizontalScrollView.LayoutParams(
-                width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        horizontal.addView(grid, new HorizontalScrollView.LayoutParams(
+                tableWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(horizontal, lp);
     }
 
