@@ -180,6 +180,7 @@ test('Native HOROSCOPE report can switch Tamil/English repeatedly without recalc
   const text = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeText.java');
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
+  const predictionReport = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java');
 
   // Vocabulary lookup accepts either the canonical Tamil token or an English token
   // returned by older/generated reports, and maps both to the selected language.
@@ -403,7 +404,10 @@ test('SMV HOROSCOPE selects Basic, Advanced and Prediction report tiers independ
   assert.match(report, /void setReportTier\(int tier\)/);
   assert.match(report, /if \(reportTier >= 1\)/);
   assert.match(report, /if \(reportTier >= 2\)/);
-  assert.match(report, /43-domain life Prediction Engine is not yet connected/);
+  assert.match(report, /new HoroscopePredictionReport\(context, host, english, pdfLayout\)/);
+  assert.match(activity, /if \(selectedHoroscopeTier >= 2\) ensurePredictions\(\)/);
+  assert.match(activity, /runtime\.predictAll\(chart, options\)/);
+  assert.match(predictionReport, /new Category\("வாழ்க்கை மாற்றங்கள் & எதிர்காலம்", "Life Events & Future"/);
 });
 
 test('SMV HOROSCOPE marriage methods preserve Basic chooser and route Advanced/Prediction directly to birth details', async () => {
