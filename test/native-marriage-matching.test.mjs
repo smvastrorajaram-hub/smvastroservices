@@ -223,7 +223,7 @@ test('Basic Rasi/Nakshatra mode shows all three requested headings without inven
   assert.ok(report.includes('t("ஏழு அம்ச மதிப்பெண்கள்", "Seven Aspect Scores")'));
   assert.ok(report.includes('t("ஒட்டுமொத்த சுருக்கம்", "Overall Summary")'));
   assert.ok(starBranch.includes('Nakshatra Compatibility — 11 Factors'));
-  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null)'));
+  assert.ok(starBranch.includes('poruthamBlock(card, porutham, null, null, true)'));
 
   const unavailable = report.slice(
     report.indexOf('private void basicSummaryUnavailableForStarOnly()'),
@@ -289,7 +289,8 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
 
   assert.ok(report.includes('LinearLayout table = new LinearLayout(context);'));
   assert.ok(report.includes('row.setOrientation(LinearLayout.HORIZONTAL);'));
-  assert.ok(report.includes('0, ViewGroup.LayoutParams.WRAP_CONTENT, weight));'));
+  assert.ok(report.includes('cellParams = new LinearLayout.LayoutParams('));
+  assert.ok(report.includes('row.addView(cell, cellParams);'));
   assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
   assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
   assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
