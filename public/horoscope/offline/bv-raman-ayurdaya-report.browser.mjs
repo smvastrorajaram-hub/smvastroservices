@@ -370,7 +370,21 @@ export function bvRamanAyurdayaResearchResult({chart,bavRows,language='ta',evide
     planetSigns:signs,
     haranaByPlanet:selectedHarana
   });
-  return Object.freeze({...integrated,haranaInputDiagnostics:bvRamanAyurdayaHaranaDiagnostics(chart)});
+  // Retain Tamil rule labels for the Native renderer while keeping the
+  // Website's curated HTML output and underlying research fields unchanged.
+  const chapterXIV = integrated.chapterXIV ? Object.freeze({
+    ...integrated.chapterXIV,
+    rules: Object.freeze((integrated.chapterXIV.rules || []).map(rule => Object.freeze({
+      ...rule,
+      categoryTamil: RULE_CATEGORY_LABELS[rule.category]?.ta || rule.category,
+      titleTamil: RULE_LABELS_TA[rule.id] || 'ஜாதகத்தில் பொருந்திய விதி'
+    })))
+  }) : null;
+  return Object.freeze({
+    ...integrated,
+    chapterXIV,
+    haranaInputDiagnostics:bvRamanAyurdayaHaranaDiagnostics(chart)
+  });
 }
 
 /**

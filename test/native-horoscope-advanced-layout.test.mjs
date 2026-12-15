@@ -214,9 +214,9 @@ test('Native Advanced Analysis renders Avastha arrays, SAV Rasi chart and three 
     'The complete Activity JSON array must not be printed as raw text.');
   assert.ok(source.includes('addSarvaChart(card, av == null ? null : av.optJSONArray("sarva"))'));
   assert.ok(source.includes('chart.setChart(chartStyle, -1, title("சர்வாஷ்டக வர்க்கம்", "Sarvashtakavarga")'));
-  assert.ok(source.includes('Temporary Friendship / Enmity — 9 × 9'));
-  assert.ok(source.includes('Permanent (Natural) Friendship / Enmity — 9 × 9'));
-  assert.ok(source.includes('Panchadha Maitri — 9 × 9'));
+  assert.ok(source.includes('title("தற்காலிக நட்பு", "Temporary Friendship")'));
+  assert.ok(source.includes('title("நிரந்தர நட்பு", "Permanent Friendship")'));
+  assert.ok(source.includes('title("பஞ்சாத நட்பு", "Panchadha Friendship")'));
   assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "temporary")'));
   assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "natural")'));
   assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "compound")'));
@@ -441,8 +441,9 @@ test('Advanced results begin with only the two requested main headings and open 
   assert.ok(report.includes('openAdvancedReport()'));
   assert.ok(report.includes('openPredictionReport()'));
   assert.ok(report.includes('reportNavigationHost.removeAllViews()'));
-  assert.ok(report.includes('showReportNavigation();\n            return true;'),
-    'Android Back must return from each report screen to the two-heading menu');
+  assert.ok(report.includes('showReportNavigation();\n            return true;'));
+  assert.ok(report.includes('if (reportIsFullScreen) {\n                exitStandaloneReportScreen();\n                return true;'),
+    'Android system Back at the report root must return directly to Horoscope Results');
   const prediction = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java',
     import.meta.url
@@ -497,6 +498,106 @@ test('Sudarshana planet labels use the exact angular midpoint of each 30-degree 
 });
 
 
+
+test('Planetary relationship matrices use the requested Tamil and English names', () => {
+  assert.ok(source.includes('title("தற்காலிக நட்பு", "Temporary Friendship")'));
+  assert.ok(source.includes('title("நிரந்தர நட்பு", "Permanent Friendship")'));
+  assert.ok(source.includes('title("பஞ்சாத நட்பு", "Panchadha Friendship")'));
+  assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "temporary")'));
+  assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "natural")'));
+  assert.ok(source.includes('addRelationshipMatrix(card, planets, rows, "compound")'));
+});
+
+test('Varga selector is shown without an invented subheading and with spacing', () => {
+  assert.ok(source.includes('title("5. வர்க்கக் கட்டங்கள்", "5. Divisional Charts")'));
+  assert.ok(!source.includes('16 வர்க்கங்கள்'));
+  assert.ok(!source.includes('16 Vargas'));
+  assert.ok(!source.includes('Select a divisional chart from the list'));
+  assert.ok(!source.includes('பட்டியலில் வர்க்கத்தைத் தேர்ந்தெடுக்கவும்'));
+  assert.ok(source.includes('chooserParams.bottomMargin = NativeUi.dpValue(context, 8)'));
+  assert.ok(source.includes('selectedParams.topMargin = NativeUi.dpValue(context, 8)'));
+  assert.ok(source.includes('selectorParams.bottomMargin = NativeUi.dpValue(context, 8)'));
+  assert.ok(source.includes('selectedTableParams.topMargin = NativeUi.dpValue(context, 8)'));
+});
+
+test('Bhinnashtakavarga retains each row total and adds the seven-graha bottom totals', () => {
+  assert.ok(source.includes('line[13] = String.valueOf(rowTotal)'));
+  assert.ok(source.includes('if (planetRows == 7)'));
+  assert.ok(source.includes('title("மொத்தம் (7 கிரகங்கள்)", "Total (7 planets)")'));
+  assert.ok(source.includes('totals[13] = String.valueOf(grandTotal)'));
+  assert.ok(source.includes('signTotals[j] += bindu'));
+});
+
+test('Kakshya degree is displayed as degree:minute:second, not decimal', () => {
+  assert.ok(source.includes('addKakshyaTable(card, kakshya == null ? null : kakshya.optJSONArray("items"))'));
+  assert.ok(source.includes('formatKakshyaDms(item.opt("degree"))'));
+  assert.ok(source.includes('String.format(java.util.Locale.US, "%02d:%02d:%02d", degrees, minutes, seconds)'));
+});
+
+test('Numerology is rendered as one table rather than multiple sub-sub headings', () => {
+  const begin = source.indexOf('15. Numerology Analysis');
+  const end = source.indexOf('16. Daily Mantras', begin);
+  assert.ok(begin >= 0 && end > begin);
+  const numerology = source.slice(begin, end);
+  assert.ok(numerology.includes('List<String[]> numberRows'));
+  assert.ok(numerology.includes('addTable(card, numberRows)'));
+  assert.ok(!numerology.includes('addSubTitle(card'));
+});
+
+test('Tamil Avastha results do not mix English-only source commentary', () => {
+  assert.ok(source.includes('localizedAvasthaValue(field, text)'));
+  for (const tamil of ['பால','குமார','யுவ','விருத்த','மிருத','உச்சம்','சுய ராசி',
+    'ஜாக்ரித — விழிப்பு','ஸ்வப்ன — கனவு','சுஷுப்த — உறக்க நிலை; மிகக் குறைந்த பலன்','தீப்த — ஒளிமை',
+    'சாந்த — அமைதி','துக்கித — துயரம்','சேஷ்டை','திருஷ்டி','விசேஷ்டை']) {
+    assert.ok(source.includes(tamil), 'Missing Tamil Avastha label: ' + tamil);
+  }
+  assert.ok(source.includes('if (en) {\n            addItemsTable(card, activityRows'));
+  assert.ok(source.includes('இந்தப் பாரம்பரிய பலன் விளக்கங்கள் தமிழாக்கத்திற்கான ஆய்வில் உள்ளன'));
+});
+
+test('Daily Mantra column identifies the Roman mantra text as Sanskrit transliteration', () => {
+  assert.ok(source.includes('title("சமஸ்கிருத மந்திர உரை", "Sanskrit Mantra Text")'));
+});
+
+test('Website curated C.G. Rajan, B.V. Raman and PVR Ayurdaya results are represented in Native', () => {
+  const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
+  const cg = readFileSync(new URL('../public/horoscope/offline/cg-rajan-ayurdaya-pinda.browser.mjs', import.meta.url), 'utf8');
+  const bv = readFileSync(new URL('../public/horoscope/offline/bv-raman-ayurdaya-report.browser.mjs', import.meta.url), 'utf8');
+  const bvCore = readFileSync(new URL('../public/horoscope/offline/bv-raman-hpa-ayurdaya-combined.browser.mjs', import.meta.url), 'utf8');
+  assert.ok(engine.includes("from './offline/cg-rajan-ayurdaya-pinda.browser.mjs'"));
+  assert.ok(engine.includes("from './offline/bv-raman-ayurdaya-report.browser.mjs'"));
+  assert.ok(engine.includes('cgRajanCompareGrahas(source)'));
+  assert.ok(engine.includes('cgRajanSelectAyurdayaMethod(source)'));
+  assert.ok(engine.includes('bvRamanAyurdayaResearchResult({'));
+  assert.ok(cg.includes('Customer-visible single-method Ayurdaya arithmetic'));
+  assert.ok(cg.includes('export function cgRajanAyurdayaReportHtml'));
+  assert.ok(bv.includes('export function bvRamanAyurdayaReportHtml'));
+  assert.ok(bvCore.includes('customerDisplayAllowed: false'),
+    'The underlying B.V. Raman research engine must withhold customer-facing lifespan output.');
+  assert.ok(bv.includes('RULE_LABELS_TA[rule.id]'));
+  assert.ok(source.includes('addCGRajanAyurdaya(card, cgRajan)'));
+  assert.ok(source.includes('addBVRamanAyurdaya(card, bvRaman)'));
+  assert.ok(source.includes('addPvrAyurdayaResearch(card, phase4)'));
+  for (const field of ['rasiPinda','grahaPinda','sodyaPinda','unroundedNetLunarYears',
+    'netLunarYears','solarYearsCandidate','categoryTamil','titleTamil']) {
+    assert.ok(source.includes(field), 'Missing curated B.V. Raman output field: ' + field);
+  }
+  assert.ok(!source.includes('numericBandCandidate'));
+  assert.ok(!source.includes('crossCheckStatus'));
+  assert.ok(!source.includes('customerDisplayAllowed'));
+  assert.ok(source.includes('does not establish actual lifespan or predict the time of death'));
+});
+
+test('The two report main headings restore the cream background and system Back exits to Horoscope Results', () => {
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('Color.parseColor("#FFF0CC")'));
+  assert.ok(report.includes('Color.parseColor("#B58B54")'));
+  assert.ok(report.includes('if (reportIsFullScreen) {\n                exitStandaloneReportScreen();\n                return true;'));
+});
+
 test('Advanced and Prediction main headings open a separate full-screen report root', () => {
   const report = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java',
@@ -515,4 +616,70 @@ test('Advanced and Prediction main headings open a separate full-screen report r
   assert.ok(activity.includes('report.getStandaloneReportScreen()'));
   assert.ok(activity.includes('setContentView(fullScreen)'));
   assert.ok(activity.includes('displayScreen(SCREEN_HOROSCOPE)'));
+});
+
+
+test('Tamil advanced report localizes remaining direct Rasi, Nakshatra and special-sign values', () => {
+  assert.ok(source.includes('HoroscopeText.word(tajaka.optString("yearLord", "—"), en)'));
+  assert.ok(source.includes('HoroscopeText.word(details.optString("janmaNakshatra", "—"), en)'));
+  assert.ok(source.includes('HoroscopeText.word(details.optString("lagnaNakshatra", "—"), en)'));
+  assert.ok(source.includes('HoroscopeText.word(jaimini.optString("karakamsha"'));
+  assert.ok(source.includes('displayArray(signs, "signs")'));
+  assert.ok(source.includes('displayArray(item.optJSONArray("relatedVimshottariNakshatras")'));
+  assert.ok(source.includes('private String rasiValue(Object value)'));
+  assert.ok(source.includes('return HoroscopeText.word(raw, en);'),
+    'Rasi strings must be localized through the shared language-aware helper.');
+});
+
+test('Mantra Roman letters are explicitly identified as Sanskrit phonetic transliteration', () => {
+  assert.ok(source.includes('title("சமஸ்கிருத மந்திர உரை", "Sanskrit Mantra Text")'));
+  assert.ok(source.includes('சமஸ்கிருத மந்திரங்களின் உச்சரிப்பு வடிவம்; ஆங்கிலப் பொருள் அல்ல'));
+  assert.ok(source.includes('phonetic transliterations of Sanskrit mantras, not English translations'));
+});
+
+test('Native 43-domain predictions are recalculated and rendered in the selected language', () => {
+  const activity = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
+    import.meta.url
+  ), 'utf8');
+  const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
+  assert.ok(activity.includes('options.put("language", language)'));
+  assert.ok(activity.includes('language.equals(lastResult.optString("predictionsLanguage"))'));
+  assert.ok(engine.includes('deep.engine.predictAll(chart, {'));
+  assert.ok(engine.includes('gender: String(options.gender || \'\')'));
+  assert.ok(engine.includes('language,'));
+  assert.ok(engine.includes('globalThis.SMVDeepEnglish?.build'));
+});
+
+
+test('Native Numerology profile colors and gemstones follow the report language', () => {
+  const modulePath = new URL('../public/horoscope/offline/numerology.browser.mjs', import.meta.url);
+  const numerologySource = readFileSync(modulePath, 'utf8');
+  assert.ok(numerologySource.includes('calculateNumerology(name, dob, language = \'ta\')'));
+  assert.ok(numerologySource.includes('index === 1 || index === 3 ? COLOR_EN'));
+  assert.ok(numerologySource.includes('index === 2 ? GEM_EN'));
+  const engine = readFileSync(new URL('../public/horoscope/offline/offline-engine.mjs', import.meta.url), 'utf8');
+  assert.ok(engine.includes('calculateNumerology(body?.name||body?.nativeName||chart.nativeName,body?.date||chart?.birthDate||\'\',lang)'));
+});
+
+
+test('Avastha values are language-mapped instead of leaking Sanskrit codes into results', () => {
+  assert.ok(source.includes('if ("alertState".equals(field))'));
+  assert.ok(source.includes('Awake — full results'));
+  assert.ok(source.includes('Dreaming — medium results'));
+  assert.ok(source.includes('Sleeping — negligible results'));
+  assert.ok(source.includes('if ("moodState".equals(field))'));
+  assert.ok(source.includes('Radiant'));
+  assert.ok(source.includes('Peaceful'));
+  assert.ok(source.includes('if ("state".equals(field))'));
+  assert.ok(source.includes('Sayana — Lying down / resting'));
+  assert.ok(source.includes('Bhojana — Eating'));
+  assert.ok(source.includes('String localized = localizedAvasthaValue(field, text)'));
+  assert.ok(source.includes('return HoroscopeText.word(text, en)'));
+});
+
+test('All mapped chart words follow both Tamil and English selections', () => {
+  assert.ok(source.includes('return isHoroscopeWordField(field) ? HoroscopeText.word(raw, en) : raw;'));
+  assert.ok(source.includes('if (wordList) part = HoroscopeText.word(part, en);'));
+  assert.ok(source.includes('return HoroscopeText.word(raw, en);'));
 });

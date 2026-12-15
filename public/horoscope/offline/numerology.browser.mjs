@@ -41,9 +41,18 @@
   const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const list=(arr,lang,kind)=>{if(!arr||!arr.length)return lang==='ta'?'இல்லை':'None'; return arr.map(x=>lang==='ta'?x:(kind==='color'?(COLOR_EN[x]||x):kind==='gem'?(GEM_EN[x]||x):x)).join(', ');};
 
-export function calculateNumerology(name, dob) {
+export function calculateNumerology(name, dob, language = 'ta') {
   const result = calc(name, dob);
   if (!result) return null;
+  const english = String(language || 'ta').toLowerCase() === 'en';
+  const sourceProfile = result.profile || [[], [], [], [], []];
+  const profile = sourceProfile.map((items, index) => {
+    if (!Array.isArray(items)) return [];
+    if (!english) return [...items];
+    const dictionary = index === 1 || index === 3 ? COLOR_EN
+      : index === 2 ? GEM_EN : null;
+    return dictionary ? items.map(item => dictionary[item] || item) : [...items];
+  });
   return {
     available: true,
     body: result.body,
@@ -51,7 +60,7 @@ export function calculateNumerology(name, dob) {
     nameNumber: result.nameNumber,
     nameTotal: result.nameTotal,
     latin: result.latin,
-    profile: result.profile || [[], [], [], [], []],
+    profile,
     planets: {
       body: PLANETS[result.body] || null,
       life: PLANETS[result.life] || null,
