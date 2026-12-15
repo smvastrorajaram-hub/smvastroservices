@@ -1629,7 +1629,6 @@ final class HoroscopeAdvancedReport {
                 title("பாவம்", "House"), title("BAV ரேகை", "BAV Rekhas"),
                 title("சோத்ய பிண்டம்", "Sodhya Pinda"), title("பெருக்கல்", "Product"),
                 title("இலக்கு நட்சத்திரம்", "Target Nakshatra"), title("இலக்கு ராசி", "Target Rasi"),
-                title("விம்சோத்தரி குறிப்பு", "Vimshottari reference"),
                 title("சனி சஞ்சார காலங்கள் (IST)", "Saturn transit windows (IST)"),
                 title("குரு சஞ்சார காலங்கள் (IST)", "Jupiter transit windows (IST)")});
         for (int i = 0; eventRows != null && i < eventRows.length(); i++) {
@@ -1637,7 +1636,7 @@ final class HoroscopeAdvancedReport {
             if (item == null) continue;
             String topic = item.optString(en ? "topic" : "topicTamil", item.optString("topic", "—"));
             if (!en && topic.equals(item.optString("topic", "—"))) {
-                topic = "ஜாதகத்தில் சோத்ய பிண்டம் மற்றும் தொடர்புடைய தசா-நட்சத்திரக் குறிப்பு";
+                topic = "ஜாதகத்தில் சோத்ய பிண்டத்துடன் தொடர்புடைய கிரகப் பொருள்";
             }
             String nakshatra = HoroscopeText.word(item.optString(en ? "targetNakshatra" : "targetNakshatraTamil",
                     item.optString("targetNakshatra", "—")), en);
@@ -1649,8 +1648,7 @@ final class HoroscopeAdvancedReport {
                     HoroscopeText.word(item.optString("planet"), en), topic,
                     item.optString("houseFromPlanet", "—"), item.optString("rawBavRekhas", "—"),
                     item.optString("sodhyaPinda", "—"), item.optString("product", "—"),
-                    nakshatra, rasi, displayArray(item.optJSONArray("relatedVimshottariNakshatras"),
-                            "relatedVimshottariNakshatras"),
+                    nakshatra, rasi,
                     transitWindowText(transits == null ? null : transits.optJSONObject("Saturn")),
                     transitWindowText(transits == null ? null : transits.optJSONObject("Jupiter"))
             });
