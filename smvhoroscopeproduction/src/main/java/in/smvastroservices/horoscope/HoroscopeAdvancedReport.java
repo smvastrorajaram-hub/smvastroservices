@@ -1718,22 +1718,39 @@ final class HoroscopeAdvancedReport {
         }
         if ("alertState".equals(field)) {
             switch (raw) {
-                case "Jaagrita": return "ஜாக்ரித — விழிப்பு";
-                case "Swapna": return "ஸ்வப்ன — கனவு";
-                case "Sushupta": return "சுஷுப்த — உறக்கம்";
+                case "Jaagrita": return en ? "Awake — full results" : "ஜாக்ரித — விழிப்பு; முழுப் பலன்";
+                case "Swapna": return en ? "Dreaming — medium results" : "ஸ்வப்ன — கனவு நிலை; மிதமான பலன்";
+                case "Sushupta": return en ? "Sleeping — negligible results" : "சுஷுப்த — உறக்க நிலை; மிகக் குறைந்த பலன்";
                 default: return raw;
             }
         }
         if ("moodState".equals(field)) {
             switch (raw) {
-                case "Deepta": return "தீப்த — ஒளிமை";
-                case "Svastha": return "ஸ்வஸ்த — சுயநிலை";
-                case "Saanta": return "சாந்த — அமைதி";
-                case "Duhkhita": return "துக்கித — துயரம்";
-                case "Lajjita": return "லஜ்ஜித — நாணம்";
-                case "Vikala": return "விகல — கலக்கம்";
-                case "Kopita": return "கோபித — கோபம்";
-                case "Deena": return "தீன — தளர்வு";
+                case "Deepta": return en ? "Radiant" : "தீப்த — ஒளிமை";
+                case "Svastha": return en ? "Comfortable" : "ஸ்வஸ்த — சுயநிலை";
+                case "Saanta": return en ? "Peaceful" : "சாந்த — அமைதி";
+                case "Duhkhita": return en ? "Distressed" : "துக்கித — துயரம்";
+                case "Lajjita": return en ? "Ashamed" : "லஜ்ஜித — நாணம்";
+                case "Vikala": return en ? "Afflicted" : "விகல — கலக்கம்";
+                case "Kopita": return en ? "Angry" : "கோபித — கோபம்";
+                case "Deena": return en ? "Dejected" : "தீன — தளர்வு";
+                default: return raw;
+            }
+        }
+        if ("state".equals(field)) {
+            switch (raw) {
+                case "Sayana": return en ? "Sayana — Lying down / resting" : "சயன";
+                case "Upavesana": return en ? "Upavesana — Sitting" : "உபவேசன";
+                case "Netrapaani": return en ? "Netrapaani — Eyes and hands" : "நேத்ரபாணி";
+                case "Prakaasana": return en ? "Prakaasana — Shining" : "பிரகாசன";
+                case "Gamana": return en ? "Gamana — Going / movement" : "கமன";
+                case "Aagamana": return en ? "Aagamana — Coming / returning" : "ஆகமன";
+                case "Sabhaa": return en ? "Sabhaa — Assembly" : "சபா";
+                case "Aagama": return en ? "Aagama — Coming / acquiring" : "ஆகம";
+                case "Bhojana": return en ? "Bhojana — Eating" : "போஜன";
+                case "Nrityalipsaa": return en ? "Nrityalipsaa — Longing to dance" : "ந்ருத்யலிப்ஸா";
+                case "Kautuka": return en ? "Kautuka — Eagerness" : "கௌதுக";
+                case "Nidraa": return en ? "Nidraa — Sleeping" : "நித்ரா";
                 default: return raw;
             }
         }
@@ -1780,7 +1797,7 @@ final class HoroscopeAdvancedReport {
         if (!en) {
             String localized = localizedAvasthaValue(field, text);
             if (localized != null) return localized;
-            if (isHoroscopeWordField(field)) return HoroscopeText.word(text, false);
+            if (isHoroscopeWordField(field)) return HoroscopeText.word(text, en);
         }
         return text;
     }
@@ -1809,7 +1826,7 @@ final class HoroscopeAdvancedReport {
             Object value = values.opt(i);
             if (value == null || value == JSONObject.NULL) continue;
             String part = String.valueOf(value);
-            if (!en && wordList) part = HoroscopeText.word(part, false);
+            if (wordList) part = HoroscopeText.word(part, en);
             else if (value instanceof Boolean) part = ((Boolean) value)
                     ? title("ஆம்", "Yes") : title("இல்லை", "No");
             parts.add(part);
