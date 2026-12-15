@@ -120,18 +120,29 @@ export async function calculate(input) {
   // same helper directly; this adapter does not alter longitudes or ephemeris.
   applyNativeNodeRelationships(result.chart);
 
-  // Match the Website's PVR §25.6 calendar: use the Sodhya-Pinda-derived
-  // target nakshatra/rasi rows and calculate actual Saturn/Jupiter crossings
-  // with the same local Lahiri Swiss Ephemeris over the next 15 IST years.
-  // This is deliberately best-effort so an unavailable transit ephemeris does
-  // not block the natal chart or the rest of the Advanced Analysis report.
+  // Match the Website's PVR §25.6 transit method, but show only the next
+  // two IST calendar years in the Native Ayurdaya report.
+  // The end date is exclusive, matching calculateSodhyaPindaTransitWindows().
   const pvrEventTiming = result.phase4?.pvrResearch?.sodhyaPindaEventTiming;
   if (Array.isArray(pvrEventTiming?.rows) && pvrEventTiming.rows.length) {
     try {
+      const transitOffsetMinutes = 330;
+      const transitStartDate = new Date(Date.now() + transitOffsetMinutes * 60000)
+        .toISOString().slice(0, 10);
+      const [transitYear, transitMonth, transitDay] = transitStartDate.split('-').map(Number);
+      const transitEndYear = transitYear + 2;
+      const lastDayOfEndMonth = new Date(Date.UTC(transitEndYear, transitMonth, 0)).getUTCDate();
+      const transitEndDate = transitEndYear + '-' +
+        String(transitMonth).padStart(2, '0') + '-' +
+        String(Math.min(transitDay, lastDayOfEndMonth)).padStart(2, '0');
       pvrEventTiming.transitCalendarStatus = 'loading';
       pvrEventTiming.transitCalendar = await calculateSodhyaPindaTransitWindows(
         pvrEventTiming.rows,
-        {utcOffsetMinutes: 330}
+        {
+          utcOffsetMinutes: transitOffsetMinutes,
+          startDate: transitStartDate,
+          endDate: transitEndDate
+        }
       );
       pvrEventTiming.transitCalendarStatus = 'complete';
       delete pvrEventTiming.transitCalendarError;
