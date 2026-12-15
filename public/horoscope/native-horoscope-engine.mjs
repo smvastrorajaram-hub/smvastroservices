@@ -5,6 +5,8 @@ import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {calculateSaturnTransitWindow, selectSaturnSpecialTransitPeriods} from './offline/saturn-transit.browser.mjs';
 import {calculateJupiterFavourablePeriods} from './offline/jupiter-transit.browser.mjs';
 import {applyNativeNodeRelationships} from './native-node-relationships.mjs';
+import {cgRajanCompareGrahas, cgRajanSelectAyurdayaMethod} from './offline/cg-rajan-ayurdaya-pinda.browser.mjs';
+import {bvRamanAyurdayaResearchResult} from './offline/bv-raman-ayurdaya-report.browser.mjs';
 import {matchMarriage, marriageLifeResults} from './native-marriage-engine.mjs';
 import './smv-deep-core.js';
 import './smv-deep-common.js';
@@ -116,6 +118,30 @@ export async function calculate(input) {
   // contract at the native boundary. The Website/PWA Swiss engine uses the
   // same helper directly; this adapter does not alter longitudes or ephemeris.
   applyNativeNodeRelationships(result.chart);
+  // Keep the Website's two Ayurdaya research tracks alongside Native results.
+  // They are separate, non-certified candidates and never produce a final lifespan.
+  if (result.advanced && typeof result.advanced === 'object') {
+    const ayurdayaResearch = {};
+    try {
+      const source = {planets: result.chart.planets, lagna: result.chart.lagna};
+      ayurdayaResearch.cgRajan = {
+        comparison: cgRajanCompareGrahas(source),
+        selection: cgRajanSelectAyurdayaMethod(source)
+      };
+    } catch (error) {
+      ayurdayaResearch.cgRajan = {available:false, error:String(error?.message || error)};
+    }
+    try {
+      ayurdayaResearch.bvRaman = bvRamanAyurdayaResearchResult({
+        chart: result.chart,
+        bavRows: result.advanced.ashtakavarga?.bhinna,
+        language: normalized.language === 'en' ? 'en' : 'ta'
+      });
+    } catch (error) {
+      ayurdayaResearch.bvRaman = {available:false, error:String(error?.message || error)};
+    }
+    result.advanced.ayurdayaResearch = ayurdayaResearch;
+  }
   result.utcContext = utcContext;
   return result;
 }
