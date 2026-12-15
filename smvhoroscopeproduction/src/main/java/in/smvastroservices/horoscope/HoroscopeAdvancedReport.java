@@ -500,7 +500,7 @@ final class HoroscopeAdvancedReport {
                     new String[]{title("கிரகம்", "Planet"), title("சூரிய நாட்கள்", "Solar Days"),
                             title("நிலை", "Period Type")},
                     new String[]{"planet", "solarDays", "periodType"});
-            note(card, mudda.optString("method"));
+            addKeyValue(card, title("கணக்கீட்டு முறை", "Calculation Method"), mudda.optString("method"));
         }
 
         if (varshaNarayana != null && varshaNarayana.optBoolean("available")) {
@@ -513,7 +513,7 @@ final class HoroscopeAdvancedReport {
                     new String[]{title("ராசி", "Rasi"), title("ஆண்டுகள்", "Years"),
                             title("சூரிய நாட்கள்", "Solar Days"), title("சுழற்சி", "Cycle")},
                     new String[]{"rasi", "years", "solarDays", "cycle"});
-            note(card, varshaNarayana.optString("method"));
+            addKeyValue(card, title("கணக்கீட்டு முறை", "Calculation Method"), varshaNarayana.optString("method"));
         }
 
         if (sudarshanaDasa != null && sudarshanaDasa.optBoolean("available")) {
@@ -552,7 +552,7 @@ final class HoroscopeAdvancedReport {
                                 title("ராசி", "Rasi")},
                         new String[]{"house", "rasi"});
             }
-            note(card, sudarshanaDasa.optString("method"));
+            addKeyValue(card, title("கணக்கீட்டு முறை", "Calculation Method"), sudarshanaDasa.optString("method"));
         }
 
         LinearLayout card = section(title("சஹம்கள்", "Sahams"));

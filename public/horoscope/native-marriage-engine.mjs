@@ -230,11 +230,32 @@ export async function matchMarriage(input, helpers) {
     if (!groomPerson.name) groomPerson.name = language === 'en' ? 'Groom' : 'மணமகன்';
     const brideChart = await chartFor(bridePerson, helpers.calculate);
     const groomChart = await chartFor(groomPerson, helpers.calculate);
+    let deepSummary = null;
+    if (input.includeDeepSummary === true) {
+      ensureMatchingEngine();
+      const refMs = Number.isFinite(Number(input.refMs)) ? Number(input.refMs) : Date.now();
+      const report = composeDeep(brideChart, groomChart, {
+        refMs, language,
+        names: {B: bridePerson.name, G: groomPerson.name}
+      });
+      deepSummary = {
+        verdict: report.verdict || null,
+        pillars: (report.pillars || []).map(p => ({id: p.id, name: p.name, score: p.score})),
+        sections: (report.sections || [])
+          .filter(section => section.id === 'summary')
+          .map(section => ({
+            id: section.id,
+            title: section.title,
+            paragraphs: (section.paragraphs || []).slice()
+          }))
+      };
+    }
     return {
       ok: true, mode: 'basicBirth', language,
       bride: summarize(brideChart, language, 'bride'),
       groom: summarize(groomChart, language, 'groom'),
-      porutham: poruthamFromCharts(brideChart, groomChart, language)
+      porutham: poruthamFromCharts(brideChart, groomChart, language),
+      ...(deepSummary ? {deepSummary} : {})
     };
   }
   if (!helpers || typeof helpers.calculate !== 'function') throw new Error('Chart calculation helper is missing.');
