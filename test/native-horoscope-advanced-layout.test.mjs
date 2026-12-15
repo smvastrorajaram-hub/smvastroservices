@@ -559,24 +559,31 @@ test('Daily Mantra column identifies the Roman mantra text as Sanskrit translite
   assert.ok(source.includes('title("சமஸ்கிருத மந்திர உரை", "Sanskrit Mantra Text")'));
 });
 
-test('Website customer-facing C.G. Rajan and PVR modules feed Native Ayurdaya; B.V. Raman stays research-only', () => {
+test('Website curated C.G. Rajan, B.V. Raman and PVR Ayurdaya results are represented in Native', () => {
   const engine = readFileSync(new URL('../public/horoscope/native-horoscope-engine.mjs', import.meta.url), 'utf8');
   const cg = readFileSync(new URL('../public/horoscope/offline/cg-rajan-ayurdaya-pinda.browser.mjs', import.meta.url), 'utf8');
   const bv = readFileSync(new URL('../public/horoscope/offline/bv-raman-ayurdaya-report.browser.mjs', import.meta.url), 'utf8');
   assert.ok(engine.includes("from './offline/cg-rajan-ayurdaya-pinda.browser.mjs'"));
+  assert.ok(engine.includes("from './offline/bv-raman-ayurdaya-report.browser.mjs'"));
   assert.ok(engine.includes('cgRajanCompareGrahas(source)'));
   assert.ok(engine.includes('cgRajanSelectAyurdayaMethod(source)'));
-  assert.ok(!engine.includes("from './offline/bv-raman-ayurdaya-report.browser.mjs'"));
+  assert.ok(engine.includes('bvRamanAyurdayaResearchResult({'));
   assert.ok(cg.includes('Customer-visible single-method Ayurdaya arithmetic'));
   assert.ok(cg.includes('export function cgRajanAyurdayaReportHtml'));
+  assert.ok(bv.includes('export function bvRamanAyurdayaReportHtml'));
   assert.ok(bv.includes('customerDisplayAllowed: false'));
-  assert.ok(bv.includes('This research output is not integrated into customer Horoscope or Marriage Matching reports.'));
+  assert.ok(bv.includes('RULE_LABELS_TA[rule.id]'));
   assert.ok(source.includes('addCGRajanAyurdaya(card, cgRajan)'));
-  assert.ok(source.includes('addBVRamanResearchNotice(card)'));
+  assert.ok(source.includes('addBVRamanAyurdaya(card, bvRaman)'));
   assert.ok(source.includes('addPvrAyurdayaResearch(card, phase4)'));
-  assert.ok(source.includes('customerDisplayAllowed: false'));
-  assert.ok(!source.includes('chapterXXVI'));
-  assert.ok(source.includes('does not determine actual lifespan or a death date'));
+  for (const field of ['rasiPinda','grahaPinda','sodyaPinda','unroundedNetLunarYears',
+    'netLunarYears','solarYearsCandidate','categoryTamil','titleTamil']) {
+    assert.ok(source.includes(field), 'Missing curated B.V. Raman output field: ' + field);
+  }
+  assert.ok(!source.includes('numericBandCandidate'));
+  assert.ok(!source.includes('crossCheckStatus'));
+  assert.ok(!source.includes('customerDisplayAllowed'));
+  assert.ok(source.includes('does not establish actual lifespan or predict the time of death'));
 });
 
 test('The two report main headings restore the cream background and system Back exits to Horoscope Results', () => {
