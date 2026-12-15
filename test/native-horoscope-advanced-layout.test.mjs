@@ -51,7 +51,7 @@ test('divisional chart UI continues to render the selected Varga only', () => {
 
 
 test('Native Prediction report groups all 43 areas into the requested 11 categories', async () => {
-  const renderer = await readFile(new URL(
+  const renderer = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopePredictionReport.java',
     import.meta.url
   ), 'utf8');
@@ -75,11 +75,11 @@ test('Native Prediction report groups all 43 areas into the requested 11 categor
 });
 
 test('Native Horoscope requests Predictions on demand and waits before PDF export', async () => {
-  const activity = await readFile(new URL(
+  const activity = readFileSync(new URL(
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java',
     import.meta.url
   ), 'utf8');
-  const runtime = await readFile(new URL(
+  const runtime = readFileSync(new URL(
     '../smvnative/src/main/java/in/smvastroservices/nativeengine/SmvNativeCalculationRuntime.java',
     import.meta.url
   ), 'utf8');
