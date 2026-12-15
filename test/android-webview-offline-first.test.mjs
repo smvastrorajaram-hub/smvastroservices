@@ -80,14 +80,14 @@ test('SMV ASTRO and SMV HOROSCOPE request deferred offline place packs after Ser
 });
 
 
-test('SMV HOROSCOPE Android document and deep links stay inside the /horoscope/ Service Worker scope', async () => {
-  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java');
+test('SMV HOROSCOPE native launcher keeps the hosted app under its scoped Service Worker', async () => {
+  const manifest = await read('smvhoroscopeproduction/src/main/AndroidManifest.xml');
+  const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const html = await read('public/horoscope/index.html');
   const worker = await read('public/horoscope/sw.js');
-  assert.ok(activity.includes('APP_ENTRY_PATH = "/horoscope/"'));
-  assert.ok(activity.includes('https://horoscope.smvastroservices.in/horoscope/?lang=en&source=android-production'));
-  assert.ok(activity.includes('return uri.buildUpon().path(APP_ENTRY_PATH).build().toString();'));
-  assert.ok(activity.includes('String scopedUrl = normalizeOwnHostEntryUrl(restoredUrl);'));
+  assert.ok(manifest.includes('android:name=".NativeHoroscopeActivity"'));
+  assert.equal(manifest.includes('android:name=".MainActivity"'), false);
+  assert.doesNotMatch(activity, /android[.]webkit|new WebView|WebViewClient/);
   assert.ok(html.includes("navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'})"));
   assert.ok(worker.includes("const cacheURL=path=>new URL(path,self.registration.scope).href"));
 });
