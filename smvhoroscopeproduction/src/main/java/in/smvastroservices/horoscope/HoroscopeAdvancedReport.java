@@ -806,16 +806,105 @@ final class HoroscopeAdvancedReport {
     }
 
     private void addDasaSequence(LinearLayout card, JSONArray sequence) {
+        if (sequence == null || sequence.length() == 0) return;
+        String today = utcToday();
+        JSONObject current = null;
+        JSONObject next = null;
+        String nextStart = null;
+        for (int i = 0; i < sequence.length(); i++) {
+            JSONObject period = sequence.optJSONObject(i);
+            if (period == null) continue;
+            String start = period.optString("start");
+            String end = period.optString("end");
+            if (isCurrentPeriod(start, end, today)) {
+                current = period;
+            } else if (!start.isEmpty() && start.compareTo(today) > 0
+                    && (nextStart == null || start.compareTo(nextStart) < 0)) {
+                next = period;
+                nextStart = start;
+            }
+        }
+
         List<String[]> rows = new ArrayList<>();
         rows.add(new String[]{title("ராசி / தசை", "Rasi / Dasa"), title("ஆண்டுகள்", "Years"),
-                title("தொடக்கம்", "Start"), title("முடிவு", "End")});
-        for (int i = 0; sequence != null && i < sequence.length(); i++) {
-            JSONObject p = sequence.optJSONObject(i);
-            if (p == null) continue;
-            rows.add(new String[]{rasiValue(p.has("rasi") ? p.opt("rasi") : p.opt("lord")),
-                    p.optString("years"), p.optString("start"), p.optString("end")});
+                title("தொடக்கம்", "Start"), title("முடிவு", "End"),
+                title("தற்போதைய நிலை", "Period Status")});
+        for (int i = 0; i < sequence.length(); i++) {
+            JSONObject period = sequence.optJSONObject(i);
+            if (period == null) continue;
+            String status = period == current ? title("தற்போது", "Current")
+                    : period == next ? title("அடுத்து", "Next") : "—";
+            rows.add(new String[]{rasiValue(period.has("rasi") ? period.opt("rasi") : period.opt("lord")),
+                    period.optString("years"), period.optString("start"), period.optString("end"), status});
         }
         if (rows.size() > 1) addTable(card, rows);
+
+        JSONObject subperiodParent = current != null ? current : next;
+        JSONArray subperiods = subperiodParent == null ? null : subperiodParent.optJSONArray("antardasas");
+        if (subperiods == null || subperiods.length() == 0) return;
+
+        JSONObject currentSubperiod = null;
+        JSONObject nextSubperiod = null;
+        String nextSubperiodStart = null;
+        for (int i = 0; i < subperiods.length(); i++) {
+            JSONObject sub = subperiods.optJSONObject(i);
+            if (sub == null) continue;
+            String start = sub.optString("start");
+            String end = sub.optString("end");
+            if (isCurrentPeriod(start, end, today)) {
+                currentSubperiod = sub;
+            } else if (!start.isEmpty() && start.compareTo(today) > 0
+                    && (nextSubperiodStart == null || start.compareTo(nextSubperiodStart) < 0)) {
+                nextSubperiod = sub;
+                nextSubperiodStart = start;
+            }
+        }
+
+        addSubTitle(card, title("தற்போதைய / அடுத்த புக்தி – அந்தரம்",
+                "Current / Next Bhukti – Antaram"));
+        List<String[]> subRows = new ArrayList<>();
+        subRows.add(new String[]{title("மகாதசை", "Mahadasha"),
+                title("புக்தி / அந்தரம்", "Bhukti / Antaram"),
+                title("தொடக்கம்", "Start"), title("முடிவு", "End"),
+                title("நிலை", "Status")});
+        String parentName = rasiValue(subperiodParent.has("rasi")
+                ? subperiodParent.opt("rasi") : subperiodParent.opt("lord"));
+        if (currentSubperiod != null) {
+            subRows.add(new String[]{parentName,
+                    rasiValue(currentSubperiod.has("rasi") ? currentSubperiod.opt("rasi")
+                            : currentSubperiod.opt("lord")),
+                    currentSubperiod.optString("start"), currentSubperiod.optString("end"),
+                    title("தற்போது", "Current")});
+        }
+        if (nextSubperiod != null) {
+            subRows.add(new String[]{parentName,
+                    rasiValue(nextSubperiod.has("rasi") ? nextSubperiod.opt("rasi")
+                            : nextSubperiod.opt("lord")),
+                    nextSubperiod.optString("start"), nextSubperiod.optString("end"),
+                    title("அடுத்து", "Next")});
+        }
+        if (subRows.size() == 1) {
+            JSONObject first = subperiods.optJSONObject(0);
+            if (first != null && current == null) {
+                subRows.add(new String[]{parentName,
+                        rasiValue(first.has("rasi") ? first.opt("rasi") : first.opt("lord")),
+                        first.optString("start"), first.optString("end"),
+                        title("அடுத்த தசையின் தொடக்க புக்தி", "First Bhukti of next Dasa")});
+            }
+        }
+        if (subRows.size() > 1) addTable(card, subRows);
+    }
+
+    private String utcToday() {
+        java.text.SimpleDateFormat format =
+                new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+        format.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        return format.format(new java.util.Date());
+    }
+
+    private boolean isCurrentPeriod(String start, String end, String today) {
+        return start != null && end != null && !start.isEmpty() && !end.isEmpty()
+                && start.compareTo(today) <= 0 && today.compareTo(end) < 0;
     }
 
     private void addSarvatobhadraGrid(LinearLayout card, JSONArray grid) {
