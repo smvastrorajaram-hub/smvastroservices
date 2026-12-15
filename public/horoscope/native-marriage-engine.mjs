@@ -259,6 +259,15 @@ export async function matchMarriage(input, helpers) {
     };
   }
   if (!helpers || typeof helpers.calculate !== 'function') throw new Error('Chart calculation helper is missing.');
+  const requestedRefMs = Number(input.refMs);
+  const refMs = Number.isFinite(requestedRefMs) && requestedRefMs > 0 ? requestedRefMs : Date.now();
+  const startMs = input.startMs == null ? undefined : Number(input.startMs);
+  if (input.startMs != null && (!Number.isFinite(startMs) || startMs <= 0)) {
+    throw new RangeError('The 15-year forecast start date is invalid.');
+  }
+  if (startMs != null && Math.floor(startMs / 86400000) < Math.floor(refMs / 86400000)) {
+    throw new RangeError('The 15-year forecast start date cannot be earlier than the reference date.');
+  }
   const bridePerson = normalizePerson(input.bride, 'Bride');
   const groomPerson = normalizePerson(input.groom, 'Groom');
   if (!bridePerson.name) bridePerson.name = language === 'en' ? 'Bride' : 'மணமகள்';
@@ -266,8 +275,6 @@ export async function matchMarriage(input, helpers) {
   const brideChart = await chartFor(bridePerson, helpers.calculate);
   const groomChart = await chartFor(groomPerson, helpers.calculate);
   ensureMatchingEngine();
-  const refMs = Number.isFinite(Number(input.refMs)) ? Number(input.refMs) : Date.now();
-  const startMs = Number.isFinite(Number(input.startMs)) ? Number(input.startMs) : undefined;
   const report = composeDeep(brideChart, groomChart, {
     refMs, startMs, language,
     names: {B: bridePerson.name, G: groomPerson.name}
