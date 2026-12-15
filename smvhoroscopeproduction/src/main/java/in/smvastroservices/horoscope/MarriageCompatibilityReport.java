@@ -105,6 +105,13 @@ final class MarriageCompatibilityReport {
                 source.optString("date", "—") + " · " + source.optString("time", "—"));
         addKeyValue(card, title("பிறந்த இடம்", "Birth Place"), source.optString("birthPlace", source.optString("place", "—")));
         addKeyValue(card, "IANA Timezone", source.optString("timezone", "—"));
+        if (source.has("utcOffsetMinutes")) {
+            int offset = source.optInt("utcOffsetMinutes", 0);
+            String sign = offset < 0 ? "-" : "+";
+            int absolute = Math.abs(offset);
+            addKeyValue(card, "UTC Offset", "UTC" + sign
+                    + String.format(java.util.Locale.US, "%02d:%02d", absolute / 60, absolute % 60));
+        }
         JSONObject utc = result == null ? null : result.optJSONObject("utcContext");
         if (utc != null) addKeyValue(card, "UTC", utc.optString("utcDateTime", "—")
                 + " · " + utc.optString("utcOffsetLabel", "—"));
@@ -154,7 +161,7 @@ final class MarriageCompatibilityReport {
             if (p == null) continue;
             int sign = signIndex(p);
             if (sign < 0 || sign > 11) continue;
-            String name = p.optString("planet", p.optString("name", ""));
+            String name = HoroscopeText.word(p.optString("planet", p.optString("name", "")), en);
             String degree = p.optString("degree", "");
             bySign[sign].add(name + (degree.isEmpty() ? "" : " " + degree));
         }
@@ -256,7 +263,7 @@ final class MarriageCompatibilityReport {
         List<String> occupants = new ArrayList<>();
         for (int i = 0; planets != null && i < planets.length(); i++) {
             JSONObject p = planets.optJSONObject(i);
-            if (p != null && signIndex(p) == seventh) occupants.add(p.optString("planet", p.optString("name", "—")));
+            if (p != null && signIndex(p) == seventh) occupants.add(HoroscopeText.word(p.optString("planet", p.optString("name", "—")), en));
         }
         rows.add(new String[]{navamsa ? "D9" : "D1", person, sign,
                 occupants.isEmpty() ? title("கிரகங்கள் இல்லை", "No planets") : join(occupants)});
@@ -721,7 +728,11 @@ final class MarriageCompatibilityReport {
         if (value == null || value == JSONObject.NULL) return "—";
         if (value instanceof JSONArray) return ((JSONArray) value).toString();
         if (value instanceof JSONObject) return ((JSONObject) value).toString();
-        return String.valueOf(value);
+        String text = String.valueOf(value);
+        if (Arrays.asList("planet", "name", "lord", "rasi", "sign", "nakshatra",
+                "from", "to", "aspectedNakshatra", "sourceSign", "lordSign", "arudha")
+                .contains(field)) return HoroscopeText.word(text, en);
+        return text;
     }
 
     private void addSubHeading(String value) {
