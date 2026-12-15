@@ -2025,6 +2025,37 @@ Urvarukamiva Bandhanan Mrityor Mukshiya Maamritat ||</div>
       root.insertAdjacentHTML('beforeend',h);
     }catch(e){root.insertAdjacentHTML('beforeend',`<div class="error"><b>${ta?'கோச்சாரம் / பஞ்சாங்கம் உருவாக்க முடியவில்லை.':'Transit / Panchang could not be calculated.'}</b><p class="small">${esc(e?.message||e)}</p></div>`);}
   }
+  async function renderSharedAdvancedTransitAnalysis(natal, transit, lang, rootId){
+    const root=document.getElementById(rootId); if(!root)return;
+    const ta=lang==='ta';
+    const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    try{
+      const {buildAdvancedTransitDetails}=await import('./offline/advanced-transit-details.browser.mjs?v=20261215-advanced-transit-v1');
+      const details=buildAdvancedTransitDetails(natal,transit,lang,natal?.sahams?.items||[]);
+      const table=(heads,rows)=>`<div class="adv-table-wrap"><table class="adv-wide"><thead><tr>${heads.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${heads.length}">${ta?'தரவு இல்லை':'No data.'}</td></tr>`}</tbody></table></div>`;
+      const parts=[
+        [ta?'ஜன்ம ராசியிலிருந்து கோச்சாரம்':'Transits from Janma Rasi',[ta?'கிரகம்':'Planet',ta?'ராசி':'Rasi',ta?'சந்திரனிலிருந்து பாவம்':'House from Moon',ta?'நிலை':'Status',ta?'பொதுப் பலன்':'General Result'],details.transitsFromJanmaRasi.map(x=>[x.planet,x.rasi,x.houseFromMoon,x.status,x.meaning])],
+        [ta?'லக்னத்திலிருந்து கோச்சாரம்':'Transits from Natal Lagna',[ta?'கிரகம்':'Planet',ta?'ராசி':'Rasi',ta?'லக்னத்திலிருந்து பாவம்':'House from Lagna',ta?'நீளவியல்':'Longitude'],details.transitsFromNatalLagna.map(x=>[x.planet,x.rasi,x.houseFromLagna,x.longitude])],
+        [ta?'நடப்பு–பிறப்பு கிரகத் தொடர்புகள்':'Transit–Natal Planet Contacts',[ta?'கோச்சார கிரகம்':'Transit Planet',ta?'பிறப்பு கிரகம்':'Natal Planet',ta?'தூரம்':'Orb',ta?'இயக்கம்':'Motion'],details.transitNatalContacts.map(x=>[x.transitPlanet,x.natalPlanet,x.orb,x.motion])],
+        [ta?'நவாம்ச (D9) செயல்படுத்தல்':'Navamsa (D9) Activation',[ta?'கோச்சார கிரகம்':'Transit Planet',ta?'D9 ராசி':'D9 Sign',ta?'செயல்படும் பிறப்பு கிரகங்கள்':'Activated Natal Planets'],details.d9Activations.map(x=>[x.planet,x.d9Rasi,x.activatedPlanets])],
+        [ta?'பிறப்பு சஹம் அருகாமை':'Transit Near Natal Sahams',[ta?'கிரகம்':'Planet',ta?'சஹம்':'Saham',ta?'தூரம்':'Orb',ta?'ராசி':'Rasi'],details.sahamContacts.map(x=>[x.planet,x.saham,x.orb,x.rasi])],
+        [ta?'மூர்த்தி பலன்':'Murthi Results',[ta?'கிரகம்':'Planet',ta?'ராசி':'Rasi',ta?'சந்திரனிலிருந்து பாவம்':'House from Moon',ta?'மூர்த்தி':'Murthi',ta?'பலன்':'Result'],details.murthis.map(x=>[x.planet,x.rasi,x.houseFromMoon,x.murthi,x.result])],
+        [ta?'ராசி கோச்சார வேதை':'Rasi Gochara Vedha',[ta?'கிரகம்':'Planet',ta?'கோச்சார ராசி':'Transit Rasi',ta?'பாவம்':'House',ta?'வேதை பாவம்':'Vedha House',ta?'தடுக்கும் கிரகங்கள்':'Obstructors'],details.vedha.map(x=>[x.planet,x.transitRasi,x.house,x.vedhaHouse,x.obstructors])],
+        [ta?'தாரா பலன் மற்றும் சிறப்பு நட்சத்திரங்கள்':'Tara Results & Special Nakshatras',[ta?'கிரகம்':'Planet',ta?'நட்சத்திரம்':'Nakshatra',ta?'ஜன்மத்திலிருந்து எண்ணிக்கை':'Count from Janma',ta?'தாரை':'Tara',ta?'நிலை':'Result',ta?'சிறப்பு நட்சத்திரம்':'Special Star'],details.taras.map(x=>[x.planet,x.nakshatra,x.count,x.tara,x.result,x.special])],
+        [ta?'சிறப்பு நட்சத்திர வரையறைகள்':'Special Nakshatra Definitions',[ta?'வகை':'Name',ta?'எண்ணிக்கை':'Count',ta?'நட்சத்திரம்':'Nakshatra',ta?'குறிக்கும் துறை':'Indication'],details.specialNakshatras.map(x=>[x.name,x.count,x.nakshatra,x.area])],
+        [ta?'நட்சத்திர அடிப்படையிலான பார்வைகள்':'Nakshatra-based Aspects',[ta?'கிரகம்':'Planet',ta?'மூல நட்சத்திரம்':'From Star',ta?'இடைவெளி':'Offset',ta?'பார்வை பெறும் நட்சத்திரம்':'Aspected Star',ta?'தன்மை':'Nature'],details.nakshatraAspects.map(x=>[x.planet,x.fromNakshatra,x.offset,x.toNakshatra,x.nature])],
+        [ta?'நட்சத்திரம் – உடல் பகுதிகள்':'Nakshatra & Body Parts',[ta?'கிரகக் குழு':'Planet Group',ta?'நட்சத்திர எண்ணிக்கை':'Star Count',ta?'உடல் பகுதி':'Body Part',ta?'பொதுப் பலன்':'General Result'],details.bodyParts.map(x=>[x.planet,x.starCount,x.bodyPart,x.result])],
+        [ta?'லட்டா':'Latta',[ta?'கிரகம்':'Planet',ta?'நடப்பு நட்சத்திரம்':'Transit Star',ta?'எண்ணிக்கை':'Count',ta?'திசை':'Direction',ta?'லட்டா நட்சத்திரம்':'Latta Star',ta?'ஜன்ம / லக்னத் தொடர்பு':'Janma / Lagna Hit'],details.latta.map(x=>[x.planet,x.transitNakshatra,x.count,x.direction,x.lattaNakshatra,x.janmaLagnaHit])
+      ];
+      const html=`<div class="adv-section v5-module shared-advanced-transit"><h3>🌟 ${ta?'விரிவான நட்சத்திரக் கோச்சார ஆய்வு':'Detailed Nakshatra Transit Analysis'}</h3><p class="small"><b>${ta?'ஜன்ம நட்சத்திரம்':'Janma Nakshatra'}:</b> ${esc(details.janmaNakshatra)} · <b>${ta?'லக்ன நட்சத்திரம்':'Lagna Nakshatra'}:</b> ${esc(details.lagnaNakshatra)}</p>${parts.map(([heading,heads,rows])=>`<h4>${esc(heading)}</h4>${table(heads,rows)}`).join('')}</div>`;
+      const target=root.querySelector?.('.smv-advanced-part.transit-analysis')||root;
+      target.insertAdjacentHTML('beforeend',html);
+    }catch(error){
+      const target=root.querySelector?.('.smv-advanced-part.transit-analysis')||root;
+      target.insertAdjacentHTML('beforeend',`<div class="error">${ta?'விரிவான கோச்சார ஆய்வை உருவாக்க முடியவில்லை.':'Detailed transit analysis could not be generated.'} ${esc(error?.message||error)}</div>`);
+    }
+  }
+
   function renderBookTransitAnalysis(natal, transit, lang, rootId){
     const root=document.getElementById(rootId); if(!root)return;
     const ta=lang==='ta';
@@ -2263,8 +2294,7 @@ try{
           transitSlot.innerHTML='';
           renderTransitPanchang(tr||{},pr||{},lang,transitSlot.id);
           const _natalForTransit={...(chart||{}),sahams:advancedData?.v5?.sahams||chart?.sahams||{}};
-          renderTopic26SpecialNakshatraDetails(_natalForTransit,tr||{},lang,rootId);
-          renderBookTransitAnalysis(_natalForTransit,tr||{},lang,rootId);
+          await renderSharedAdvancedTransitAnalysis(_natalForTransit,tr||{},lang,rootId);
         }
 
         root.__smvRouteAdvancedSections?.();
