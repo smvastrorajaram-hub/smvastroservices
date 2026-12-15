@@ -728,5 +728,5 @@ test('Native Marriage Compatibility collects separate Bride/Groom data, calculat
   assert.match(engine, /export async function transit\(input\)/);
   assert.match(report, /15-Year Combined Marriage Life Outlook/);
   assert.match(report, /Ten Nakshatra Porutham/);
-  assert.match(report, /Individualized narrative Prediction Engine is not yet connected/);
+  assert.match(report, /individualized narrative Prediction Engine is not yet connected/);
 });
