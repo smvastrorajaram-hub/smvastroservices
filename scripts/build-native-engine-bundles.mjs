@@ -1,5 +1,5 @@
-import { mkdir, copyFile, unlink } from 'node:fs/promises';
-import { writeDeepMatchingModule } from './native-deep-matching-source.mjs';
+import { mkdir, copyFile } from 'node:fs/promises';
+import { writeDeepMatchingModule, DEEP_MATCHING_MODULE_NAME } from './native-deep-matching-source.mjs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,17 +26,11 @@ function bundle(entry, name, extraArgs = []) {
 }
 
 // The Marriage Matching API embeds the website's Deep Marriage Matching engine. Its source is stored
-// compressed in smv-deep-matching-engine-*.txt. Generate the import beside its wrapper so esbuild
-// resolves it as a normal relative module; remove the temporary source after creating the APK bundle.
-const generatedSources = path.join(root, 'public/horoscope');
+// compressed in smv-deep-matching-engine-*.txt, so expand it into a generated module outside the APK assets.
+const generatedSources = path.join(path.dirname(output), 'nativeBundleSources');
 const deepMatchingModule = await writeDeepMatchingModule(root, generatedSources);
-try {
-  bundle('public/horoscope/native-horoscope-engine.mjs', 'smv-native-horoscope.js');
-} finally {
-  await unlink(deepMatchingModule).catch(error => {
-    if (error.code !== 'ENOENT') throw error;
-  });
-}
+bundle('public/horoscope/native-horoscope-engine.mjs', 'smv-native-horoscope.js',
+  ['--alias:' + DEEP_MATCHING_MODULE_NAME + '=' + deepMatchingModule]);
 bundle('public/horoscope/native-calendar-engine.mjs', 'smv-native-calendar.js');
 
 await copyFile(path.join(root, 'public/horoscope/offline/vendor/wasm/swisseph.wasm'),

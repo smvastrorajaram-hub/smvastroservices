@@ -17,7 +17,7 @@ import './smv-deep-timing.js';
 import './smv-deep-predict.js';
 import './smv-deep-english.js';
 // Generated at build time from smv-deep-matching-engine-01..12.txt (gzip + base64 parts).
-import installMatchingEngine from './smv-deep-matching-engine-source.mjs';
+import installMatchingEngine from 'smv-deep-matching-engine-source';
 import {
   poruthamReport, manualMoonLongitude, isManualSelectionValid,
   STAR_NAMES_TA, STAR_NAMES_EN, SIGN_NAMES_TA, SIGN_NAMES_EN

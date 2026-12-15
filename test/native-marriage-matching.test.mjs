@@ -91,10 +91,8 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   assert.match(engine, /matchingOnly:\s*true/);
   assert.match(engine, /MARRIAGE_LIFE_AREAS/);
   const build = await read('scripts/build-native-engine-bundles.mjs');
+  assert.match(build, /--alias:/);
   assert.match(build, /writeDeepMatchingModule/);
-  assert.match(build, /const generatedSources = path[.]join\(root, 'public\/horoscope'\)/);
-  assert.match(build, /from '\.\/smv-deep-matching-engine-source[.]mjs'/);
-  assert.match(build, /finally \{\s*await unlink\(deepMatchingModule\)/);
   const gradle = await read('smvnative/build.gradle');
   assert.match(gradle, /smv-deep-\*\.js/);
   assert.match(gradle, /smv-deep-matching-engine-\*\.txt/);
