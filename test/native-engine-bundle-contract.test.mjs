@@ -162,7 +162,7 @@ test('native Horoscope bundles the shared DOM-free 43-area prediction engine', a
     assert.doesNotMatch(source, /\\b(?:window|document|navigator|localStorage|sessionStorage)\\b/,
       file + ' must remain usable without browser UI globals');
   }
-  assert.match(entry, /export function predictAll[(]chart, options = [][)]/);
+  assert.ok(entry.includes('export function predictAll(chart, options = {})'));
   assert.match(entry, /deep[.]engine[.]predictAll[(]chart/);
   assert.match(entry, /order[.]length !== 43/);
   assert.match(entry, /globalThis[.]SMVNativeHoroscope = Object[.]freeze[(][{]initialize, calculate, predictAll/);
