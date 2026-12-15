@@ -16,6 +16,8 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 
 /**
@@ -256,10 +258,10 @@ final class MarriageCompatibilityReport {
         String yoniPair = pairKey(YONI_EN[bi], YONI_EN[gi]);
 
         boolean[] results = {
-                new int[]{0,2,4,6,8}[0] >= 0 && new int[]{0,2,4,6,8}[0] >= 0,
+                contains(new int[]{0,2,4,6,8}, distance % 9),
                 GANA[bi].equals(GANA[gi]) || ("D".equals(GANA[bi]) && "M".equals(GANA[gi]))
                         || ("D".equals(GANA[gi]) && "M".equals(GANA[bi])),
-                new int[]{4,7,10,13,16,19,22,25}[0] >= 0,
+                contains(new int[]{4,7,10,13,16,19,22,25}, distance),
                 distance >= 13,
                 !YONI_ENEMIES.contains(yoniPair),
                 rasiDistance != 2 && rasiDistance != 6 && rasiDistance != 8 && rasiDistance != 12,
@@ -268,8 +270,6 @@ final class MarriageCompatibilityReport {
                 rajjuOkay,
                 !VEDHA_PAIRS.contains(vedhaKey)
         };
-        results[0] = contains(new int[]{0,2,4,6,8}, distance % 9);
-        results[2] = contains(new int[]{4,7,10,13,16,19,22,25}, distance);
 
         String[] evidences = {
                 title("நட்சத்திர இடைவெளி", "Star distance") + " " + distance
