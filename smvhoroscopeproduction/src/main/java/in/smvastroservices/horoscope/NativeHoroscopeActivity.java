@@ -767,8 +767,9 @@ public final class NativeHoroscopeActivity extends Activity {
         try {
             JSONObject brideInput = createMarriagePersonInput(brideMarriageInput, "F");
             JSONObject groomInput = createMarriagePersonInput(groomMarriageInput, "M");
-            JSONObject brideTransitInput = createCurrentTransitInput(brideMarriageInput);
-            JSONObject groomTransitInput = createCurrentTransitInput(groomMarriageInput);
+            Date comparisonMoment = new Date();
+            JSONObject brideTransitInput = createCurrentTransitInput(brideMarriageInput, comparisonMoment);
+            JSONObject groomTransitInput = createCurrentTransitInput(groomMarriageInput, comparisonMoment);
             marriageStatus.setText("பெண் மற்றும் ஆண் ஜாதகங்கள் கணக்கிடப்படுகின்றன…\n"
                     + "Calculating both natal charts and their matching evidence…");
             calculateMarriageButton.setEnabled(false);
@@ -840,7 +841,7 @@ public final class NativeHoroscopeActivity extends Activity {
         return input;
     }
 
-    private JSONObject createCurrentTransitInput(MarriagePersonInput person) throws Exception {
+    private JSONObject createCurrentTransitInput(MarriagePersonInput person, Date comparisonMoment) throws Exception {
         JSONObject location = person.selectedLocation;
         if (location == null) throw new IllegalArgumentException("Select both birthplaces before transit calculation.");
         java.text.SimpleDateFormat dateFormat = new java.text.SimpleDateFormat("dd/MM/yyyy", Locale.US);
@@ -848,8 +849,7 @@ public final class NativeHoroscopeActivity extends Activity {
         java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
         dateFormat.setTimeZone(utc);
         timeFormat.setTimeZone(utc);
-        Date now = new Date();
-        JSONObject input = NativeInputParser.createInput(dateFormat.format(now), timeFormat.format(now),
+        JSONObject input = NativeInputParser.createInput(dateFormat.format(comparisonMoment), timeFormat.format(comparisonMoment),
                 location.optString("latitude"), location.optString("longitude"),
                 "UTC", calculationDataLanguage(), person.name.getText().toString());
         input.put("birthPlace", location.optString("place", ""));
