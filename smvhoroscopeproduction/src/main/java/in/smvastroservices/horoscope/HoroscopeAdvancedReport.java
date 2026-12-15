@@ -399,7 +399,8 @@ final class HoroscopeAdvancedReport {
                         title("ராசி", "Rasi"), title("பாகை", "Degree")},
                 new String[]{"karaka", "planet", "rasi", "degreeInSignDms"});
         if (jaimini != null) addKeyValue(card, title("காரகாம்சம்", "Karakamsha"),
-                jaimini.optString("karakamsha", v5Jaimini == null ? "—" : v5Jaimini.optString("karakamsha", "—")));
+                HoroscopeText.word(jaimini.optString("karakamsha",
+                        v5Jaimini == null ? "—" : v5Jaimini.optString("karakamsha", "—")), en));
 
         // 8. Graha, Rasi and (when supplied by engine) Nakshatra aspects.
         card = section(title("8. கிரக, ராசி & நட்சத்திரப் பார்வைகள்", "8. Graha, Rasi & Nakshatra Drishti"));
@@ -1857,6 +1858,9 @@ final class HoroscopeAdvancedReport {
                 new String[]{title("மந்திரம் / பயன்பாடு", "Mantra / Purpose"),
                         title("சமஸ்கிருத மந்திர உரை", "Sanskrit Mantra Text")},
                 new String[]{"title", "mantra"});
+        addKeyValue(card, title("மந்திர உரை குறிப்பு", "Mantra Text Note"),
+                title("இவை சமஸ்கிருத மந்திரங்களின் உச்சரிப்பு வடிவம்; ஆங்கிலப் பொருள் அல்ல.",
+                        "These are phonetic transliterations of Sanskrit mantras, not English translations."));
         if (mantras == null || mantras.length() == 0) {
             unavailableInside(card, title("மந்திரத் தரவு கிடைக்கவில்லை.", "Mantra data is unavailable."));
         }
