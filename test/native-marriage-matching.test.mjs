@@ -293,7 +293,7 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
   const executable = original
     .replace("from 'smv-deep-matching-engine-source'",
       "from '" + pathToFileURL(deepModule).href + "'")
-    .replace(/(from\\s+|import\\s+)(['"])\\.\\/([^'"]+)\\2/g,
+    .replace(/(from\s+|import\s+)(['"])\.\/([^'"]+)\2/g,
       (_match, prefix, quote, relative) => prefix + quote + new URL(relative, horoscopeBase).href + quote);
   const { matchMarriage } = await import(
     'data:text/javascript;base64,' + Buffer.from(executable).toString('base64')
@@ -325,6 +325,6 @@ test('Native 15-year marriage forecast rejects a past start date before calculat
   assert.equal(chartCalculations, 0, 'a past date must be rejected before chart or forecast JSON is calculated');
 
   const screen = await read(javaDir + 'MarriageMatchingScreen.java');
-  assert.match(screen, /if \\(startMs < todayMs\\)/);
+  assert.match(screen, /if \(startMs < todayMs\)/);
   assert.match(screen, /No forecast was generated for a past date/);
 });
