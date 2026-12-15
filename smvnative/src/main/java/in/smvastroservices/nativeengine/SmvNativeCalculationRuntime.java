@@ -200,7 +200,7 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
                     throw new IllegalStateException("Native transit calculation returned an empty result.");
                 }
                 String json = raw.trim();
-                if (json.startsWith("\\\"")) json = new JSONArray("[" + json + "]").getString(0);
+                if (json.startsWith("\"")) json = new JSONArray("[" + json + "]").getString(0);
                 return new JSONObject(json);
             } catch (Exception error) {
                 throw new RuntimeException("SMV HOROSCOPE transit calculation failed: " +
