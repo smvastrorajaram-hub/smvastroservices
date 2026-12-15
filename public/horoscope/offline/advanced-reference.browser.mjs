@@ -145,10 +145,13 @@ const localRows = (rows, ta, keys) => rows.map(row => {
   return obj;
 });
 function signIndex(value) {
-  const q = String(value ?? '').trim().toLowerCase();
+  const raw = value && typeof value === 'object'
+    ? (value.rasi ?? value.sign ?? value.name ?? value.value ?? '')
+    : value;
+  const q = String(raw ?? '').trim().toLowerCase();
   let i = SIGN_EN.findIndex(x => x.toLowerCase() === q);
   if (i >= 0) return i;
-  return SIGN_TA.indexOf(String(value ?? '').trim());
+  return SIGN_TA.indexOf(String(raw ?? '').trim());
 }
 function planetKey(value) {
   const q = String(value ?? '').trim();
@@ -168,8 +171,14 @@ function deityPair(planet, ta) {
 }
 function karakaPlanet(phase2, keyword) {
   const list = Array.isArray(phase2?.charaKarakas) ? phase2.charaKarakas : [];
-  const wanted = keyword.toLowerCase().replace(/\s/g,'');
-  const row = list.find(x => String(x?.karaka ?? '').toLowerCase().replace(/\s/g,'').includes(wanted));
+  const aliases = {
+    atmakaraka: ['atmakaraka', 'ஆத்மகாரக'],
+    amatya: ['amatyakaraka', 'அமாத்யகாரக', 'அமாத்யகார'],
+    bhratru: ['bhratrukaraka', 'bhratrikaraka', 'பிராத்ருகாரக', 'ப்ராத்ருகாரக', 'பிராத்ருகார']
+  };
+  const wanted = aliases[keyword.toLowerCase()] || [keyword.toLowerCase()];
+  const norm = value => String(value ?? '').toLowerCase().replace(/\s/g, '');
+  const row = list.find(x => wanted.some(alias => norm(x?.karaka).includes(norm(alias))));
   return row?.planet || '';
 }
 function d20HouseRow(chart, d20, house, label, basis, ta) {
