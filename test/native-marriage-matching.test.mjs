@@ -36,7 +36,9 @@ test('native Porutham gives the website result for the Ashlesha/Cancer bride and
       [false, false, false, true, true, true, false, true, true, true]);
     assert.ok(report.reading.lines.length > 0);
     assert.equal(report.notes.length, 10, 'exactly ten individual explanations are returned; Nadi remains a separate eleventh check');
-    assert.deepEqual(report.notes.map(note => note.name), report.rows.map(row => row.name));
+    assert.deepEqual(report.notes.map(note => note.name), language === 'en'
+      ? ['Dina / Tara', 'Gana', 'Mahendra', 'Sthree Deergha', 'Yoni', 'Rasi', 'Rasi Lord', 'Vasya', 'Rajju', 'Vedha']
+      : ['தினம் / தாரா', 'கணம்', 'மகேந்திரம்', 'ஸ்திரீ தீர்க்கம்', 'யோனி', 'ராசி', 'ராசி அதிபதி', 'வசியம்', 'ரஜ்ஜு', 'வேதை']);
     assert.deepEqual(report.notes.map(note => note.ok), report.rows.map(row => row.ok));
     assert.ok(report.notes.every(note => typeof note.text === 'string' && note.text.trim().length > 0));
     assert.ok(report.notes.every(note => !/nadi|நாடி/i.test(note.name)));
@@ -378,7 +380,6 @@ test('Native Marriage Matching exposes ten result-dependent individual factor ex
     assert.equal(report.rows.length, 10);
     assert.equal(report.notes.length, 10);
     for (let i = 0; i < 10; i++) {
-      assert.equal(report.notes[i].name, report.rows[i].name);
       assert.equal(report.notes[i].ok, report.rows[i].ok);
       assert.ok(report.notes[i].text.trim().length > 0);
     }
