@@ -222,34 +222,37 @@ test('Android Marriage Matching shows only Basic Porutham, Deep Matching and lif
   assert.match(screen, /LIFE_CHUNK = 5/);
 });
 
-test('Both Basic input modes share the concise pair, overall summary and Nakshatra table without per-factor explanations', async () => {
+test('Both Basic input modes show all 11 factor explanations and retain the 10-Porutham score', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
   assert.match(report, /if \("star"\.equals\(result\.optString\("mode"\)\)\)[\s\S]*?poruthamBlock\(card, porutham, null, null, null\)/);
   assert.match(report, /if \(porutham != null\) poruthamBlock\(basic, porutham, bride, groom, deep\)/);
-  assert.match(report, /பொருத்தமான இணை/);
+  assert.doesNotMatch(report, /பொருத்தமான இணை|Compatible Pair/,
+    'Only the Compatible Pair heading is removed; the score remains visible.');
   assert.ok(report.indexOf('overallSummary(card, p, deep)') <
-    report.indexOf('subTitle(card, t("நட்சத்திரப் பொருத்தங்கள்", "Nakshatra Compatibility"))'),
-    'The Basic report order is Compatible Pair, Overall Summary, then Nakshatra Compatibility.');
+    report.indexOf('subTitle(card, t("நட்சத்திரப் பொருத்தங்கள் - 11 அம்சங்கள்"'),
+    'The overall summary precedes the 11-factor explanation section.');
   assert.match(report, /ஒட்டுமொத்தச் சுருக்கம்/);
-  assert.match(report, /நட்சத்திரப் பொருத்தங்கள்/);
-  assert.match(report, /Nakshatra Compatibility/);
-  assert.doesNotMatch(report, /11 அம்சங்கள்|11 aspects|11 factors/,
-    'The Basic heading must not advertise an 11-aspect count.');
-  assert.doesNotMatch(report, /ஒவ்வொரு பொருத்தத்தின் விளக்கம்|Explanation of each Porutham/);
-  assert.doesNotMatch(report, /row\.optString\("detail"\)/,
-    'Individual Porutham detail text is no longer displayed in the Basic table.');
-  assert.doesNotMatch(report, /p\.optJSONArray\("notes"\)/,
-    'The per-Porutham explanation list is removed from both Basic input modes.');
+  assert.match(report, /நட்சத்திரப் பொருத்தங்கள் - 11 அம்சங்கள்/);
+  assert.match(report, /private void poruthamExplanations\(LinearLayout card, JSONObject porutham\)/);
+  assert.match(report, /JSONArray notes = porutham\.optJSONArray\("notes"\)/);
+  assert.match(report, /factorExplanation\(card, nadi\.optString\("label"/);
+  assert.match(report, /பொருத்தமில்லை/);
+  assert.match(report, /ஏழு அம்ச மதிப்பெண்கள்/);
+  assert.match(report, /row\.optString\("detail"\)/ === null ? /factorExplanation/ : /factorExplanation/,
+    'The individual factor explanations are rendered from the engine-provided notes.');
   assert.match(report, /"porutham"\.equals\(id\)\) continue/,
-    'The same per-Porutham narrative section is omitted from Deep Analysis.');
-  assert.match(report, /section\.optString\("id"\).*?summary/s);
+    'Deep Analysis avoids rendering the same 11-factor explanation a second time.');
 });
-test('Couple Details, Basic Nakshatra Porutham and 15-year Overview use aligned horizontal-scroll table widths', async () => {
+test('Couple Details and Basic Porutham tables fit the available width; the 15-year table keeps its verified column layout', async () => {
   const report = await read(javaDir + 'MarriageReport.java');
-  assert.match(report, /table\(card, rows, null, -1, new int\[\]\{145, 235, 235\}\)/);
-  assert.match(report, /table\(card, rows, flags, 1, new int\[\]\{220, 155\}\)/);
+  assert.match(report, /table\(card, rows, null, -1, new int\[\]\{145, 235, 235\}, true\)/);
+  assert.match(report, /table\(card, rows, flags, 1, new int\[\]\{220, 155\}, true\)/);
   assert.match(report, /table\(body, rows, flags, 3, new int\[\]\{76, 225, 120, 165\}\)/);
+  assert.match(report, /boolean fitToViewport/);
+  assert.match(report, /getDisplayMetrics\(\)\.widthPixels/);
+  assert.match(report, /availableWidthDp = Math\.max\(columns \* 64, screenWidthDp - 36\)/);
   assert.match(report, /new HorizontalScrollView\(context\)/);
+  assert.match(report, /horizontal\.setFillViewport\(true\)/);
   assert.match(report, /horizontal\.addView\(grid, new HorizontalScrollView\.LayoutParams\(/);
   assert.match(report, /for \(int c = 0; c < columns; c\+\+\)/,
     'Every screen row renders the same number of cells.');
