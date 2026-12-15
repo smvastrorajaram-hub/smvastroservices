@@ -10,14 +10,22 @@ const read = relative => readFile(path.join(root, relative), 'utf8');
 test('all three production APKs exclude WebView Activities and compile only native launch screens', async () => {
   const products = [
     { gradle: 'smvastroproduction/build.gradle', manifest: 'smvastroproduction/src/main/AndroidManifest.xml', activity: 'smvastroproduction/src/main/java/in/smvastroservices/smvastro/NativeAstroDashboardActivity.java', launcher: '.NativeAstroDashboardActivity' },
-    { gradle: 'smvhoroscopeproduction/build.gradle', manifest: 'smvhoroscopeproduction/src/main/AndroidManifest.xml', activity: 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java', launcher: '.NativeHoroscopeActivity' },
+    { gradle: 'smvhoroscopeproduction/build.gradle', manifest: 'smvhoroscopeproduction/src/main/AndroidManifest.xml', activity: 'smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java', launcher: '.NativeHoroscopeActivity', hasLegacyWebViewMainActivity: false },
     { gradle: 'smvcalendarproduction/build.gradle', manifest: 'smvcalendarproduction/src/main/AndroidManifest.xml', activity: 'smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java', launcher: '.NativeCalendarActivity' }
   ];
   for (const product of products) {
     const gradle = await read(product.gradle);
     const manifest = await read(product.manifest);
     const nativeActivity = await read(product.activity);
-  assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+    if (product.hasLegacyWebViewMainActivity === false) {
+      assert.doesNotMatch(gradle, /exclude "\\*\\*\\/MainActivity\\.java"/);
+      await assert.rejects(
+        read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/MainActivity.java'),
+        error => error && error.code === 'ENOENT'
+      );
+    } else {
+      assert.ok(gradle.includes('exclude "**/MainActivity.java"'));
+    }
     assert.equal(manifest.includes('android:name=".MainActivity"'), false);
     assert.ok(manifest.includes('android:name="' + product.launcher + '"'));
     assert.ok(manifest.includes('android.intent.action.MAIN') && manifest.includes('android.intent.category.LAUNCHER'));
