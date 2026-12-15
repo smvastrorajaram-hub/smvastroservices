@@ -574,7 +574,8 @@ test('Website customer-facing C.G. Rajan and PVR modules feed Native Ayurdaya; B
   assert.ok(source.includes('addCGRajanAyurdaya(card, cgRajan)'));
   assert.ok(source.includes('addBVRamanResearchNotice(card)'));
   assert.ok(source.includes('addPvrAyurdayaResearch(card, phase4)'));
-  assert.ok(source.includes('customerDisplayAllowed: false') || source.includes('customerDisplayAllowed: false'));
+  assert.ok(source.includes('customerDisplayAllowed: false'));
+  assert.ok(!source.includes('chapterXXVI'));
   assert.ok(source.includes('does not determine actual lifespan or a death date'));
 });
 
