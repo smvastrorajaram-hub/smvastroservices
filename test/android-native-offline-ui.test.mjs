@@ -119,7 +119,7 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.doesNotMatch(horoscope, /appendJsonValue/);
   // Report sections in website order.
   const order = ['yearReckoning(date)', 'birthPanchang(panchang', 'rasiChart(chart', 'navamsaChart(chart', 'planetTable(chart)',
-    'bhavaChart(chart', 'bhavaTable(chart)', 'strengthTable(chart)', 'shadbala(chart)', 'bhavaBala(chart)',
+    'bhavaChart(chart', 'bhavaTable(chart)', 'strengthTable(chart)',
     'transit(result.optJSONObject("transit")', 'gochara(gochara', 'vimshottari(chart.optJSONObject("dashas"), expandAllDashaLevels)'];
   let last = -1;
   for (const call of order) {
@@ -131,6 +131,8 @@ test('native Horoscope renders the Basic Calculation report from Birth Panchang 
   assert.match(report, /5128 \+ delta/);
   assert.match(report, /strength6/);
   assert.match(report, /totalVirupa/);
+  assert.doesNotMatch(report, /shadbala\\(chart\\)|bhavaBala\\(chart\\)/,
+    'Basic Horoscope must not render Shadbala or Bhava Bala.');
   assert.match(report, /pratyantars/);
   // Excluded content stays out of the native Basic Calculation report.
   assert.doesNotMatch(report, /Vakratunda|Vinayakar|விநாயகர்|Janana Statement|Subha Janana|dailyPanchang/);
