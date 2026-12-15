@@ -456,7 +456,8 @@ test('Advanced section headings omit 1–19 prefixes and do not invent an Overvi
     '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
     import.meta.url
   ), 'utf8');
-  assert.ok(advanced.includes('name.replaceFirst("^\\\\s*\\\\d{1,2}\\\\.\\\\s*", "")'));
+  assert.ok(advanced.includes('if (!pdfLayout && ("chart".equals(activeCategoryKey) || "additional".equals(activeCategoryKey)))'));
+  assert.ok(advanced.includes('displayName = displayName.replaceFirst("^\\\\s*\\\\d{1,2}\\\\.\\\\s*", "")'));
   assert.ok(advanced.includes('LinearLayout unheadedContent'));
   assert.ok(advanced.includes('extractSubSections(ReportSection section)'));
   assert.ok(advanced.includes('navigationHost.addView(section.unheadedContent, matchWrap())'));
