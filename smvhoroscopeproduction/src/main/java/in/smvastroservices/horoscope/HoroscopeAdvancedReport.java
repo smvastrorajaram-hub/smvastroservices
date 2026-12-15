@@ -54,6 +54,7 @@ final class HoroscopeAdvancedReport {
         final String title;
         final LinearLayout card;
         List<ReportSubSection> subSections = new ArrayList<>();
+        LinearLayout unheadedContent;
         ReportSection(String title, LinearLayout card) {
             this.title = title;
             this.card = card;
@@ -111,7 +112,7 @@ final class HoroscopeAdvancedReport {
 
     private void renderAllSections(JSONObject advanced, JSONObject chart, JSONObject phase4) {
         NativeUi.addCreamTitleBox(renderTarget, context,
-                "மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis");
+                "மேம்பட்ட ஜோதிட பகுப்பாய்வு", "Advanced Astrology Analysis");
         chartAnalysis(advanced, chart, phase4);
         dasaAnalysis(phase4);
         tajakaAnalysis(advanced);
@@ -124,7 +125,7 @@ final class HoroscopeAdvancedReport {
         navigationHost.removeAllViews();
         renderTarget = navigationHost;
         NativeUi.addCreamTitleBox(renderTarget, context,
-                "மேம்பட்ட ஜோதிடப் பகுப்பாய்வு", "Advanced Astrology Analysis");
+                "மேம்பட்ட ஜோதிட பகுப்பாய்வு", "Advanced Astrology Analysis");
         addNavigationSection(navigationHost,
                 title("I. ஜாதகப் பகுப்பாய்வு", "I. Chart Analysis"),
                 title("13 பிரிவுகள்", "13 sections"),
@@ -170,9 +171,8 @@ final class HoroscopeAdvancedReport {
         }
         heading(title(categoryTamil(key), categoryEnglish(key)));
         for (ReportSection section : capturedSections) {
-            section.subSections = extractSubSections(section.card);
-            String detail = section.subSections.isEmpty()
-                    ? title("விவரங்களைத் திறக்கவும்", "Tap to view details")
+            section.subSections = extractSubSections(section);
+            String detail = section.subSections.isEmpty() ? ""
                     : title(section.subSections.size() + " துணைப் பிரிவுகள்",
                             section.subSections.size() + " subheadings");
             addNavigationSection(navigationHost, section.title, detail,
@@ -189,6 +189,10 @@ final class HoroscopeAdvancedReport {
                                     JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
         heading(section.title);
+        // Keep real results that have no subheading. Never invent an "Overview" title.
+        if (section.unheadedContent != null && section.unheadedContent.getChildCount() > 0) {
+            navigationHost.addView(section.unheadedContent, matchWrap());
+        }
         for (ReportSubSection sub : section.subSections) {
             addClickableSubHeading(navigationHost, sub.title,
                     () -> showSubSectionDetail(section, sub, advanced, chart, phase4));
@@ -224,13 +228,18 @@ final class HoroscopeAdvancedReport {
                                    JSONObject chart, JSONObject phase4) {
         navigationHost.removeAllViews();
         heading(section.title);
+        if (section.unheadedContent != null && section.subSections.isEmpty()
+                && section.unheadedContent.getParent() == null) {
+            section.card.addView(section.unheadedContent, matchWrap());
+        }
         if (section.card.getParent() instanceof ViewGroup) {
             ((ViewGroup) section.card.getParent()).removeView(section.card);
         }
         navigationHost.addView(section.card, matchWrap());
     }
 
-    private List<ReportSubSection> extractSubSections(LinearLayout card) {
+    private List<ReportSubSection> extractSubSections(ReportSection section) {
+        LinearLayout card = section.card;
         List<ReportSubSection> result = new ArrayList<>();
         List<View> bodyViews = new ArrayList<>();
         for (int i = 2; i < card.getChildCount(); i++) bodyViews.add(card.getChildAt(i));
@@ -238,8 +247,8 @@ final class HoroscopeAdvancedReport {
 
         String currentTitle = null;
         LinearLayout currentContent = null;
-        LinearLayout intro = new LinearLayout(context);
-        intro.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout unheaded = new LinearLayout(context);
+        unheaded.setOrientation(LinearLayout.VERTICAL);
         for (View child : bodyViews) {
             if ("SMV_ADV_SUBTITLE".equals(child.getTag())) {
                 if (currentContent != null && currentContent.getChildCount() > 0) {
@@ -249,14 +258,12 @@ final class HoroscopeAdvancedReport {
                 currentContent = new LinearLayout(context);
                 currentContent.setOrientation(LinearLayout.VERTICAL);
             } else if (currentContent == null) {
-                intro.addView(child);
+                unheaded.addView(child);
             } else {
                 currentContent.addView(child);
             }
         }
-        if (intro.getChildCount() > 0) {
-            result.add(0, new ReportSubSection(title("முன்னுரை", "Overview"), intro));
-        }
+        section.unheadedContent = unheaded.getChildCount() == 0 ? null : unheaded;
         if (currentContent != null && currentContent.getChildCount() > 0) {
             result.add(new ReportSubSection(currentTitle, currentContent));
         }
@@ -300,7 +307,7 @@ final class HoroscopeAdvancedReport {
         addBhinnaTable(card, av == null ? null : av.optJSONArray("bhinna"));
         addSubTitle(card, title("சர்வாஷ்டகவர்க்கம் (SAV)", "Sarva Ashtakavarga (SAV)"));
         addSarvaChart(card, av == null ? null : av.optJSONArray("sarva"));
-        addSubTitle(card, title("பிரஸ்தார அஷ்டகவர்க்கம் (PAV)", "Prastaara Ashtakavarga (PAV)"));
+        addSubTitle(card, title("பிராஸ்தர அஷ்டக வர்க்கம் (PAV)", "Prastara Ashtakavarga (PAV)"));
         addPrastaraTables(card, av == null ? null : av.optJSONArray("bhinna"));
         JSONObject kakshya = av == null ? null : av.optJSONObject("kakshya");
         addSubTitle(card, title("கக்ஷயா அட்டவணை", "Kakshya Chart"));
@@ -863,7 +870,6 @@ final class HoroscopeAdvancedReport {
                     "Prastara Ashtakavarga data is unavailable."));
             return;
         }
-        addSubTitle(card, title("கிரகத்தைத் தேர்ந்தெடுக்கவும்", "Select Planet"));
         Spinner selector = new Spinner(context);
         ArrayAdapter<String> adapter = new ArrayAdapter<>(context,
                 android.R.layout.simple_spinner_item, labels);
@@ -1580,7 +1586,8 @@ final class HoroscopeAdvancedReport {
     // ---------------------------------------------------------------------
 
     private LinearLayout section(String name) {
-        LinearLayout card = NativeUi.addSectionCard(renderTarget, context, name);
+        String displayName = name == null ? "" : name.replaceFirst("^\\s*\\d{1,2}\\.\\s*", "");
+        LinearLayout card = NativeUi.addSectionCard(renderTarget, context, displayName);
         card.setBackground(boxBackground(0xFFFFFCF5, 0xFFD5BC93, 12));
         card.setPadding(NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 9),
                 NativeUi.dpValue(context, 10), NativeUi.dpValue(context, 10));
@@ -1588,7 +1595,7 @@ final class HoroscopeAdvancedReport {
         if (sectionHeading instanceof TextView) {
             styleHeadingBox((TextView) sectionHeading, 2);
         }
-        if (captureSections) capturedSections.add(new ReportSection(name, card));
+        if (captureSections) capturedSections.add(new ReportSection(displayName, card));
         return card;
     }
 
