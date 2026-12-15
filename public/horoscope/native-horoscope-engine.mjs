@@ -135,7 +135,7 @@ export async function calculate(input) {
       ayurdayaResearch.bvRaman = bvRamanAyurdayaResearchResult({
         chart: result.chart,
         bavRows: result.advanced.ashtakavarga?.bhinna,
-        language: normalized.language === 'en' ? 'en' : 'ta'
+        language: String(normalized.language || normalized.lang || 'ta').toLowerCase() === 'en' ? 'en' : 'ta'
       });
     } catch (error) {
       ayurdayaResearch.bvRaman = {available:false, error:String(error?.message || error)};
