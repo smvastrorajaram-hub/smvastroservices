@@ -139,7 +139,10 @@ test('HOROSCOPE PDF uses the shared A4 print width instead of the handset viewpo
   assert.doesNotMatch(writer, /page\.getWidth\(\)|rootScroll\.getWidth\(\)|widthPixels/,
     'PDF line wrapping must not inherit the phone screen width.');
   assert.ok(writer.includes('createCompletePdfReportView(sourceWidth)'));
-  assert.ok(writer.includes('exportReport.render(lastResult, lastGochara, englishResult, chartStyle,'));
-  assert.ok(writer.includes('selectedPlace, name.getText().toString(), true, true)'),
+  const reportViewStart = activity.indexOf('private LinearLayout createCompletePdfReportView(int sourceWidth)');
+  const reportViewEnd = activity.indexOf('/** Collect safe boundaries', reportViewStart);
+  const reportView = activity.slice(reportViewStart, reportViewEnd);
+  assert.ok(reportView.includes('exportReport.render(lastResult, lastGochara, englishResult, chartStyle,'));
+  assert.ok(reportView.includes('selectedPlace, name.getText().toString(), true, true)'),
     'The PDF must continue to render all report levels and preserve every result section.');
 });
