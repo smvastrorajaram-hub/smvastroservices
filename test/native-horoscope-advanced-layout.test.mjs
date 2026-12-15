@@ -91,3 +91,19 @@ test('Native Horoscope requests Predictions on demand and waits before PDF expor
   assert.ok(runtime.includes('CompletableFuture<JSONObject> predictAll(JSONObject chart, JSONObject options)'));
   assert.ok(runtime.includes('SMVNativeHoroscope.predictAll'));
 });
+
+
+test('Advanced Analysis includes in-report Back buttons from detail pages through main headings', async () => {
+  const report = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeAdvancedReport.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(report.includes('showMainMenu(advanced, chart, result.optJSONObject("phase4"))'));
+  assert.ok(report.includes('showCategory("chart", advanced, chart, phase4)'));
+  assert.ok(report.includes('‹ Main headings'));
+  assert.ok(report.includes('‹ Headings'));
+  assert.ok(report.includes('‹ Subheadings'));
+  assert.ok(report.includes('private void addBackButton('));
+  assert.ok(report.includes('captureSections'));
+  assert.ok(report.includes('renderTarget = navigationHost'));
+});
