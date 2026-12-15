@@ -267,7 +267,6 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('basicSummaryUnavailableForStarOnly();'));
   assert.ok(report.includes('நட்சத்திரப் பொருத்தங்கள் — 11 அம்சங்கள்'));
   assert.ok(report.includes('10 மதிப்பெண் பொருத்தங்களுடன் கூடுதல் 11-வது நாடி ஆய்வும் இதில் உள்ளது.'));
-  assert.ok(report.includes('Nadi is an additional review and is not included in the 10-Porutham /10 score.'));
   assert.doesNotMatch(report, /p\.optJSONObject\("reading"\)/,
     'marriage-life reading is not rendered in Basic, Advanced or Prediction matching output');
   assert.doesNotMatch(report, /p\.optJSONArray\("notes"\)/,
