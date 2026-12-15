@@ -293,6 +293,9 @@ test('Basic birth matching can return the seven-pillar compatibility summary on 
   assert.ok(report.includes('setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE)'));
   assert.ok(report.includes('setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE)'));
   assert.ok(report.includes('cellParams.setMargins(dp(1), dp(1), dp(1), dp(1))'));
+  assert.ok(report.includes('cell.setTextSize(pdfLayout'));
+  assert.ok(report.includes('r == 0 ? 13f : 14f'),
+    'A4 PDF keeps its previous print font sizes while the phone layout uses compact table text.');
   assert.ok(report.includes('return new float[]{0.28f, 0.36f, 0.36f};'));
   assert.ok(report.includes('return new float[]{0.30f, 0.30f, 0.40f};'));
   assert.ok(report.includes('return new float[]{0.14f, 0.32f, 0.20f, 0.34f};'));
