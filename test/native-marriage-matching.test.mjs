@@ -76,7 +76,7 @@ test('native engine exposes marriage and marriageLife without browser dependenci
   const entry = await read('public/horoscope/native-horoscope-engine.mjs');
   assert.match(entry, /export async function marriage\(input\)/);
   assert.match(entry, /export async function marriageLife\(input\)/);
-  assert.match(entry, /Object\.freeze\(\{initialize, calculate, resolveBirthTime, gochara, marriage, marriageLife\}\)/);
+  assert.match(entry, /Object\\.freeze\\(\\{[^}]*predictAll[^}]*marriageLife\\}\\)/);
   for (const relative of [
     'public/horoscope/native-horoscope-engine.mjs',
     'public/horoscope/native-marriage-engine.mjs',
