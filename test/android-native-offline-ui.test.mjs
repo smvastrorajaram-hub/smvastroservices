@@ -728,5 +728,13 @@ test('Native Marriage Compatibility collects separate Bride/Groom data, calculat
   assert.match(engine, /export async function transit\(input\)/);
   assert.match(report, /15-Year Combined Marriage Life Outlook/);
   assert.match(report, /Ten Nakshatra Porutham/);
+  assert.match(report, /private void poruthamStatus\(JSONObject bundle\)/);
+  assert.match(report, /contains\(new int\[\]\{0,2,4,6,8\}, distance % 9\)/);
+  assert.match(report, /contains\(new int\[\]\{4,7,10,13,16,19,22,25\}, distance\)/);
+  assert.match(report, /VEDHA_PAIRS/);
+  assert.match(report, /YONI_ENEMIES/);
+  assert.match(report, /Nadi Porutham/);
+  assert.match(report, /private void dashaPeriods/);
+  assert.match(report, /private JSONArray dashaSubPeriods/);
   assert.match(report, /individualized narrative Prediction Engine is not yet connected/);
 });
