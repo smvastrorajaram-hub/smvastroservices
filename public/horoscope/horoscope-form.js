@@ -62,27 +62,23 @@
   setupLocation('tamil');
   const text=(en,ta)=>document.documentElement.lang==='ta'?ta:en;
   const parseBirthDate=value=>{
-    const m=String(value||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{3,4})$/);
+    const m=String(value||'').trim().match(/^(\d{2})\/(\d{2})\/(\d{1,4})$/);
     if(!m)return '';
     const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
-    if(year<600||year>2999||month<1||month>12||day<1)return '';
+    if(year<0||year>3000||month<1||month>12||day<1)return '';
     const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
     if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
     return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
   };
-  const parseBirthTime=(value,meridiem)=>{
-    const m=String(value||'').trim().match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
-    if(!m)return '';
-    let hour=Number(m[1]);if(hour<1||hour>12)return '';
-    const ap=String(meridiem||'').toUpperCase();if(ap!=='AM'&&ap!=='PM')return '';
-    if(ap==='AM')hour=hour===12?0:hour;else hour=hour===12?12:hour+12;
-    return String(hour).padStart(2,'0')+':'+m[2]+':'+m[3];
+  const parseBirthTime=value=>{
+    const m=String(value||'').trim().match(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/);
+    return m?m[1]+':'+m[2]+':'+m[3]:'';
   };
   function syncBirthFields(prefix){
     const dd=$(prefix+'DobDisplay'),clock=$(prefix+'TobClock'),ampm=$(prefix+'TobMeridiem');
     const dateField=$(prefix+'Dob'),timeField=$(prefix+'Tob');
     if(!dd||!clock||!ampm||!dateField||!timeField)return false;
-    dateField.value=parseBirthDate(dd.value);timeField.value=parseBirthTime(clock.value,ampm.value);
+    dateField.value=parseBirthDate(dd.value);timeField.value=parseBirthTime(clock.value);
     dd.setAttribute('aria-invalid',dd.value.trim()&&!dateField.value?'true':'false');
     clock.setAttribute('aria-invalid',clock.value.trim()&&!timeField.value?'true':'false');
     return !!(dateField.value&&timeField.value);
@@ -128,9 +124,7 @@
 
   const normalizePaymentBirthTime=value=>{
     const s=String(value||'').trim();
-    if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
-    if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(s))return s+':00';
-    return '';
+    return /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s)?s:'';
   };
 
   function manualBirthUtcOffsetMinutes(prefix){
@@ -162,8 +156,8 @@
     const manual=manualBirthUtcOffsetMinutes(prefix);
     if(manual!==null)return {minutes:manual,manual:true,timezone:String(zone||'').trim()};
     const year=Number(String(date).slice(0,4));
-    if(!Number.isInteger(year)||year<600||year>2999)
-      throw new RangeError(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));
+    if(!Number.isInteger(year)||year<0||year>3000)
+      throw new RangeError(text('Supported birth years: 0000–3000.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 0000–3000.'));
     const module=await import('./offline/places/timezone.mjs?v=20261201-iana-dst-range-v1');
     let resolvedZone=String(zone||'').trim();
     if(!resolvedZone){
@@ -204,8 +198,8 @@
     const lon=String($(prefix==='tamil'?'tamilLon':'englishLon')?.value||'').trim();
     const fail=message=>{throw new Error(message);};
     const year=Number(date.slice(0,4));
-    if(!date||!Number.isInteger(year)||year<600||year>2999)fail(text('Enter a supported birth date (600–2999).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (600–2999).'));
-    if(!time)fail(text('Enter time as hh:mm:ss and choose AM or PM.','நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.'));
+    if(!date||!Number.isInteger(year)||year<0||year>3000)fail(text('Enter a supported birth date (0000–3000).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (0000–3000).'));
+    if(!time)fail(text('Enter time as 24-hour HH:MM:SS.','24 மணி நேர HH:MM:SS வடிவில் நேரத்தை உள்ளிடவும்.'));
     if(place.length<2)fail(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
     if(lat===''||lon===''||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon))||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)fail(text('Enter a valid Place of Birth, Latitude and Longitude.','சரியான பிறந்த இடம், அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'));
     const gender=String(document.querySelector('input[name="'+prefix+'BirthGender"]:checked')?.value||'').trim();
@@ -249,10 +243,10 @@
     const date=$('englishDob')?.value||'',time=$('englishTob')?.value||'',place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
-    if(date&&(Number(date.slice(0,4))<600||Number(date.slice(0,4))>2999)){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
+    if(date&&(Number(date.slice(0,4))<0||Number(date.slice(0,4))>3000)){alert(text('Supported birth years: 0000–3000.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 0000–3000.'));return;}
     // UTC offset is derived from the selected IANA zone and birth date/time below.
     // Never reject a new birth form because an old/default offset is still blank.
-    if(!date||!time){alert(text('Enter Date as DD/MM/YYYY and Time as hh:mm:ss, then choose AM or PM.','தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை hh:mm:ss வடிவிலும் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.'));return;}
+    if(!date||!time){alert(text('Enter Date as DD/MM/YYYY and Time as 24-hour HH:MM:SS.','தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை 24 மணி HH:MM:SS வடிவிலும் உள்ளிடவும்.'));return;}
     if(!place||place.length<2){
   alert(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
   return;
@@ -316,7 +310,7 @@ if(lat===''||lon===''){
         return '';
       };
       const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime)throw new Error('Enter birth time as hh:mm:ss and select AM or PM.');
+      if(!normalizedTime)throw new Error('Enter birth time as 24-hour HH:MM:SS.');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
       const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
