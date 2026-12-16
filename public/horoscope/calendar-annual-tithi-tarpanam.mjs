@@ -2,6 +2,7 @@
 // The death tithi is fixed at the selected death instant. The following year's
 // observance is selected by the greatest overlap of that tithi with Aparahna.
 import { calculateAmantaLunarMonth } from './calendar-lunar-month.mjs?v=20261202-user-chandramasa-names-v3';
+import {addIsoCalendarDays,isoDateFromDate,utcMillisFromParts} from './offline/civil-date.browser.mjs';
 
 const MINUTE = 60000;
 const DAY = 86400000;
@@ -11,13 +12,12 @@ const pad = value => String(value).padStart(2, '0');
 
 function dateAdd(date, days) {
   const [year, month, day] = String(date).split('-').map(Number);
-  const value = new Date(Date.UTC(year, month - 1, day + days, 12));
-  return [value.getUTCFullYear(), pad(value.getUTCMonth() + 1), pad(value.getUTCDate())].join('-');
+  return addIsoCalendarDays(date, days, 12);
 }
 function localDateTime(timestamp, offset) {
   const value = new Date(timestamp + offset * MINUTE);
   return {
-    date: [value.getUTCFullYear(), pad(value.getUTCMonth() + 1), pad(value.getUTCDate())].join('-'),
+    date: isoDateFromDate(value),
     time: [pad(value.getUTCHours()), pad(value.getUTCMinutes()), pad(value.getUTCSeconds())].join(':')
   };
 }
@@ -25,7 +25,7 @@ function localTimestamp(date, time, offset) {
   const match = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time || ''));
   if (!match) throw new Error('Invalid local time for annual tithi calculation.');
   const [year, month, day] = String(date).split('-').map(Number);
-  return Date.UTC(year, month - 1, day, Number(match[1]), Number(match[2]), Number(match[3] || 0)) - offset * MINUTE;
+  return utcMillisFromParts(year, month, day, Number(match[1]), Number(match[2]), Number(match[3] || 0)) - offset * MINUTE;
 }
 function offsetAt(input, date, time) {
   if (input.timezone && typeof input.offsetMinutesAt === 'function') {
@@ -84,7 +84,7 @@ export function getAnnualTithiObservationYears(deathYearValue, currentYearValue)
   const deathYear = Number(deathYearValue);
   const currentYear = Number(currentYearValue);
   if (!Number.isInteger(deathYear) || !Number.isInteger(currentYear) ||
-      deathYear < 600 || deathYear > 2999 || currentYear < 600 || currentYear > 2999) return [];
+      deathYear < 0 || deathYear > 3000 || currentYear < 0 || currentYear > 3000) return [];
   const firstAnnualYear = deathYear + 1;
   const lastCompletedYear = Math.max(firstAnnualYear, currentYear - 1);
   const nextYear = Math.max(firstAnnualYear, currentYear);
@@ -278,7 +278,7 @@ export async function calculateAnnualTithiTarpanam(input, providers) {
   const observances = [];
   for (let targetIndex = 0; targetIndex < targetYears.length; targetIndex++) {
     const targetYear = targetYears[targetIndex];
-    const anniversary = [targetYear, date.slice(5, 7), date.slice(8, 10)].join('-');
+    const anniversary = [String(targetYear).padStart(4, '0'), date.slice(5, 7), date.slice(8, 10)].join('-');
     const candidates = [];
     for (let delta = -35; delta <= 35; delta++) {
       const candidateDate = dateAdd(anniversary, delta);
