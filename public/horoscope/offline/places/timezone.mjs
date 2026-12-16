@@ -1,3 +1,5 @@
+import {utcMillisFromParts} from '../civil-date.browser.mjs';
+
 /* Historic birth-time DST conversion using the browser's IANA timezone database.
  * A coordinate alone does not identify a timezone. Caller must supply a verified
  * IANA timezone for international places, or an explicit user-provided UTC offset.
@@ -29,15 +31,16 @@ function civilParts(date, time) {
  const t=/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time));
  if(!m||!t)throw new RangeError('Birth date/time must be YYYY-MM-DD and HH:mm:ss');
  const [y,mo,d,h,mi,se]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]||0];
- const utc=Date.UTC(y,mo-1,d,h,mi,se);
+ const utc=utcMillisFromParts(y,mo,d,h,mi,se);
  const check=new Date(utc);
- if(y<600||y>2999||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
+ if(y<0||y>3000||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
   throw new RangeError('Invalid birth date or time');
  return {utc,y,mo,d,h,mi,se};
 }
 function zonedSeconds(formatter,milliseconds) {
- const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
- return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+ const parts=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ const displayedYear=Number(parts.year),year=String(parts.era||'AD').toUpperCase().startsWith('B')?1-displayedYear:displayedYear;
+ return utcMillisFromParts(year,Number(parts.month),Number(parts.day),Number(parts.hour),Number(parts.minute),Number(parts.second));
 }
 
 /**
@@ -51,10 +54,10 @@ export function standardOffsetMinutesAt(timeZone,year=2027){
  const zone=String(timeZone||'').trim();
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
  const civilYear=Number(year);
- if(!Number.isInteger(civilYear)||civilYear<600||civilYear>2999)throw new RangeError('Standard UTC offset year must be 600–2999');
+ if(!Number.isInteger(civilYear)||civilYear<0||civilYear>3000)throw new RangeError('Standard UTC offset year must be 0000–3000');
  if(POSIX_LEGACY_BASE.has(zone))return POSIX_LEGACY_BASE.get(zone);
  const fmt=new Intl.DateTimeFormat('en-US',{
-  timeZone:zone,timeZoneName:'long',year:'numeric',month:'2-digit',day:'2-digit',
+  timeZone:zone,timeZoneName:'long',year:'numeric',era:'short',month:'2-digit',day:'2-digit',
   hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
  });
  const allCounts=new Map(),standardCounts=new Map();
@@ -68,7 +71,8 @@ export function standardOffsetMinutesAt(timeZone,year=2027){
   const probe=probeDate.getTime();
   const parts=Object.fromEntries(fmt.formatToParts(new Date(probe))
    .filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
-  const local=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),
+  const displayedYear=Number(parts.year),year=String(parts.era||'AD').toUpperCase().startsWith('B')?1-displayedYear:displayedYear;
+  const local=utcMillisFromParts(year,Number(parts.month),Number(parts.day),
    Number(parts.hour),Number(parts.minute),Number(parts.second));
   const offset=(local-probe)/60000,name=String(parts.timeZoneName||'');
   if(!Number.isFinite(offset)||Math.abs(offset)>14*60)
