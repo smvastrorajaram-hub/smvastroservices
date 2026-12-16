@@ -368,3 +368,42 @@ test('Calendar DD/MM/YYYY mask can insert slash separators with the numeric keyb
   assert.match(parser, /if \(i == 2 \|\| i == 4\) \{\s*formatted[.]append\('\/'\)/);
   assert.match(activity, /date[.]setInputType\(InputType[.]TYPE_CLASS_NUMBER\);[\s\S]{0,220}NativeInputParser[.]attachDateMask\(date\)/);
 });
+
+test('Calendar section navigator uses spaced outlined chips and nearest-section highlighting', async () => {
+  const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
+  const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+
+  const navStart = activity.indexOf('private void rebuildNav()');
+  const navEnd = activity.indexOf('private void collectNav', navStart);
+  const rebuild = activity.slice(navStart, navEnd);
+  const month = rebuild.indexOf('collectNav(monthCard');
+  const festivals = rebuild.indexOf('collectNav(festivalHost.getChildAt');
+  const inputs = rebuild.indexOf('collectNav(inputsCard');
+  const report = rebuild.indexOf('collectNav(reportHost.getChildAt');
+  assert.ok(month >= 0 && festivals > month && inputs > festivals && report > inputs,
+    'The section chips must follow the Calendar page order: month, festivals, inputs, then report.');
+  assert.ok(rebuild.includes('replaceFirst("^[^\\\\p{L}\\\\p{N}]+", "").trim()'),
+    'Leading symbols must be removed from section labels before creating chips.');
+  assert.match(rebuild, /lp[.]rightMargin = dp\\(8\\)/);
+  assert.match(activity, /navScroll[.]setPadding\\(dp\\(12\\), dp\\(8\\), dp\\(12\\), dp\\(8\\)\\)/);
+
+  const activeStart = activity.indexOf('private void updateActiveNav()');
+  const activeEnd = activity.indexOf('private void applyWindowInsets', activeStart);
+  const active = activity.slice(activeStart, activeEnd);
+  assert.match(active, /int found = 0, bestTop = Integer[.]MIN_VALUE;/);
+  assert.match(active, /int top = topInPage\\(navTargets[.]get\\(i\\)\\);/);
+  assert.match(active, /if \\(top <= probe && top >= bestTop\\) \\{ bestTop = top; found = i; \\}/);
+
+  const chipStart = ui.indexOf('/** Section navigator chip:');
+  const chipEnd = ui.indexOf('public static TextView tableCell', chipStart);
+  const chip = ui.slice(chipStart, chipEnd);
+  assert.match(chip, /chip[.]setMinHeight\\(dp\\(context, 38\\)\\)/);
+  assert.match(chip, /chip[.]setPadding\\(dp\\(context, 16\\), dp\\(context, 7\\), dp\\(context, 16\\), dp\\(context, 7\\)\\)/);
+  assert.match(chip, /bg[.]setStroke\\(dp\\(context, 1\\), HEADER_BAR\\)/);
+  assert.match(chip, /bg[.]setColor\\(Color[.]WHITE\\)/);
+  assert.match(chip, /bg[.]setStroke\\(dp\\(context, 1\\), FIELD_STROKE\\)/);
+  assert.match(chip, /bg[.]setCornerRadius\\(dp\\(context, 19\\)\\)/);
+  assert.match(chip, /chip[.]setTextColor\\(active \\? Color[.]WHITE : INK\\)/);
+  assert.match(chip, /chip[.]setTypeface\\(active \\? bold\\(\\) : Typeface[.]create\\(FONT, Typeface[.]NORMAL\\)\\)/);
+  assert.match(chip, /chip[.]setElevation\\(active \\? dp\\(context, 2\\) : 0\\)/);
+});
