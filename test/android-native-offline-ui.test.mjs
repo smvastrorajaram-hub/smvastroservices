@@ -88,15 +88,15 @@ test('SMV HOROSCOPE form orders Name, Gender, Result Language and Chart Style be
   assert.ok(source.includes('genderFemale = choice(genderRow, "பெண்\\nFemale"'));
   assert.match(source, /setGender\("M"\)/);
   assert.match(source, /setGender\("F"\)/);
-  assert.match(source, /date\.setHint\("DD\/MM\/YYYY or DD\/MM\/YYY"\)/);
+  assert.match(source, /date\.setHint\("DD\/MM\/YYYY \\(year 1–4 digits\\)"\)/);
   assert.match(source, /time\.setHint\("HH:MM:SS"\)/);
   assert.match(source, /input\.put\("gender", selectedGender\)/);
 });
 
-test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
+test('native date and time input supports years 0000–3000 and strict HH:MM:SS with IANA timezone offsets', async () => {
   const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
-  assert.match(parser, /year < 600 \|\| year > 2999/);
-  assert.match(parser, /DD\/MM\/YYYY or DD\/MM\/YYY/);
+  assert.match(parser, /year < 0 \\|\\| year > 3000/);
+  assert.match(parser, /DD\/MM\/YYYY with a 1–4 digit year/);
   assert.match(parser, /Asia\/Kolkata/);
   assert.match(parser, /getOffset\(wallAsUtc\)/);
   assert.match(parser, /setGregorianChange\(new Date\(Long\.MIN_VALUE\)\)/);
