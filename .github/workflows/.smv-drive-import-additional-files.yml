@@ -1,0 +1,128 @@
+name: One-time import of additional SMV files
+
+on:
+  push:
+    branches:
+      - smv-additional-files-2026-12-16
+    paths:
+      - ".github/workflows/.smv-drive-import-additional-files.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-exact-archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+        with:
+          ref: smv-additional-files-2026-12-16
+          fetch-depth: 1
+
+      - name: Download and validate shared Google Drive ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="$RUNNER_TEMP/smv-additional-files.zip"
+          COOKIES="$RUNNER_TEMP/drive-cookies.txt"
+          FILE_ID="113vOfV48TCBiuSJBdrQ61d843-CUGYL8"
+          URL="https://drive.google.com/uc?export=download&id=$FILE_ID"
+          curl --location --fail --silent --show-error --retry 3 --cookie-jar "$COOKIES" "$URL" --output "$ZIP"
+          if ! unzip -tq "$ZIP" >/dev/null 2>&1; then
+            TOKEN="$(awk '$6 ~ /^download_warning/ {print $7; exit}' "$COOKIES" 2>/dev/null || true)"
+            if [[ -n "$TOKEN" ]]; then
+              curl --location --fail --silent --show-error --retry 3 --cookie "$COOKIES" "https://drive.google.com/uc?export=download&confirm=$TOKEN&id=$FILE_ID" --output "$ZIP"
+            else
+              curl --location --fail --silent --show-error --retry 3 "https://drive.usercontent.google.com/download?id=$FILE_ID&export=download&confirm=t" --output "$ZIP"
+            fi
+          fi
+          unzip -tq "$ZIP"
+          echo "Google Drive ZIP downloaded and passed archive integrity check."
+          ls -lh "$ZIP"
+
+      - name: Extract only safe files with original folder paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/smv-additional-files.zip" "$RUNNER_TEMP/smv-additional-stage" "$RUNNER_TEMP/smv-additional-list.txt" <<'PY'
+          import os, pathlib, stat, sys, zipfile
+          archive, stage, list_path = map(pathlib.Path, sys.argv[1:])
+          helper = ".github/workflows/.smv-drive-import-additional-files.yml"
+          stage.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              items = [i for i in z.infolist() if not i.is_dir()]
+              if not items:
+                  raise SystemExit("The ZIP contains no files.")
+              if len(items) > 2000:
+                  raise SystemExit(f"Unexpectedly large file count: {len(items)}")
+              total = sum(i.file_size for i in items)
+              if total > 150 * 1024 * 1024:
+                  raise SystemExit(f"Uncompressed archive exceeds 150 MiB: {total}")
+              names = [i.filename for i in items]
+              if len(names) != len(set(names)):
+                  raise SystemExit("Duplicate paths found in ZIP.")
+              if len({n.casefold() for n in names}) != len(names):
+                  raise SystemExit("Case-insensitive path collisions found in ZIP.")
+              for info in items:
+                  name = info.filename
+                  p = pathlib.PurePosixPath(name)
+                  if (not name or p.is_absolute() or "\\" in name or
+                      any(part in ("", ".", "..") for part in p.parts) or
+                      "\n" in name or "\r" in name or "\x00" in name):
+                      raise SystemExit(f"Unsafe archive path: {name!r}")
+                  if name == helper or ".git" in p.parts:
+                      raise SystemExit(f"Archive path is reserved: {name!r}")
+                  mode = (info.external_attr >> 16) & 0o170000
+                  if mode == stat.S_IFLNK:
+                      raise SystemExit(f"Symlink not allowed: {name}")
+                  target = stage.joinpath(*p.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(info) as src, target.open("wb") as dst:
+                      while True:
+                          chunk = src.read(1024 * 1024)
+                          if not chunk:
+                              break
+                          dst.write(chunk)
+                  permissions = (info.external_attr >> 16) & 0o777
+                  os.chmod(target, 0o755 if permissions & 0o111 else 0o644)
+          list_path.write_text("\n".join(names) + "\n", encoding="utf-8")
+          print(f"Validated {len(names)} files ({total} uncompressed bytes).")
+          print("\n".join(names))
+          PY
+
+      - name: Commit only archive files and remove temporary importer
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/smv-additional-stage" "$RUNNER_TEMP/smv-additional-list.txt" <<'PY'
+          import pathlib, shutil, subprocess, sys
+          stage = pathlib.Path(sys.argv[1])
+          names = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()
+          for name in names:
+              src = stage / name
+              dst = pathlib.Path(name)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(src, dst)
+              if src.stat().st_mode & 0o111:
+                  dst.chmod(0o755)
+              else:
+                  dst.chmod(0o644)
+          subprocess.run(["git", "add", "--all", "--", *names], check=True)
+          helper = ".github/workflows/.smv-drive-import-additional-files.yml"
+          subprocess.run(["git", "rm", "--", helper], check=True)
+          staged = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"]).decode().split("\0")
+          staged = {p for p in staged if p}
+          expected = set(names) | {helper}
+          if staged != expected:
+              raise SystemExit(
+                  f"Staged path mismatch: expected {len(expected)}, got {len(staged)}; "
+                  f"extra={sorted(staged-expected)}, missing={sorted(expected-staged)}"
+              )
+          print(f"Only {len(names)} archive files are included in the final commit.")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add additional supplied files"
+          git push origin "HEAD:refs/heads/smv-additional-files-2026-12-16"
