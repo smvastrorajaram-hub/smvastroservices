@@ -172,8 +172,8 @@ public final class NativeCalendarActivity extends Activity {
     private static final String[] MONTH_TA = {"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்",
             "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"};
     private static final String[] WEEKDAY_EN = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-    private static final String[] MONTH_EN = {"January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"};
+    private static final String[] MONTH_EN_SHORT = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
     /** Today's date needs no engine, so the hero shows it on the very first frame. */
     private void showInstantHero() {
@@ -183,7 +183,7 @@ public final class NativeCalendarActivity extends Activity {
             Calendar c = Calendar.getInstance(zone, Locale.US);
             String weekday = englishResult ? WEEKDAY_EN[c.get(Calendar.DAY_OF_WEEK) - 1]
                     : WEEKDAY_TA[c.get(Calendar.DAY_OF_WEEK) - 1];
-            String month = englishResult ? MONTH_EN[c.get(Calendar.MONTH)] : MONTH_TA[c.get(Calendar.MONTH)];
+            String month = englishResult ? MONTH_EN_SHORT[c.get(Calendar.MONTH)] : MONTH_TA[c.get(Calendar.MONTH)];
             heroLine.setText(weekday + " · " + c.get(Calendar.DAY_OF_MONTH) + " "
                     + month + " " + c.get(Calendar.YEAR));
         } catch (Exception ignored) {}
