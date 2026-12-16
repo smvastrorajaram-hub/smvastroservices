@@ -1,3 +1,4 @@
+import {utcDateFromParts} from './civil-date.browser.mjs';
 import {calculateBphsBhavaBala} from './bphs-bhava-bala.browser.mjs';
 import {calculateSwiss, calculateSwissSync, calculateSunMoon, calculateSunMoonSync, enrichPlanetaryStatesForTruePositions,enrichPhase2ForTruePositions} from './swiss_vedic.browser.mjs';
 import {createTrueBphsShadbalaSwissEngine} from './true-bphs-swiss-engine.browser.mjs';
@@ -425,7 +426,7 @@ async function findTajakaAnnualChart(input,targetYear){
   const bm=birthDate.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(!bm)return null;
   const y=Number(targetYear), month=Number(bm[2]), day=Number(bm[3]);
   const natalSun=(await calculateSunMoon(input)).sunLongitude; if(!Number.isFinite(natalSun))return null;
-  const offset=Number(input?.utcOffsetMinutes??330), base=new Date(Date.UTC(y,month-1,day,12,0,0));
+  const offset=Number(input?.utcOffsetMinutes??330), base=utcDateFromParts(y,month,day,12);
   // The solar-return search only compares the Sun's sidereal longitude. A full chart (houses,
   // Shadbala, BPHS solar events) per probe was ~160 heavy calculations per report.
   const sunCache=new Map();const sunAt=(ds,ts)=>{const k=ds+'T'+ts;let v=sunCache.get(k);if(v===undefined){v=calculateSunMoonSync({...input,date:ds,time:ts}).sunLongitude;sunCache.set(k,v);}return v;};
