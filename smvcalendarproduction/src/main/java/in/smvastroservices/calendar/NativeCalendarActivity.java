@@ -171,14 +171,21 @@ public final class NativeCalendarActivity extends Activity {
     private static final String[] WEEKDAY_TA = {"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"};
     private static final String[] MONTH_TA = {"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்",
             "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"};
+    private static final String[] WEEKDAY_EN = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
+    private static final String[] MONTH_EN_SHORT = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
     /** Today's date needs no engine, so the hero shows it on the very first frame. */
     private void showInstantHero() {
+        if (heroLine == null) return;
         try {
             TimeZone zone = TimeZone.getTimeZone(DEFAULT_TIMEZONE);
             Calendar c = Calendar.getInstance(zone, Locale.US);
-            heroLine.setText(WEEKDAY_TA[c.get(Calendar.DAY_OF_WEEK) - 1] + " · " + c.get(Calendar.DAY_OF_MONTH) + " "
-                    + MONTH_TA[c.get(Calendar.MONTH)] + " " + c.get(Calendar.YEAR));
+            String weekday = englishResult ? WEEKDAY_EN[c.get(Calendar.DAY_OF_WEEK) - 1]
+                    : WEEKDAY_TA[c.get(Calendar.DAY_OF_WEEK) - 1];
+            String month = englishResult ? MONTH_EN_SHORT[c.get(Calendar.MONTH)] : MONTH_TA[c.get(Calendar.MONTH)];
+            heroLine.setText(weekday + " · " + c.get(Calendar.DAY_OF_MONTH) + " "
+                    + month + " " + c.get(Calendar.YEAR));
         } catch (Exception ignored) {}
     }
 
@@ -1138,15 +1145,26 @@ public final class NativeCalendarActivity extends Activity {
 
     private void renderMonth() {
         if (monthModel == null) return;
+        showInstantHero();
         String today = formatNow("yyyy-MM-dd", timezone.getText().toString());
         JSONObject monthLang = monthModel.optJSONObject(englishResult ? "en" : "ta");
         monthView.render(monthCard, monthLang, selectedIso, today, monthListener());
         if (monthLang != null && heroLine != null && selectedIso.equals(today)) {
             String sub = monthLang.optString("subtitle");
-            CharSequence current = heroLine.getText();
-            if (!sub.isEmpty() && current != null && current.toString().indexOf('·', current.toString().indexOf('·') + 1) < 0) {
-                heroLine.setText(current + " · " + sub);
+            String solarDay = "";
+            JSONArray days = monthLang.optJSONArray("days");
+            for (int i = 0; days != null && i < days.length(); i++) {
+                JSONObject day = days.optJSONObject(i);
+                if (day != null && today.equals(day.optString("date"))) {
+                    solarDay = day.optString("tamilDay", "");
+                    break;
+                }
             }
+            int yearSeparator = sub.indexOf(" · ");
+            if (!solarDay.isEmpty() && !"—".equals(solarDay) && yearSeparator > 0) {
+                sub = sub.substring(0, yearSeparator) + " " + solarDay + " · " + sub.substring(yearSeparator + 3);
+            }
+            if (!sub.isEmpty()) heroLine.setText(heroLine.getText().toString() + " · " + sub);
         }
     }
 
@@ -1454,6 +1472,7 @@ public final class NativeCalendarActivity extends Activity {
 
     private void setLanguage(boolean english) {
         englishResult = english;
+        showInstantHero();
         refreshChoices();
         refreshJanmaSpinners();
         renderReport();
