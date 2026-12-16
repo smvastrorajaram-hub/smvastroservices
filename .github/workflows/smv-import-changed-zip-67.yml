@@ -1,0 +1,104 @@
+name: One-time import of the 67 supplied SMV files
+
+on:
+  push:
+    branches:
+      - smv-changed-files-67-2026-12-16
+    paths:
+      - ".github/workflows/smv-import-changed-zip-67.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-exact-zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the isolated branch
+        uses: actions/checkout@v4
+        with:
+          ref: smv-changed-files-67-2026-12-16
+          fetch-depth: 1
+
+      - name: Download and validate the user's ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="$RUNNER_TEMP/smv-changed-files.zip"
+          COOKIES="$RUNNER_TEMP/drive-cookies.txt"
+          URL="https://drive.google.com/uc?export=download&id=1jMqlJjO1awEizI6u7uD8kBfvVzLizF0F"
+          curl --location --fail --silent --show-error --retry 3 --cookie-jar "$COOKIES" "$URL" --output "$ZIP"
+          if ! unzip -tq "$ZIP" >/dev/null 2>&1; then
+            TOKEN="$(awk '$6 ~ /^download_warning/ {print $7; exit}' "$COOKIES" 2>/dev/null || true)"
+            if [[ -n "$TOKEN" ]]; then
+              curl --location --fail --silent --show-error --retry 3 --cookie "$COOKIES" "https://drive.google.com/uc?export=download&confirm=$TOKEN&id=1jMqlJjO1awEizI6u7uD8kBfvVzLizF0F" --output "$ZIP"
+            else
+              curl --location --fail --silent --show-error --retry 3 "https://drive.usercontent.google.com/download?id=1jMqlJjO1awEizI6u7uD8kBfvVzLizF0F&export=download&confirm=t" --output "$ZIP"
+            fi
+          fi
+          unzip -tq "$ZIP"
+
+      - name: Extract exactly 67 safe repository paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/smv-changed-files.zip" "$RUNNER_TEMP/smv-import-stage" "$RUNNER_TEMP/smv-file-list.txt" <<'PY'
+          import pathlib, sys, zipfile
+          archive, stage, list_path = map(pathlib.Path, sys.argv[1:])
+          stage.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              items = [i for i in z.infolist() if not i.is_dir()]
+              if len(items) != 67:
+                  raise SystemExit(f"Expected exactly 67 files; found {len(items)}")
+              if sum(i.file_size for i in items) != 2564653:
+                  raise SystemExit(f"Unexpected uncompressed byte total: {sum(i.file_size for i in items)}")
+              names = [i.filename for i in items]
+              if len(names) != len(set(names)):
+                  raise SystemExit("Duplicate paths found in ZIP")
+              for info in items:
+                  name = info.filename
+                  p = pathlib.PurePosixPath(name)
+                  if p.is_absolute() or not name or "\\" in name or any(part in ("", ".", "..") for part in p.parts):
+                      raise SystemExit(f"Unsafe ZIP path: {name!r}")
+                  if "\n" in name or "\r" in name or name == ".github/workflows/smv-import-changed-zip-67.yml":
+                      raise SystemExit(f"Unexpected path: {name!r}")
+                  if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                      raise SystemExit(f"Symlink not allowed: {name}")
+                  target = stage.joinpath(*p.parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with z.open(info) as src, target.open("wb") as dst:
+                      while True:
+                          chunk = src.read(1024 * 1024)
+                          if not chunk: break
+                          dst.write(chunk)
+          list_path.write_text("\n".join(names) + "\n", encoding="utf-8")
+          print(f"Validated and extracted {len(names)} files.")
+          PY
+
+      - name: Stage only the 67 supplied files and remove this temporary workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - "$RUNNER_TEMP/smv-import-stage" "$RUNNER_TEMP/smv-file-list.txt" <<'PY'
+          import pathlib, shutil, subprocess, sys
+          stage = pathlib.Path(sys.argv[1])
+          names = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()
+          for name in names:
+              src = stage / name
+              dst = pathlib.Path(name)
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(src, dst)
+          subprocess.run(["git", "add", "--all", "--", *names], check=True)
+          subprocess.run(["git", "rm", "--", ".github/workflows/smv-import-changed-zip-67.yml"], check=True)
+          staged = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"]).decode().split("\0")
+          staged = {p for p in staged if p}
+          expected = set(names) | {".github/workflows/smv-import-changed-zip-67.yml"}
+          if staged != expected:
+              raise SystemExit(f"Staged path mismatch. Expected {len(expected)}; got {len(staged)}; extra={sorted(staged-expected)}; missing={sorted(expected-staged)}")
+          print(f"Staged {len(names)} supplied files; temporary workflow is removed in this same final commit.")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add 67 supplied changed files"
+          git push origin "HEAD:refs/heads/smv-changed-files-67-2026-12-16"
