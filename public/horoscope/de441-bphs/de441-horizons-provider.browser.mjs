@@ -42,7 +42,7 @@ function rotateToEcliptic(vector,jd){
 function frameYearFromJd(jd){return new Date((jd-2440587.5)*86400000).getUTCFullYear();}
 export function selectDe441FrameModel(jd,civilYear=null){
  const year=Number.isInteger(civilYear)?civilYear:frameYearFromJd(jd);
- if(year<600||year>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
+ if(year<0||year>3000)throw new RangeError('DE441 Shadbala supports civil years 0000–3000 only.');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
 function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
@@ -119,7 +119,7 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
   bodyIds:BODIES,offlineAvailable:false});
 }
 export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_PRODUCTION_V1',
- ephemeris:'DE441',coverageRequestedYears:[600,2999],supportedFrameYears:[600,2999],
+ ephemeris:'DE441',coverageRequestedYears:[0,3000],supportedFrameYears:[0,3000],
  frameSelection:'IAU-1976 for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  source:'JPL Horizons API',sourceFrame:'ICRF',
  outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],
