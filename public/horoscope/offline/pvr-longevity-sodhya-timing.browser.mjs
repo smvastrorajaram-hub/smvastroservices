@@ -185,6 +185,8 @@ const TRANSIT_BODIES=Object.freeze([
  {name:'Jupiter',id:SWISS.JUPITER}
 ]);
 const DAY_MS=86400000;
+import {utcDateFromParts,utcMillisFromParts} from './civil-date.browser.mjs';
+
 const transitSampleCache=new Map();
 
 function validISODate(value){
@@ -201,12 +203,12 @@ function dateAtOffsetToday(offsetMinutes){
 function addYearsISO(date,years){
  const [y,m,d]=date.split('-').map(Number);
  const nextYear=y+years;
- const maxDay=new Date(Date.UTC(nextYear,m,0)).getUTCDate();
- return `${nextYear}-${String(m).padStart(2,'0')}-${String(Math.min(d,maxDay)).padStart(2,'0')}`;
+ const maxDay=utcDateFromParts(nextYear,m+1,0).getUTCDate();
+ return `${String(nextYear).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(Math.min(d,maxDay)).padStart(2,'0')}`;
 }
 function localMidnightUtcMs(date,offsetMinutes){
  const [y,m,d]=date.split('-').map(Number);
- return Date.UTC(y,m-1,d)-offsetMinutes*60000;
+ return utcMillisFromParts(y,m,d)-offsetMinutes*60000;
 }
 async function getSiderealLongitude(swe,body,jdMs,cache){
  const key=String(body)+'@'+String(jdMs);
