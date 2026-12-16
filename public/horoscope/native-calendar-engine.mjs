@@ -1,4 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
+import {utcMillisFromParts} from './offline/civil-date.browser.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {buildPakshiDay, pakshaKey} from './calendar-pancha-pakshi.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
@@ -49,7 +50,7 @@ export async function initialize() {
     return {
       runtime: 'androidx-javascriptengine',
       mode: 'LOCAL-SWIEPH-WASM',
-      supportedYears: [600, 2999],
+      supportedYears: [0, 3000],
       ephemerisFiles: Array.from(ephemeris.keys()),
       calendarEngine: 'existing-calendar-worker'
     };
@@ -105,7 +106,7 @@ function localClockToUtc(date, clock, offsetMinutes) {
   const match = String(clock || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
   if (!match) throw new RangeError('Swiss solar event returned an invalid local clock value.');
   const [year, month, day] = String(date).split('-').map(Number);
-  return Date.UTC(year, month - 1, day, Number(match[1]), Number(match[2]), Number(match[3] || 0))
+  return utcMillisFromParts(year, month, day, Number(match[1]), Number(match[2]), Number(match[3] || 0))
     - Number(offsetMinutes) * 60000;
 }
 
@@ -133,8 +134,8 @@ function normalizeInput(input) {
   }
   const date = String(input.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      Number(date.slice(0, 4)) < 600 || Number(date.slice(0, 4)) > 2999) {
-    throw new RangeError('Calendar date must be within 600–2999 and use normalized ISO format.');
+      Number(date.slice(0, 4)) < 0 || Number(date.slice(0, 4)) > 3000) {
+    throw new RangeError('Calendar date must be within 0000–3000 and use normalized ISO format.');
   }
   const timezone = String(input.timezone || input.timeZone || '');
   const localTime = String(input.time || '12:00:00');
