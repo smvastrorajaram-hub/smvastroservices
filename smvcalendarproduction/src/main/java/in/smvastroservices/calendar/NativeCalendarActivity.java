@@ -352,7 +352,7 @@ public final class NativeCalendarActivity extends Activity {
         navScroll.setHorizontalScrollBarEnabled(false);
         navScroll.setBackgroundColor(NativeUi.NAV_BG);
         navScroll.setElevation(dp(3));
-        navScroll.setPadding(dp(8), dp(6), dp(8), dp(6));
+        navScroll.setPadding(dp(12), dp(8), dp(12), dp(8));
         navScroll.setClipToPadding(false);
         navRow = new LinearLayout(this);
         navRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -386,8 +386,8 @@ public final class NativeCalendarActivity extends Activity {
         List<String> titles = new ArrayList<>();
         collectNav(monthCard, targets, titles);
         if (festivalHost != null) for (int i = 0; i < festivalHost.getChildCount(); i++) collectNav(festivalHost.getChildAt(i), targets, titles);
-        if (reportHost != null) for (int i = 0; i < reportHost.getChildCount(); i++) collectNav(reportHost.getChildAt(i), targets, titles);
         collectNav(inputsCard, targets, titles);
+        if (reportHost != null) for (int i = 0; i < reportHost.getChildCount(); i++) collectNav(reportHost.getChildAt(i), targets, titles);
         boolean same = targets.size() == navTargets.size();
         for (int i = 0; same && i < targets.size(); i++) same = targets.get(i) == navTargets.get(i);
         if (same) return;
