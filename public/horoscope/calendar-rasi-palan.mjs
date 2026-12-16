@@ -5,6 +5,7 @@ import { signs, transitReading } from './calendar-data.mjs';
 import { RASI_PALAN_PLANETS, RASI_PALAN_TITLES, signIndex, houseFromRasi, readingKey, selectReading } from './calendar-rasi-palan-rules.mjs';
 import { periodReference, currentWeek } from './calendar/rasi-palan-periods.mjs?v=20261201-rasi-period-selectors-v1';
 import { formatCalendarDate, parseCalendarDate, maskCalendarDate } from './calendar-input-format.mjs';
+import {utcDateFromParts,isoDateFromDate,utcMillisFromParts} from './offline/civil-date.browser.mjs';
 
 const calendarHost = document.getElementById('smvDailyCalendar');
 if (calendarHost && calendarHost.parentElement && !document.getElementById('calRasiPalan')) {
@@ -78,7 +79,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     if (!date) return '—';
     const parts = String(date).slice(0, 10).split('-').map(Number);
     if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return String(date);
-    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    return utcDateFromParts(parts[0], parts[1], parts[2], 12).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   };
   const fmtDateRange = date => {
     const match = String(date || '').slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -87,7 +88,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   const weekdayName = date => {
     const parts = String(date).slice(0, 10).split('-').map(Number);
     if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return '';
-    return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12)).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { weekday: 'long', timeZone: 'UTC' });
+    return utcDateFromParts(parts[0], parts[1], parts[2], 12).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { weekday: 'long', timeZone: 'UTC' });
   };
   function getLocation() {
     try {
@@ -129,7 +130,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       const utcTotalSeconds = localTotalSeconds - offset * 60;
       const dayShift = Math.floor(utcTotalSeconds / 86400);
       const normalizedSeconds = ((utcTotalSeconds % 86400) + 86400) % 86400;
-      const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+      const utcDate = utcDateFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)));
       utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
       const swe = await getSwe();
       swe.setSiderealLahiri();
@@ -216,7 +217,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
       const sun = (res.chart.planets || []).find(p => normalizePlanetName(p.name) === 'Sun');
       if (sun && signIndex(sun.longitude) === 0 && !firstAries) firstAries = { date, sunrise: res.sunrise, chart: res.chart, fallback: res.fallback };
       if (sun && signIndex(sun.longitude) === 0) {
-        const previousDate = new Date(Date.parse(date + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+        const previousDate = isoDateFromDate(new Date(utcMillisFromParts(...date.split('-').map(Number),12) - 86400000));
         const previous = await chartAtSunrise(previousDate, cfg);
         const priorSun = (previous.chart.planets || []).find(p => normalizePlanetName(p.name) === 'Sun');
         if (!priorSun || signIndex(priorSun.longitude) !== 0) return { date, sunrise: res.sunrise, chart: res.chart, fallback: res.fallback, moonSign: pos.moonSign };
@@ -245,7 +246,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const utcTotalSeconds = hour * 3600 + minute * 60 + second - offset * 60;
     const dayShift = Math.floor(utcTotalSeconds / 86400);
     const normalizedSeconds = ((utcTotalSeconds % 86400) + 86400) % 86400;
-    const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+    const utcDate = utcDateFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)));
     utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
     const swe = await getSwe();
     swe.setSiderealLahiri();
@@ -297,7 +298,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
   function addCivilMonths(date, count) {
     const year = Number(String(date).slice(0, 4));
     const month = Number(String(date).slice(5, 7));
-    return new Date(Date.UTC(year, month - 1 + Number(count), 1, 12)).toISOString().slice(0, 10);
+    return isoDateFromDate(utcDateFromParts(year, month + Number(count), 1, 12));
   }
   async function runMonthlyForecasts() {
     const cfg = getLocation();
@@ -375,7 +376,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     if (positions.moonSign == null) throw new Error(L('The Moon sign could not be determined for the New Year sunrise.', 'வருடப் பிறப்பு சூரிய உதயத்தில் சந்திர ராசியைக் கணக்கிட முடியவில்லை.'));
     return { type: which, periodKey: String(year), referenceDate: result.date, sunrise: result.sunrise, fallbackSunrise: result.fallback, positions, moonSign: positions.moonSign, kind: 'rasi' };
   }
-  const dateSerial = s => Date.parse(String(s).slice(0, 10) + 'T12:00:00Z');
+  const dateSerial = s => utcMillisFromParts(...String(s).slice(0,10).split('-').map(Number),12);
   const serialDate = ms => new Date(ms).toISOString().slice(0, 10);
   const serialTime = ms => {
     const d = new Date(ms);
@@ -471,7 +472,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
     const utcSeconds = hour * 3600 + minute * 60 + second - offset * 60;
     const dayShift = Math.floor(utcSeconds / 86400);
     const normalized = ((utcSeconds % 86400) + 86400) % 86400;
-    const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+    const utcDate = utcDateFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)));
     utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
     const swe = await getSwe();
     swe.setSiderealLahiri();
@@ -816,7 +817,7 @@ if (calendarHost && calendarHost.parentElement && !document.getElementById('calR
         const date = addCivilMonths(today, offset);
         const ref = periodReference('monthly', date);
         const parts = date.split('-').map(Number);
-        const name = new Date(Date.UTC(parts[0], parts[1] - 1, 15, 12)).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+        const name = utcDateFromParts(parts[0], parts[1], 15, 12).toLocaleDateString(isTamil() ? 'ta-IN' : 'en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
         const prefix = offset < 0 ? L('Previous', 'முந்தைய') : offset > 0 ? L('Next', 'அடுத்த') : L('Current', 'நடப்பு');
         return { value: offset, label: prefix + ' ' + name + ' · ' + fmtDateRange(ref.start) + ' – ' + fmtDateRange(ref.end) };
       });
