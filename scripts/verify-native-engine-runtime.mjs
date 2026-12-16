@@ -55,7 +55,7 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
     apiName + ' native API was not exposed');
   const initialized = await api.initialize();
   assert.equal(initialized.mode, 'LOCAL-SWIEPH-WASM');
-  assert.deepEqual(Array.from(initialized.supportedYears), [600, 2999]);
+  assert.deepEqual(Array.from(initialized.supportedYears), [0, 3000]);
   const started = Date.now();
   const result = await api[methodName](input);
   validate(result);
