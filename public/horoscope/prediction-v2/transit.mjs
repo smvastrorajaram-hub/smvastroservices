@@ -132,7 +132,7 @@ export async function buildSwissTransitWindows({
   const endDate = dateString(endMs);
   const startYear = Number(referenceDate.slice(0,4));
   const endYear = Number(endDate.slice(0,4));
-  if (startYear < 600 || endYear > 2999) throw new RangeError('Transit horizon exceeds Swiss Ephemeris supported years.');
+  if (startYear < 1 || endYear > 3599) throw new RangeError('Transit horizon exceeds Swiss Ephemeris supported years.');
   await swiss.ensureEphemerisFilesForDate(referenceDate);
   await swiss.ensureEphemerisFilesForDate(endDate);
   swiss.setSiderealLahiri();

@@ -80,7 +80,7 @@ test('Calendar report timezone drives Today labels and daily prediction date', a
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(activity, /formatNow\("yyyy-MM-dd", timezone[.]getText\(\)[.]toString\(\)\)/);
   assert.match(activity, /formatNow\("dd\/MM\/yyyy", zone\)/);
-  assert.match(activity, /formatNow\("hh:mm:ss a", zone\)/);
+  assert.match(activity, /formatNow\("HH:mm:ss", zone\)/);
 });
 
 
@@ -164,7 +164,7 @@ test('Calendar packages one compact India + Worldwide .smvdb and retains Swiss E
   assert.doesNotMatch(activity, /NativeIndiaPlaceSearch|NativeWorldwidePlaceSearch/);
   assert.ok(builder.includes('smv-places.smvdb'));
   assert.ok(runtime.includes('native/swisseph.wasm'));
-  assert.ok(runtime.includes('SUFFIXES = {"06", "12", "18", "24"}'));
+  assert.ok(runtime.includes('SUFFIXES = {"00", "06", "12", "18", "24", "30"}'));
   assert.ok(runtime.includes('provideAsset("native/sepl_" + suffix + ".se1"'));
   assert.ok(runtime.includes('provideAsset("native/semo_" + suffix + ".se1"'));
   assert.ok(runtime.includes('forceOffline'));

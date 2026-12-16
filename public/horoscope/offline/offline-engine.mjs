@@ -1,3 +1,4 @@
+import '../date-utc-fix.js';
 import {calculateVedicChart,findTajakaAnnualChart} from './server-wrapper.browser.mjs?v=20261201-maandi-midpoint-upagraha-solar-seconds-v1';
 export async function full(body){
  // Phase 4: the Horoscope UI already calculated this natal chart once for the

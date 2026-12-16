@@ -1,5 +1,5 @@
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261211-node-rasi-dignity-calendar-v1' : 'smv-20261211-node-rasi-dignity-calendar-prod-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261216-years-1-3599-calendar-v1' : 'smv-20261216-years-1-3599-calendar-prod-v1';
 const CACHE='smv-calendar-forecast-assets-'+SMV_CACHE_RELEASE;
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
@@ -21,6 +21,8 @@ const CORE=[
  
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
+ '../date-utc-fix.js',
+ '../offline/ephe/sepl_00.se1','../offline/ephe/semo_00.se1','../offline/ephe/sepl_30.se1','../offline/ephe/semo_30.se1',
  '../offline/ephe/sepl_06.se1',
  '../offline/ephe/semo_06.se1',
  '../offline/ephe/sepl_12.se1',
@@ -51,6 +53,7 @@ const REQUIRED_CORE = new Set([
  '../offline/places/place-search.mjs','../offline/places/location-search.mjs','../offline/places/place-display.mjs','../offline/places/tamil-transliteration.mjs','../offline/places/india-manifest.json',
  '../offline/vendor/smv-swisseph-local.mjs','../offline/vendor/wasm/swisseph.mjs',
  '../offline/vendor/wasm/swisseph.js','../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
+ '../offline/ephe/sepl_00.se1','../offline/ephe/semo_00.se1','../offline/ephe/sepl_30.se1','../offline/ephe/semo_30.se1',
  '../offline/ephe/sepl_06.se1',
  '../offline/ephe/semo_06.se1',
  '../offline/ephe/sepl_12.se1',
@@ -63,6 +66,7 @@ const REQUIRED_CORE = new Set([
 const DEFERRED_ASSETS = new Set([
   '../assets/pwa-calendar-192.svg','../assets/android-app-icon-calendar-source.png',
   '../offline/vendor/wasm/swisseph.wasm','../offline/vendor/wasm/swisseph.data',
+  '../offline/ephe/sepl_00.se1','../offline/ephe/semo_00.se1','../offline/ephe/sepl_30.se1','../offline/ephe/semo_30.se1',
   '../offline/ephe/sepl_06.se1','../offline/ephe/semo_06.se1',
   '../offline/ephe/sepl_12.se1','../offline/ephe/semo_12.se1',
   '../offline/ephe/sepl_18.se1','../offline/ephe/semo_18.se1',

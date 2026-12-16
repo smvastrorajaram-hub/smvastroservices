@@ -1,10 +1,12 @@
 import Swisseph from './wasm/swisseph.mjs';
 const SWIEPH=2, SPEED=256, SIDEREAL=65536, LAHIRI=1, GREG=1;
 const SWISS_EPHEMERIS_GROUPS=Object.freeze([
+  {first:0,last:599,suffix:'00'},
   {first:600,last:1199,suffix:'06'},
   {first:1200,last:1799,suffix:'12'},
   {first:1800,last:2399,suffix:'18'},
-  {first:2400,last:2999,suffix:'24'}
+  {first:2400,last:2999,suffix:'24'},
+  {first:3000,last:3600,suffix:'30'}
 ]);
 export function swissEphemerisFilesForDate(date){
   const value=String(date||'');
@@ -12,8 +14,8 @@ export function swissEphemerisFilesForDate(date){
   if(!match)throw new RangeError('Swiss Ephemeris requires an ISO YYYY-MM-DD date.');
   const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
   const check=new Date(0);check.setUTCFullYear(year,month-1,day);
-  if(year<600||year>2999||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
-    throw new RangeError('Swiss Ephemeris date range is 600–2999.');
+  if(year>3600||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)
+    throw new RangeError('Swiss Ephemeris date range is 1–3599.');
   const group=SWISS_EPHEMERIS_GROUPS.find(item=>year>=item.first&&year<=item.last);
   if(!group)throw new RangeError('No Swiss Ephemeris file group covers this date.');
   return ['sepl_'+group.suffix+'.se1','semo_'+group.suffix+'.se1'];

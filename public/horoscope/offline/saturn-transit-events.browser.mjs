@@ -25,7 +25,7 @@ async function stateAt(timestamp) {
   if (sampleCache.has(key)) return sampleCache.get(key);
   const utc = new Date(Number(key) * 1000);
   const year = utc.getUTCFullYear();
-  if (year < 600 || year > 2999) throw new RangeError('சனி கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+  if (year < 1 || year > 3599) throw new RangeError('சனி கோச்சாரக் கணக்கீடு 1–3599 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
   const swe = await providerFor(timestamp);
   swe.setSiderealLahiri();
   const jd = swe.utcToJd(
@@ -84,14 +84,14 @@ export async function calculateSaturnTransitEvents({ startTimestamp, endTimestam
   if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
     throw new RangeError('சனி கோச்சார நிகழ்வுகளுக்கான கால எல்லை சரியாக இல்லை.');
   }
-  if (new Date(start).getUTCFullYear() < 600 || new Date(end).getUTCFullYear() > 2999) {
-    throw new RangeError('சனி கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+  if (new Date(start).getUTCFullYear() < 1 || new Date(end).getUTCFullYear() > 3599) {
+    throw new RangeError('சனி கோச்சாரக் கணக்கீடு 1–3599 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
   }
 
   // Include a margin so an Ativakra speed peak is not missed merely because
   // the retrograde interval began shortly before the selected Saturn period.
-  const scanStart = Math.max(Date.UTC(600, 0, 1), start - 200 * DAY);
-  const scanEnd = Math.min(Date.UTC(3000, 0, 1) - 1, end + 200 * DAY);
+  const scanStart = Math.max(Date.UTC(1, 0, 1), start - 200 * DAY);
+  const scanEnd = Math.min(Date.UTC(3600, 0, 1) - 1, end + 200 * DAY);
   const points = [];
   for (let t = scanStart; t < scanEnd; t += STEP) points.push(await stateAt(t));
   points.push(await stateAt(scanEnd));

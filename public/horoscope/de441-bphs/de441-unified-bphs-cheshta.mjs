@@ -183,7 +183,7 @@ export function calculateDe441CheshtaInputs({states,muSunAu3Day2,lahiriAyanamsaD
   luminaries,rows:Object.freeze(rows),productionEligible:true});
 }
 export const DE441_BPHs_ENGINE_METADATA=Object.freeze({id:'DE441_UNIFIED_BPHS_CHESHTA_PRODUCTION_V1',
- requestedYears:[600,2999],supportedFrameYears:[600,2999],
+ requestedYears:[1,3599],supportedFrameYears:[1,3599],
  frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  ephemeris:'JPL DE441 only',frame:'Lahiri Nirayana',
  trueLongitude:'Geometric geocentric DE441 vector; includes Sun and Moon special Cheshta inputs',sunCheshta:'BPHS Ch.27 v.18 Ayana Bala',moonCheshta:'BPHS Ch.27 v.18 Paksha Bala',meanLongitude:'Same-planet DE441 heliocentric mean-anomaly vectors, planet minus Earth, producing a geocentric mean direction',

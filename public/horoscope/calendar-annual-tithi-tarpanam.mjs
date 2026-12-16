@@ -84,11 +84,11 @@ export function getAnnualTithiObservationYears(deathYearValue, currentYearValue)
   const deathYear = Number(deathYearValue);
   const currentYear = Number(currentYearValue);
   if (!Number.isInteger(deathYear) || !Number.isInteger(currentYear) ||
-      deathYear < 600 || deathYear > 2999 || currentYear < 600 || currentYear > 2999) return [];
+      deathYear < 1 || deathYear > 3599 || currentYear < 1 || currentYear > 3599) return [];
   const firstAnnualYear = deathYear + 1;
   const lastCompletedYear = Math.max(firstAnnualYear, currentYear - 1);
   const nextYear = Math.max(firstAnnualYear, currentYear);
-  return [...new Set([lastCompletedYear, nextYear])].filter(year => year <= 2999);
+  return [...new Set([lastCompletedYear, nextYear])].filter(year => year <= 3599);
 }
 
 export function getAnnualTithiObservationRole(yearValue, deathYearValue, currentYearValue, currentDate, observanceDate) {
@@ -113,7 +113,7 @@ export function advanceAnnualTithiObservationYears(years, deathYearValue, curren
   const deathYear = Number(deathYearValue);
   const currentYear = Number(currentYearValue);
   const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
-  if (deathYear + 1 === currentYear && currentYear < 2999 &&
+  if (deathYear + 1 === currentYear && currentYear < 3599 &&
       validDate(currentDate) && validDate(firstAnnualDate) &&
       String(firstAnnualDate) < String(currentDate) &&
       !result.includes(currentYear + 1)) {

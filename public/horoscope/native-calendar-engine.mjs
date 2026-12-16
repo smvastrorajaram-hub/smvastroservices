@@ -1,3 +1,4 @@
+import './date-utc-fix.js';
 import * as Astronomy from 'astronomy-engine';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
 import {buildPakshiDay, pakshaKey} from './calendar-pancha-pakshi.mjs';
@@ -10,7 +11,7 @@ if (typeof globalThis.setTimeout !== 'function') {
 }
 if (typeof globalThis.clearTimeout !== 'function') globalThis.clearTimeout = () => {};
 
-const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
+const EPHEMERIS_SUFFIXES = ['00', '06', '12', '18', '24', '30'];
 let initialization = null;
 let calendarWorkerReady = null;
 let requestSequence = 0;
@@ -49,7 +50,7 @@ export async function initialize() {
     return {
       runtime: 'androidx-javascriptengine',
       mode: 'LOCAL-SWIEPH-WASM',
-      supportedYears: [600, 2999],
+      supportedYears: [1, 3599],
       ephemerisFiles: Array.from(ephemeris.keys()),
       calendarEngine: 'existing-calendar-worker'
     };
@@ -133,8 +134,8 @@ function normalizeInput(input) {
   }
   const date = String(input.date || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      Number(date.slice(0, 4)) < 600 || Number(date.slice(0, 4)) > 2999) {
-    throw new RangeError('Calendar date must be within 600–2999 and use normalized ISO format.');
+      Number(date.slice(0, 4)) < 1 || Number(date.slice(0, 4)) > 3599) {
+    throw new RangeError('Calendar date must be within 1–3599 and use normalized ISO format.');
   }
   const timezone = String(input.timezone || input.timeZone || '');
   const localTime = String(input.time || '12:00:00');

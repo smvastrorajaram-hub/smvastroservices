@@ -4,7 +4,7 @@
    Location lookup keeps its existing GeoNames + India-offline behavior.
 */
 const IS_PAGES_DEV_HOST = self.location.hostname === 'smvastroservices.pages.dev' || self.location.hostname.endsWith('.smvastroservices.pages.dev') || self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
-const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261215-native-advanced-vargas-maitri-v1' : 'smv-20261215-native-advanced-vargas-maitri-prod-v1';
+const SMV_CACHE_RELEASE = IS_PAGES_DEV_HOST ? 'smv-20261216-years-1-3599-v1' : 'smv-20261216-years-1-3599-prod-v1';
 const OFFLINE_CACHE='smv-horoscope-offline-v1';
 const LOCATION_CACHE='smv-shared-india-places';
 const SHELL_CACHE='smv-horoscope-shell-'+SMV_CACHE_RELEASE;
@@ -48,6 +48,9 @@ const CORE=[
   './de441-bphs/owen-long-term-precession.browser.mjs',
   './offline/true-bphs-components.browser.mjs',
   './offline/effective-lahiri-frame.browser.mjs',
+  './date-utc-fix.js',
+  './birth-inputs.js',
+  './offline/ephe/sepl_00.se1','./offline/ephe/semo_00.se1','./offline/ephe/sepl_30.se1','./offline/ephe/semo_30.se1',
   './offline/ephe/sepl_06.se1',
   './offline/ephe/semo_06.se1',
   './offline/ephe/sepl_12.se1',
@@ -107,6 +110,7 @@ const REQUIRED_CORE=new Set([
   './de441-bphs/owen-long-term-precession.browser.mjs',
   './offline/true-bphs-components.browser.mjs',
   './offline/effective-lahiri-frame.browser.mjs',
+  './offline/ephe/sepl_00.se1','./offline/ephe/semo_00.se1','./offline/ephe/sepl_30.se1','./offline/ephe/semo_30.se1',
   './offline/ephe/sepl_06.se1',
   './offline/ephe/semo_06.se1',
   './offline/ephe/sepl_12.se1',

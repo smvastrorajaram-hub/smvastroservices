@@ -1,9 +1,10 @@
+import './date-utc-fix.js';
 /* SMV HOROSCOPE strict browser-only calculation boot.
    Horoscope/Advanced/Marriage/Transit/Panchang/Place Search never probe a server.
    Login/Register/Logout remains a separate online authentication concern.
    Every startup import is labelled so the original failing module is observable. */
 const SMV_ENGINE_IMPORTS=[
-  {stage:'offline-engine',url:'./offline/offline-engine.mjs?v=20261201-maandi-midpoint-upagraha-solar-seconds-v1'},
+  {stage:'offline-engine',url:'./offline/offline-engine.mjs?v=20261216-years-1-3599'},
   {stage:'place-search',url:'./offline/places/place-search.mjs'},
   {stage:'swiss-vedic',url:'./offline/swiss_vedic.browser.mjs'},
   {stage:'transit-panchang',url:'./offline/transit_panchang.browser.mjs'}

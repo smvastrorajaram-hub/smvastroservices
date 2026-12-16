@@ -192,7 +192,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     }
                     runtime = value;
                     if (marriageScreen != null) marriageScreen.setRuntime(value);
-                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
+                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 1–3599");
                     calculate.setEnabled(true);
                     updateUtcTimeDisplay();
                 }));

@@ -93,10 +93,10 @@ test('SMV HOROSCOPE form orders Name, Gender, Result Language and Chart Style be
   assert.match(source, /input\.put\("gender", selectedGender\)/);
 });
 
-test('native date and time input supports year 600–2999 and IANA timezone offsets', async () => {
+test('native date and time input supports year 1–3599 and IANA timezone offsets', async () => {
   const parser = await read('smvnative/src/main/java/in/smvastroservices/nativeengine/NativeInputParser.java');
-  assert.match(parser, /year < 600 \|\| year > 2999/);
-  assert.match(parser, /DD\/MM\/YYYY or DD\/MM\/YYY/);
+  assert.match(parser, /year < 1 \|\| year > 3599/);
+  assert.match(parser, /DD\/MM\/YYYY \(year 1–3599\)/);
   assert.match(parser, /Asia\/Kolkata/);
   assert.match(parser, /getOffset\(wallAsUtc\)/);
   assert.match(parser, /setGregorianChange\(new Date\(Long\.MIN_VALUE\)\)/);
@@ -262,7 +262,7 @@ test('native Calendar uses the current native bilingual header and live local da
   assert.match(calendar, /தமிழ் பஞ்சாங்கம் & நாட்காட்டி/);
   assert.match(calendar, /selectedIso = formatNow\("yyyy-MM-dd", DEFAULT_TIMEZONE\)/);
   assert.match(calendar, /String today = formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\)/);
-  assert.match(calendar, /String currentTime = formatNow\("hh:mm:ss a", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /String currentTime = formatNow\("HH:mm:ss", DEFAULT_TIMEZONE\)/);
   assert.match(calendar, /NativeInputParser\.attachDateMask\(date\)/);
   assert.match(calendar, /NativeInputParser\.attachTimeMask\(time\)/);
   assert.match(calendar, /private View buildPalanPanel\(\)/);
@@ -278,7 +278,7 @@ test('native production apps use the shared branded bilingual UI and live Calend
   assert.match(nativeUi, /styleOutput/);
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(calendar, /String today = formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\);/);
-  assert.match(calendar, /String currentTime = formatNow\("hh:mm:ss a", DEFAULT_TIMEZONE\)/);
+  assert.match(calendar, /String currentTime = formatNow\("HH:mm:ss", DEFAULT_TIMEZONE\)/);
   assert.match(calendar, /தேதி \/ Date/);
   const horoscope = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   assert.match(horoscope, /ஜாதகப் பெயர் \/ Native Name/);

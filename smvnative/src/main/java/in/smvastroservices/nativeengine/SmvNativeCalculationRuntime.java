@@ -29,7 +29,7 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
 
     private static final long SANDBOX_TIMEOUT_SECONDS = 60;
     private static final long CALCULATION_TIMEOUT_SECONDS = 180;
-    private static final String[] SUFFIXES = {"06", "12", "18", "24"};
+    private static final String[] SUFFIXES = {"00", "06", "12", "18", "24", "30"};
 
     private final Context context;
     private final Engine engine;

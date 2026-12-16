@@ -21,7 +21,7 @@ import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.b
 
 const FRAME_ID='DE441_GEOMETRIC_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
 const EQUATORIAL_FRAME_ID='DE441_GEOMETRIC_EQUATORIAL_OF_DATE_V1';
-const YEAR_MIN=600,YEAR_MAX=2999,DAY_MS=86400000,JD_UNIX_EPOCH=2440587.5;
+const YEAR_MIN=1,YEAR_MAX=3599,DAY_MS=86400000,JD_UNIX_EPOCH=2440587.5;
 const RAD=Math.PI/180,DEG=180/Math.PI,SOLAR_HORIZON_DEGREES=-0.8333;
 const DE441_PROVIDER_TIMEOUT_MS=12000;
 const BODY_ROWS=Object.freeze([
@@ -53,7 +53,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
  const civil=new Date(Date.UTC(year,month-1,day));
  if(year<YEAR_MIN||year>YEAR_MAX||civil.getUTCFullYear()!==year||
     civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
-  throw new RangeError('DE441 BPHS Shadbala supports Gregorian civil years 600–2999');
+  throw new RangeError('DE441 BPHS Shadbala supports Gregorian civil years 1–3599');
  if(hour>23)throw new RangeError('Birth time hour must be 00–23');
  if(!finite(latitude)||latitude< -90||latitude>90||
     !finite(longitude)||longitude< -180||longitude>180)
@@ -374,6 +374,6 @@ export async function createTrueBphsShadbalaDe441Engine(){
 export const TRUE_BPHS_SHADBALA_DE441_METADATA=Object.freeze({
  engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
  ephemeris:'JPL DE441 geometric state vectors',onlineProvider:'JPL Horizons API',
- supportedCivilYears:[600,2999],frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 outside',
+ supportedCivilYears:[1,3599],frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 outside',
  grahas:7,components:6,classicalCertification:false
 });

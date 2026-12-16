@@ -62,27 +62,25 @@
   setupLocation('tamil');
   const text=(en,ta)=>document.documentElement.lang==='ta'?ta:en;
   const parseBirthDate=value=>{
-    const m=String(value||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{3,4})$/);
+    const m=String(value||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{1,4})$/);
     if(!m)return '';
     const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
-    if(year<600||year>2999||month<1||month>12||day<1)return '';
+    if(year<1||year>3599||month<1||month>12||day<1)return '';
     const check=new Date(0);check.setUTCHours(0,0,0,0);check.setUTCFullYear(year,month-1,day);
     if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return '';
     return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
   };
-  const parseBirthTime=(value,meridiem)=>{
+  const parseBirthTime=value=>{
     const m=String(value||'').trim().match(/^(\d{1,2}):([0-5]\d):([0-5]\d)$/);
     if(!m)return '';
-    let hour=Number(m[1]);if(hour<1||hour>12)return '';
-    const ap=String(meridiem||'').toUpperCase();if(ap!=='AM'&&ap!=='PM')return '';
-    if(ap==='AM')hour=hour===12?0:hour;else hour=hour===12?12:hour+12;
+    const hour=Number(m[1]);if(hour>23)return '';
     return String(hour).padStart(2,'0')+':'+m[2]+':'+m[3];
   };
   function syncBirthFields(prefix){
-    const dd=$(prefix+'DobDisplay'),clock=$(prefix+'TobClock'),ampm=$(prefix+'TobMeridiem');
+    const dd=$(prefix+'DobDisplay'),clock=$(prefix+'TobClock');
     const dateField=$(prefix+'Dob'),timeField=$(prefix+'Tob');
-    if(!dd||!clock||!ampm||!dateField||!timeField)return false;
-    dateField.value=parseBirthDate(dd.value);timeField.value=parseBirthTime(clock.value,ampm.value);
+    if(!dd||!clock||!dateField||!timeField)return false;
+    dateField.value=parseBirthDate(dd.value);timeField.value=parseBirthTime(clock.value);
     dd.setAttribute('aria-invalid',dd.value.trim()&&!dateField.value?'true':'false');
     clock.setAttribute('aria-invalid',clock.value.trim()&&!timeField.value?'true':'false');
     return !!(dateField.value&&timeField.value);
@@ -117,7 +115,7 @@
     const dateInput=$(prefix+'DobDisplay'),timeInput=$(prefix+'TobClock');
     formatMaskedInput(dateInput,[2,2,4],'/');
     formatMaskedInput(timeInput,[2,2,2],':');
-    [dateInput,timeInput,$(prefix+'TobMeridiem')].forEach(el=>{
+    [dateInput,timeInput].forEach(el=>{
       if(el){el.addEventListener('input',()=>syncBirthFields(prefix));el.addEventListener('change',()=>syncBirthFields(prefix));}
     });
   });
@@ -162,9 +160,9 @@
     const manual=manualBirthUtcOffsetMinutes(prefix);
     if(manual!==null)return {minutes:manual,manual:true,timezone:String(zone||'').trim()};
     const year=Number(String(date).slice(0,4));
-    if(!Number.isInteger(year)||year<600||year>2999)
-      throw new RangeError(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));
-    const module=await import('./offline/places/timezone.mjs?v=20261201-iana-dst-range-v1');
+    if(!Number.isInteger(year)||year<1||year>3599)
+      throw new RangeError(text('Supported birth years: 1–3599.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 1–3599.'));
+    const module=await import('./offline/places/timezone.mjs?v=20261216-years-1-3599');
     let resolvedZone=String(zone||'').trim();
     if(!resolvedZone){
       const lat=Number($(prefix==='tamil'?'tamilLat':'englishLat')?.value);
@@ -204,8 +202,8 @@
     const lon=String($(prefix==='tamil'?'tamilLon':'englishLon')?.value||'').trim();
     const fail=message=>{throw new Error(message);};
     const year=Number(date.slice(0,4));
-    if(!date||!Number.isInteger(year)||year<600||year>2999)fail(text('Enter a supported birth date (600–2999).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (600–2999).'));
-    if(!time)fail(text('Enter time as hh:mm:ss and choose AM or PM.','நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.'));
+    if(!date||!Number.isInteger(year)||year<1||year>3599)fail(text('Enter a supported birth date (1–3599).','ஆதரிக்கப்படும் பிறந்த தேதியை உள்ளிடவும் (1–3599).'));
+    if(!time)fail(text('Enter time as HH:MM:SS (24-hour).','நேரத்தை HH:MM:SS (24 மணி) வடிவில் உள்ளிடவும்.'));
     if(place.length<2)fail(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
     if(lat===''||lon===''||!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon))||Math.abs(Number(lat))>90||Math.abs(Number(lon))>180)fail(text('Enter a valid Place of Birth, Latitude and Longitude.','சரியான பிறந்த இடம், அட்சரேகை, தீர்க்கரேகையை உள்ளிடவும்.'));
     const gender=String(document.querySelector('input[name="'+prefix+'BirthGender"]:checked')?.value||'').trim();
@@ -249,10 +247,10 @@
     const date=$('englishDob')?.value||'',time=$('englishTob')?.value||'',place=$('englishBirthPlace')?.value.trim()||'',lat=$('englishLat')?.value||'',lon=$('englishLon')?.value||'',currentWork='',maritalStatus='',currentResidence='';
     const birthGender=String(document.querySelector('input[name="englishBirthGender"]:checked')?.value||'').trim();
     if(!['male','female'].includes(birthGender)){alert(text('Select Gender.','பாலினத்தைத் தேர்வு செய்யவும்.'));return;}
-    if(date&&(Number(date.slice(0,4))<600||Number(date.slice(0,4))>2999)){alert(text('Supported birth years: 600–2999.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 600–2999.'));return;}
+    if(date&&(Number(date.slice(0,4))<1||Number(date.slice(0,4))>3599)){alert(text('Supported birth years: 1–3599.','ஆதரிக்கப்படும் பிறந்த ஆண்டுகள்: 1–3599.'));return;}
     // UTC offset is derived from the selected IANA zone and birth date/time below.
     // Never reject a new birth form because an old/default offset is still blank.
-    if(!date||!time){alert(text('Enter Date as DD/MM/YYYY and Time as hh:mm:ss, then choose AM or PM.','தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை hh:mm:ss வடிவிலும் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.'));return;}
+    if(!date||!time){alert(text('Enter Date as DD/MM/YYYY and Time as HH:MM:SS (24-hour).','தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை HH:MM:SS (24 மணி) வடிவிலும் உள்ளிடவும்.'));return;}
     if(!place||place.length<2){
   alert(text('Enter your Place of Birth.','பிறந்த இடத்தை உள்ளிடவும்.'));
   return;
@@ -266,7 +264,7 @@ if(lat===''||lon===''){
     // Its output is then translated into English; no second astronomical engine is introduced.
     const {localizeTamilText}=await import('./offline/places/tamil-transliteration.mjs');
     const copy=(a,b,language=null)=>{if($(a)&&$(b))$(b).value=language?localizeTamilText($(a).value,language):$(a).value;};
-    copy('englishAstroName','tamilAstroName','ta');copy('englishDob','tamilDob');copy('englishTob','tamilTob');copy('englishDobDisplay','tamilDobDisplay');copy('englishTobClock','tamilTobClock');copy('englishTobMeridiem','tamilTobMeridiem');copy('englishBirthPlace','tamilBirthPlace');copy('englishLat','tamilLat');copy('englishLon','tamilLon');document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=input.value===birthGender;});copy('englishBirthVillage','tamilBirthVillage','ta');copy('englishMotherName','tamilMotherName','ta');copy('englishFatherName','tamilFatherName','ta');
+    copy('englishAstroName','tamilAstroName','ta');copy('englishDob','tamilDob');copy('englishTob','tamilTob');copy('englishDobDisplay','tamilDobDisplay');copy('englishTobClock','tamilTobClock');copy('englishBirthPlace','tamilBirthPlace');copy('englishLat','tamilLat');copy('englishLon','tamilLon');document.querySelectorAll('input[name="tamilBirthGender"]').forEach(input=>{input.checked=input.value===birthGender;});copy('englishBirthVillage','tamilBirthVillage','ta');copy('englishMotherName','tamilMotherName','ta');copy('englishFatherName','tamilFatherName','ta');
     const tplace=$('tamilBirthPlace'),eplace=$('englishBirthPlace');tplace.dataset.locationSelected='1';tplace.dataset.latitude=$('englishLat').value;tplace.dataset.longitude=$('englishLon').value;tplace.dataset.name=eplace.dataset.name||'';tplace.dataset.admin2=eplace.dataset.admin2||'';tplace.dataset.admin1=eplace.dataset.admin1||'';tplace.dataset.country=eplace.dataset.country||'';tplace.dataset.timezone=$('englishBirthTimezone')?.value||'';if($('tamilBirthTimezone'))$('tamilBirthTimezone').value=tplace.dataset.timezone;
     try{localStorage.setItem('smvLanguage',lang);}catch(_e){}
     busy=true;
@@ -316,7 +314,7 @@ if(lat===''||lon===''){
         return '';
       };
       const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime)throw new Error('Enter birth time as hh:mm:ss and select AM or PM.');
+      if(!normalizedTime)throw new Error('Enter birth time as HH:MM:SS (24-hour).');
       if($('englishBirthPlace')?.dataset.timezoneSource==='unverified'&&!String($('englishBirthTimezone')?.value||'').trim())throw new Error('Selected place timezone was not verified by GeoNames. Enter the correct IANA timezone before calculating.');
       let birthZone=String($('englishBirthTimezone')?.value||'').trim();
       const offsetResult=await resolveBirthUtcOffsetMinutes(birthZone,date,normalizedTime,'english');
@@ -550,6 +548,6 @@ if(lat===''||lon===''){
       document.querySelectorAll('.smv-language-buttons button,#clearEnglishHoroscope').forEach(b=>b.disabled=false);
     }
   });
-  $('clearEnglishHoroscope')?.addEventListener('click',()=>{['englishAstroName','englishBirthVillage','englishMotherName','englishFatherName','englishDob','englishTob','englishDobDisplay','englishTobClock','englishBirthPlace','englishLat','englishLon'].forEach(id=>{if($(id))$(id).value='';});if($('englishTobMeridiem'))$('englishTobMeridiem').value='AM';document.querySelectorAll('input[name="englishBirthGender"]').forEach(input=>{input.checked=false;});if($('englishBirthPlace')){const p=$('englishBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
+  $('clearEnglishHoroscope')?.addEventListener('click',()=>{['englishAstroName','englishBirthVillage','englishMotherName','englishFatherName','englishDob','englishTob','englishDobDisplay','englishTobClock','englishBirthPlace','englishLat','englishLon'].forEach(id=>{if($(id))$(id).value='';});document.querySelectorAll('input[name="englishBirthGender"]').forEach(input=>{input.checked=false;});if($('englishBirthPlace')){const p=$('englishBirthPlace');p.dataset.locationSelected='0';p.dataset.latitude='';p.dataset.longitude='';p.dataset.name='';p.dataset.admin2='';p.dataset.admin1='';p.dataset.country='';p.dataset.timezone='';p.dataset.timezoneSource='';}if($('englishHoroscopeResult')){$('englishHoroscopeResult').classList.add('hidden');$('englishHoroscopeResult').innerHTML='';}});
 document.querySelectorAll('a[href="#english-horoscope"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();const section=$('english-horoscope');section?.classList.remove('hidden');section?.scrollIntoView({behavior:'auto',block:'start'});history.replaceState(null,'','#english-horoscope');}));
 })();

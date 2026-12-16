@@ -46,7 +46,7 @@ function eclipticJ2000ToDate(v,jdTt){
 }
 export function selectSwissMeanCheshtaFrameModel(jdTt,civilYear=null){
  const year=Number.isInteger(civilYear)?civilYear:new Date((jdTt-2440587.5)*86400000).getUTCFullYear();
- if(year<600||year>2999)throw new RangeError('Swiss Shadbala frame selection supports civil years 600–2999');
+ if(year<1||year>3599)throw new RangeError('Swiss Shadbala frame selection supports civil years 1–3599');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
 export function swissSelectedFrameObliquityRadians(jdTt,frameModel=selectSwissMeanCheshtaFrameModel(jdTt)){

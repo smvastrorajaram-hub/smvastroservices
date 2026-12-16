@@ -100,8 +100,8 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   assert.match(bridge, /JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER/);
   assert.match(bridge, /provideNamedData/);
   assert.match(bridge, /forceOffline:true/);
-  assert.match(parser, /year < 600 \\|\\| year > 2999/);
-  assert.ok(parser.includes('DD/MM/YYYY or DD/MM/YYY'));
+  assert.match(parser, /year < 1 \\|\\| year > 3599/);
+  assert.ok(parser.includes('DD/MM/YYYY (year 1–3599)'));
 });
 
 test('native Calendar entrypoint exposes the website calculation worker operation set through Native JSON calls', async () => {

@@ -1,3 +1,4 @@
+import './date-utc-fix.js';
 import {formatIsoCalendarDateParts} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 
 import {calculateSwissPositionsSync} from './offline/swiss_vedic.browser.mjs';
@@ -23,7 +24,7 @@ function localWallAt(input,ts){
  if(!timezone){
   const offset=Number(input.utcOffsetMinutes??330),wall=new Date(ts+offset*60000);
   const pad=n=>String(n).padStart(2,'0');
-  return {date:wall.getUTCFullYear()+'-'+pad(wall.getUTCMonth()+1)+'-'+pad(wall.getUTCDate()),time:pad(wall.getUTCHours())+':'+pad(wall.getUTCMinutes())+':'+pad(wall.getUTCSeconds()),offset};
+  return {date:String(wall.getUTCFullYear()).padStart(4,'0')+'-'+pad(wall.getUTCMonth()+1)+'-'+pad(wall.getUTCDate()),time:pad(wall.getUTCHours())+':'+pad(wall.getUTCMinutes())+':'+pad(wall.getUTCSeconds()),offset};
  }
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ts)).filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
  const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day),time=parts.hour+':'+parts.minute+':'+parts.second;
