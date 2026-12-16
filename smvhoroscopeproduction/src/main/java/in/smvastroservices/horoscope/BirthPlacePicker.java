@@ -246,8 +246,7 @@ final class BirthPlacePicker {
                 rows = NativeOfflinePlaceSearch.search(activity.getApplicationContext(), query, 70);
             } catch (Exception error) {
                 rows = new ArrayList<>();
-                failure = error.getClass().getSimpleName() + ": "
-                        + (error.getMessage() == null ? "Offline place data could not be opened." : error.getMessage());
+                failure = UserMessage.of(error, english);
             }
             final List<JSONObject> found = rows;
             final String errorText = failure;

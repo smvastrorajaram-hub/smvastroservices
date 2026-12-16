@@ -187,7 +187,7 @@ public final class NativeHoroscopeActivity extends Activity {
                 .whenComplete((value, error) -> runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) { if (value != null) value.close(); return; }
                     if (error != null) {
-                        status.setText("கணக்கீட்டு இயந்திரம் கிடைக்கவில்லை: " + rootMessage(error));
+                        status.setText(rootMessage(error));
                         return;
                     }
                     runtime = value;
@@ -334,6 +334,8 @@ public final class NativeHoroscopeActivity extends Activity {
         report = new HoroscopeReport(this, resultHost,
                 () -> {
                     View fullScreen = report == null ? null : report.getStandaloneReportScreen();
+        resultHost.getViewTreeObserver().addOnGlobalLayoutListener(
+                () -> LanguageGuard.apply(resultHost, englishResult));
                     if (fullScreen != null) {
                         currentScreen = SCREEN_HOROSCOPE;
                         setContentView(fullScreen);
@@ -566,7 +568,8 @@ public final class NativeHoroscopeActivity extends Activity {
         if (latitude.getText().toString().trim().isEmpty()
                 || longitude.getText().toString().trim().isEmpty()
                 || timezone.getText().toString().trim().isEmpty()) {
-            status.setText("ஜாதகம் கணக்கிடுவதற்கு முன் பிறந்த இடத்தைத் தேர்வு செய்யவும்.");
+            status.setText(englishResult ? "Please select the birth place before calculating."
+                    : "ஜாதகம் கணக்கிடுவதற்கு முன் பிறந்த இடத்தைத் தேர்வு செய்யவும்.");
             return;
         }
         calculate.setEnabled(false);
@@ -605,8 +608,8 @@ public final class NativeHoroscopeActivity extends Activity {
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
-            Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-            status.setText("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.");
+            Toast.makeText(this, rootMessage(error), Toast.LENGTH_LONG).show();
+            status.setText(rootMessage(error));
         }
     }
 
@@ -834,7 +837,7 @@ public final class NativeHoroscopeActivity extends Activity {
             renderSavedHoroscopes();
             Toast.makeText(this, savedName + " — ஜாதகம் நீக்கப்பட்டது.", Toast.LENGTH_LONG).show();
         } catch (Exception error) {
-            Toast.makeText(this, "ஜாதகத்தை நீக்க முடியவில்லை: " + rootMessage(error),
+            Toast.makeText(this, rootMessage(error),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -846,7 +849,7 @@ public final class NativeHoroscopeActivity extends Activity {
         }
         String nativeName = name.getText().toString().trim();
         if (nativeName.isEmpty()) {
-            name.setError("ஜாதகர் பெயரை உள்ளிடவும் / Enter native name");
+            name.setError(englishResult ? "Enter native name" : "ஜாதகர் பெயரை உள்ளிடவும்");
             name.requestFocus();
             return;
         }
@@ -891,7 +894,7 @@ public final class NativeHoroscopeActivity extends Activity {
             renderSavedHoroscopes();
             Toast.makeText(this, nativeName + " — ஜாதகம் சேமிக்கப்பட்டது.", Toast.LENGTH_LONG).show();
         } catch (Exception error) {
-            Toast.makeText(this, "ஜாதகத்தைச் சேமிக்க முடியவில்லை: " + rootMessage(error),
+            Toast.makeText(this, rootMessage(error),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -940,7 +943,7 @@ public final class NativeHoroscopeActivity extends Activity {
                         Math.max(0, reportActions.getTop() - dp(12))));
             }
         } catch (Exception error) {
-            Toast.makeText(this, "சேமித்த ஜாதகத்தைத் திறக்க முடியவில்லை: " + rootMessage(error),
+            Toast.makeText(this, rootMessage(error),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -978,7 +981,7 @@ public final class NativeHoroscopeActivity extends Activity {
         try {
             startActivityForResult(createPdf, REQUEST_CREATE_HOROSCOPE_PDF);
         } catch (Exception error) {
-            Toast.makeText(this, "PDF சேமிப்பு இடத்தைத் திறக்க முடியவில்லை: " + rootMessage(error),
+            Toast.makeText(this, rootMessage(error),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -997,6 +1000,7 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void writeNativeHoroscopePdf(File outputFile) throws IOException {
         LinearLayout exportHost = createCompletePdfReportView();
+        LanguageGuard.apply(exportHost, englishResult);
         NativePdfExport.write(this, exportHost, outputFile, "SMV HOROSCOPE");
     }
 
@@ -1024,7 +1028,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     Toast.LENGTH_LONG).show();
         } catch (Exception error) {
             temporaryPdf.delete();
-            Toast.makeText(this, "PDF உருவாக்க முடியவில்லை: " + rootMessage(error),
+            Toast.makeText(this, rootMessage(error),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -1033,12 +1037,14 @@ public final class NativeHoroscopeActivity extends Activity {
      * Store calculation output in one canonical language. HoroscopeReport
      * translates the stored result on every render without recalculation.
      */
-    private String calculationDataLanguage() { return "ta"; }
+    private String calculationDataLanguage() { return englishResult ? "en" : "ta"; }
 
     private void setResultLanguage(boolean english) {
+        boolean changed = englishResult != english;
         englishResult = english;
         refreshChoices();
-        renderReport();
+        if (changed && lastResult != null && runtime != null) calculate();
+        else renderReport();
     }
 
     private void setChartStyle(HoroscopeChartView.Style style) {
@@ -1174,8 +1180,7 @@ public final class NativeHoroscopeActivity extends Activity {
                 rows = NativeOfflinePlaceSearch.search(getApplicationContext(), query, 70);
             } catch (Exception error) {
                 rows = new ArrayList<>();
-                failure = error.getClass().getSimpleName() + ": " +
-                        (error.getMessage() == null ? "Offline place data could not be opened." : error.getMessage());
+                failure = rootMessage(error);
             }
             List<JSONObject> result = rows;
             String errorText = failure;
@@ -1448,9 +1453,9 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private void renderUtcTimeDisplay(JSONObject utc) {
         if (utcStatus == null || utc == null) return;
-        utcStatus.setText("பிறந்த இட Timezone: " + utc.optString("timezone") +
-                "\nUTC Offset: " + utc.optString("utcOffsetLabel") +
-                "\nUTC Date & Time: " + utc.optString("utcDateTime"));
+        utcStatus.setText((englishResult ? "Birth place timezone: " : "பிறந்த இட நேர மண்டலம்: ") + utc.optString("timezone") +
+                (englishResult ? "\nUTC Offset: " : "\nUTC வேறுபாடு: ") + utc.optString("utcOffsetLabel") +
+                (englishResult ? "\nUTC Date & Time: " : "\nUTC தேதி & நேரம்: ") + utc.optString("utcDateTime"));
     }
 
     private EditText field(LinearLayout page, String label, String initial) {
@@ -1479,9 +1484,7 @@ public final class NativeHoroscopeActivity extends Activity {
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     private String rootMessage(Throwable error) {
-        Throwable value = error;
-        while (value.getCause() != null) value = value.getCause();
-        return String.valueOf(value.getMessage());
+        return UserMessage.of(error, englishResult);
     }
 
     private void heading(String value) {

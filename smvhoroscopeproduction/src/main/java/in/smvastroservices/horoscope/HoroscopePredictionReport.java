@@ -178,8 +178,8 @@ final class HoroscopePredictionReport {
     /** Main headings for the 11 life categories. */
     private void showMainMenu(JSONObject predictions, String error, boolean pending) {
         navigationHost.removeAllViews();
-        NativeUi.addCreamTitleBox(navigationHost, context,
-                "விரிவான ஜாதக பலன்கள்", "Detailed Horoscope Predictions");
+        LanguageGuard.title(navigationHost, context,
+                "விரிவான ஜாதக பலன்கள்", "Detailed Horoscope Predictions", english);
         if (predictions == null || !predictions.optBoolean("available", false)) {
             String message = pending
                     ? t("43 வாழ்க்கைப் பலன்களும் கணக்கீட்டு ஆதாரத்துடன் உருவாக்கப்படுகின்றன…",

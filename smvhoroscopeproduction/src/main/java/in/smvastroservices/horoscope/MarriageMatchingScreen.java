@@ -514,10 +514,8 @@ final class MarriageMatchingScreen {
             resultHost.setVisibility(View.GONE);
             setPdfButtonsVisibility(View.GONE);
             matchButton.setEnabled(runtime != null);
-            Toast.makeText(activity, String.valueOf(error.getMessage()), Toast.LENGTH_LONG).show();
-            status.setText(error.getMessage() == null
-                    ? t("உள்ளீட்டு விவரங்களைச் சரிபார்க்கவும்.", "Please check the entered details.")
-                    : error.getMessage());
+            Toast.makeText(activity, rootMessage(error), Toast.LENGTH_LONG).show();
+            status.setText(rootMessage(error));
         }
     }
 
@@ -830,10 +828,8 @@ final class MarriageMatchingScreen {
 
     // ------------------------------------------------------------------ helpers    // ------------------------------------------------------------------ helpers
 
-    private static String rootMessage(Throwable error) {
-        Throwable value = error;
-        while (value.getCause() != null) value = value.getCause();
-        return String.valueOf(value.getMessage());
+    private String rootMessage(Throwable error) {
+        return UserMessage.of(error, english);
     }
 
     private static LinearLayout.LayoutParams matchWrap() {
