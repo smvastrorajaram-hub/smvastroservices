@@ -20,7 +20,7 @@ export function isoDateFromDate(value) {
     pad(date.getUTCMonth() + 1) + '-' + pad(date.getUTCDate());
 }
 export function addIsoCalendarDays(date, days, hour=12) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(date || ''));
+  const match = /^(\d{4})-(\\d{2})-(\\d{2})$/.exec(String(date || ''));
   if (!match) throw new RangeError('A YYYY-MM-DD civil date is required.');
   const value = utcDateFromParts(Number(match[1]), Number(match[2]), Number(match[3]), hour);
   value.setUTCDate(value.getUTCDate() + Number(days));
