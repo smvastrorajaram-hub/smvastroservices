@@ -7,10 +7,9 @@ import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
 import android.widget.EditText;
 
-import java.time.DateTimeException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
@@ -98,8 +97,14 @@ public final class NativeInputParser {
         }
         if (!knownZone) throw new IllegalArgumentException("Enter a valid IANA timezone, for example Asia/Kolkata.");
 
-        long wallAsUtc = LocalDateTime.of(date[0], date[1], date[2], time[0], time[1], time[2])
-                .toInstant(ZoneOffset.UTC).toEpochMilli();
+        GregorianCalendar wall = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
+        wall.setGregorianChange(new Date(Long.MIN_VALUE));
+        wall.setLenient(false);
+        wall.clear();
+        wall.set(Calendar.ERA, date[0] == 0 ? GregorianCalendar.BC : GregorianCalendar.AD);
+        wall.set(Calendar.YEAR, date[0] == 0 ? 1 : date[0]);
+        wall.set(date[1] - 1, date[2], time[0], time[1], time[2]);
+        long wallAsUtc = wall.getTimeInMillis();
         int offsetMinutes = TimeZone.getTimeZone(timezoneId).getOffset(wallAsUtc) / 60000;
 
         JSONObject input = new JSONObject();
@@ -124,11 +129,9 @@ public final class NativeInputParser {
         if (year < 0 || year > 3000 || month < 1 || month > 12) {
             throw new IllegalArgumentException("Supported date range is year 0000–3000.");
         }
-        try {
-            LocalDate.of(year, month, day);
-        } catch (DateTimeException error) {
-            throw new IllegalArgumentException("Invalid calendar date.", error);
-        }
+        boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+        int[] monthDays = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+        if (day < 1 || day > monthDays[month - 1]) throw new IllegalArgumentException("Invalid calendar date.");
         return new int[]{year, month, day};
     }
 
