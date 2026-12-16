@@ -259,6 +259,7 @@ test('native Antaram table is horizontally centred within its full-width viewpor
 test('native Calendar localizes the live hero date and includes today's Tamil solar day in English mode', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const nativeUi = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+  const calendarReport = await read('public/horoscope/native-calendar-report.mjs');
 
   assert.ok(calendar.includes('heroLine = NativeUi.addHeader(page, this, "SMV CALENDAR", "")'));
   assert.ok(calendar.includes('WEEKDAY_TA = {"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"}'));
@@ -282,6 +283,8 @@ test('native Calendar localizes the live hero date and includes today's Tamil so
   assert.ok(render.includes('JSONArray days = monthLang.optJSONArray("days");'));
   assert.ok(render.includes('today.equals(day.optString("date"))'));
   assert.ok(render.includes('solarDay = day.optString("tamilDay", "");'));
+  assert.ok(calendarReport.includes("tamilDay: d.tamilSolar?.day ?? '—'"),
+    'The native month-grid contract must provide the actual Tamil solar day for the selected date.');
   assert.ok(render.includes('sub.substring(0, yearSeparator) + " " + solarDay + " · " + sub.substring(yearSeparator + 3)'));
   assert.ok(render.includes('heroLine.setText(heroLine.getText().toString() + " · " + sub)'));
 
