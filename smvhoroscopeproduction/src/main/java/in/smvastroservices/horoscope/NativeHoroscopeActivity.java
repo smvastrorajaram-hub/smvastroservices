@@ -192,7 +192,7 @@ public final class NativeHoroscopeActivity extends Activity {
                     }
                     runtime = value;
                     if (marriageScreen != null) marriageScreen.setRuntime(value);
-                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
+                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 0000–3000");
                     calculate.setEnabled(true);
                     updateUtcTimeDisplay();
                 }));
@@ -240,7 +240,7 @@ public final class NativeHoroscopeActivity extends Activity {
         refreshChoices();
 
         date = field(page, "பிறந்த தேதி / Birth date (DD/MM/YYYY)", "");
-        date.setHint("DD/MM/YYYY or DD/MM/YYY");
+        date.setHint("DD/MM/YYYY (year 1–4 digits)");
         time = field(page, "பிறந்த நேரம் / Birth time", "");
         time.setHint("HH:MM:SS");
         NativeInputParser.attachDateMask(date);
