@@ -256,41 +256,49 @@ test('native Antaram table is horizontally centred within its full-width viewpor
   assert.match(report, /private void table\(LinearLayout card, List<String\[\]> rows\)/);
 });
 
-test('native Calendar localizes the live SMV CALENDAR hero date with the Result Language selector', async () => {
+test('native Calendar localizes the live hero date and includes today's Tamil solar day in English mode', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const nativeUi = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
 
-  assert.match(calendar, /heroLine = NativeUi\\.addHeader\\(page, this, "SMV CALENDAR", ""\\)/);
-  assert.match(calendar, /private static final String\\[\\] WEEKDAY_TA = \\{"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"\\}/);
-  assert.match(calendar, /private static final String\\[\\] MONTH_TA = \\{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்"/);
-  assert.match(calendar, /private static final String\\[\\] WEEKDAY_EN = \\{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"\\}/);
-  assert.match(calendar, /private static final String\\[\\] MONTH_EN = \\{"January", "February", "March", "April", "May", "June"/);
+  assert.ok(calendar.includes('heroLine = NativeUi.addHeader(page, this, "SMV CALENDAR", "")'));
+  assert.ok(calendar.includes('WEEKDAY_TA = {"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"}'));
+  assert.ok(calendar.includes('MONTH_TA = {"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்"'));
+  assert.ok(calendar.includes('WEEKDAY_EN = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}'));
+  assert.ok(calendar.includes('MONTH_EN = {"January", "February", "March", "April", "May", "June"'));
 
   const heroStart = calendar.indexOf('private void showInstantHero()');
   const heroEnd = calendar.indexOf('/** Draws the last stored result', heroStart);
   const hero = calendar.slice(heroStart, heroEnd);
-  assert.match(hero, /englishResult \\? WEEKDAY_EN\\[c\\.get\\(Calendar\\.DAY_OF_WEEK\\) - 1\\]\\s*: WEEKDAY_TA\\[c\\.get\\(Calendar\\.DAY_OF_WEEK\\) - 1\\]/);
-  assert.match(hero, /englishResult \\? MONTH_EN\\[c\\.get\\(Calendar\\.MONTH\\)\\] : MONTH_TA\\[c\\.get\\(Calendar\\.MONTH\\)\\]/);
-  assert.match(hero, /heroLine\\.setText\\(weekday \\+ " · " \\+ c\\.get\\(Calendar\\.DAY_OF_MONTH\\) \\+ " " \\+ month/);
+  assert.ok(hero.includes('englishResult ? WEEKDAY_EN[c.get(Calendar.DAY_OF_WEEK) - 1]'));
+  assert.ok(hero.includes('WEEKDAY_TA[c.get(Calendar.DAY_OF_WEEK) - 1]'));
+  assert.ok(hero.includes('englishResult ? MONTH_EN[c.get(Calendar.MONTH)] : MONTH_TA[c.get(Calendar.MONTH)]'));
+  assert.ok(hero.includes('heroLine.setText(weekday + " · " + c.get(Calendar.DAY_OF_MONTH) + " "'));
 
   const renderStart = calendar.indexOf('private void renderMonth()');
   const renderEnd = calendar.indexOf('private void renderMonthPlaceholder', renderStart);
   const render = calendar.slice(renderStart, renderEnd);
-  assert.match(render, /showInstantHero\\(\\)/);
-  assert.match(render, /heroLine\\.setText\\(heroLine\\.getText\\(\\)\\.toString\\(\\) \\+ " · " \\+ sub\\)/);
+  assert.ok(render.includes('showInstantHero();'));
+  assert.ok(render.includes('monthModel.optJSONObject(englishResult ? "en" : "ta")'));
+  assert.ok(render.includes('JSONArray days = monthLang.optJSONArray("days");'));
+  assert.ok(render.includes('today.equals(day.optString("date"))'));
+  assert.ok(render.includes('solarDay = day.optString("tamilDay", "");'));
+  assert.ok(render.includes('sub.substring(0, yearSeparator) + " " + solarDay + " · " + sub.substring(yearSeparator + 3)'));
+  assert.ok(render.includes('heroLine.setText(heroLine.getText().toString() + " · " + sub)'));
 
   const languageStart = calendar.indexOf('private void setLanguage(boolean english)');
   const languageEnd = calendar.indexOf('private void setStyle', languageStart);
   const language = calendar.slice(languageStart, languageEnd);
-  assert.match(language, /englishResult = english;\\s*showInstantHero\\(\\);/);
+  assert.ok(language.includes('englishResult = english;'));
+  assert.ok(language.includes('showInstantHero();'));
+  assert.ok(language.includes('renderMonth();'));
 
-  assert.match(nativeUi, /public static TextView addHeader\\(LinearLayout page, Context context, String title, String subtitle\\)/);
-  assert.match(calendar, /selectedIso = formatNow\\("yyyy-MM-dd", DEFAULT_TIMEZONE\\)/);
-  assert.match(calendar, /String today = formatNow\\("dd\\/MM\\/yyyy", DEFAULT_TIMEZONE\\)/);
-  assert.match(calendar, /String currentTime = formatNow\\("HH:mm:ss", DEFAULT_TIMEZONE\\)/);
-  assert.match(calendar, /NativeInputParser\\.attachDateMask\\(date\\)/);
-  assert.match(calendar, /NativeInputParser\\.attachTimeMask\\(time\\)/);
-  assert.match(calendar, /private View buildPalanPanel\\(\\)/);
+  assert.ok(nativeUi.includes('public static TextView addHeader(LinearLayout page, Context context, String title, String subtitle)'));
+  assert.ok(calendar.includes('selectedIso = formatNow("yyyy-MM-dd", DEFAULT_TIMEZONE)'));
+  assert.ok(calendar.includes('String today = formatNow("dd/MM/yyyy", DEFAULT_TIMEZONE)'));
+  assert.ok(calendar.includes('String currentTime = formatNow("HH:mm:ss", DEFAULT_TIMEZONE)'));
+  assert.ok(calendar.includes('NativeInputParser.attachDateMask(date)'));
+  assert.ok(calendar.includes('NativeInputParser.attachTimeMask(time)'));
+  assert.ok(calendar.includes('private View buildPalanPanel()'));
   assert.doesNotMatch(calendar, /import android[.]webkit|new WebView|WebViewClient/);
 });
 
