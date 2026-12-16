@@ -48,13 +48,14 @@ function pkey(name){const k=String(name||'').trim();return ALIAS[k]||ALIAS[k.toL
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
-function isoDate(ms){const d=new Date(ms);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+const utcMs=(y,monthIndex,d,h=0,m=0)=>{const value=new Date(0);value.setUTCHours(0,0,0,0);value.setUTCFullYear(Number(y),Number(monthIndex),Number(d));value.setUTCHours(Number(h),Number(m),0,0);return value.getTime()};
+function isoDate(ms){const d=new Date(ms);return String(d.getUTCFullYear()).padStart(4,'0')+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
 function dateInt(ms){const d=new Date(ms);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
 function parseBirthMs(chart){
   const b=chart.birth||{};
-  if(b.utcDate&&b.utcTime){const m=String(b.utcTime).match(/^(\d{1,2}):(\d{2})/),d=String(b.utcDate).split('-').map(Number);if(m&&d.length===3)return Date.UTC(d[0],d[1]-1,d[2],+m[1],+m[2])}
+  if(b.utcDate&&b.utcTime){const m=String(b.utcTime).match(/^(\d{1,2}):(\d{2})/),d=String(b.utcDate).split('-').map(Number);if(m&&d.length===3)return utcMs(d[0],d[1]-1,d[2],+m[1],+m[2])}
   const d=String(b.date||'').split('-').map(Number),m=String(b.time||'').match(/^(\d{1,2}):(\d{2})/);
-  if(d.length===3&&m)return Date.UTC(d[0],d[1]-1,d[2],+m[1],+m[2])-num(b.utcOffsetMinutes,330)*60000;
+  if(d.length===3&&m)return utcMs(d[0],d[1]-1,d[2],+m[1],+m[2])-num(b.utcOffsetMinutes,330)*60000;
   return Date.now();
 }
 
