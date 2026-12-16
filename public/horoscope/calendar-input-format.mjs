@@ -3,7 +3,7 @@ export function formatCalendarDate(value){
  return match?match[3]+'/'+match[2]+'/'+String(Number(match[1])).padStart(4,'0'):String(value||'');
 }
 export function parseCalendarDate(value){
- const match=String(value||'').trim().match(/^(\d{2})\/(\d{2})\/(\d{3,4})$/);
+ const match=String(value||'').trim().match(/^(\d{2})\/(\d{2})\/(\d{1,4})$/);
  if(!match)return null;
  const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
  if(year<0||year>3000||month<1||month>12||day<1)return null;
