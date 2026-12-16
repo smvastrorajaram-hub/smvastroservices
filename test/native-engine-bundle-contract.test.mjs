@@ -100,7 +100,7 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   assert.match(bridge, /JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER/);
   assert.match(bridge, /provideNamedData/);
   assert.match(bridge, /forceOffline:true/);
-  assert.match(parser, /year < 0 \\|\\| year > 3000/);
+  assert.ok(parser.includes('year < 0 || year > 3000'));
   assert.match(parser, /\\d\{1,4\}/);
   assert.ok(parser.includes('24-hour HH:MM:SS'));
 });
