@@ -12,10 +12,12 @@
  */
 const RAD=Math.PI/180;
 const DAY=86400000;
+import {utcMillisFromParts,isoDateFromDate} from './civil-date.browser.mjs';
+
 const MINUTE=60000;
 const norm360=x=>((x%360)+360)%360;
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
-const isoDate=ms=>new Date(ms).toISOString().slice(0,10);
+const isoDate=ms=>isoDateFromDate(new Date(ms));
 export function bphsGmstDegrees(jdUt){
   if(!finite(jdUt))throw new RangeError('finite UT Julian day required');
   const t=(jdUt-2451545)/36525;
@@ -36,7 +38,9 @@ export function bphsSolarAltitudeDegrees(jdUt,rightAscensionDegrees,declinationD
 }
 function parseDate(date){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date)))throw new RangeError('YYYY-MM-DD date required');
-  const ms=Date.parse(date+'T00:00:00Z');
+  const [year,month,day]=String(date).split('-').map(Number);
+  if(year<0||year>3000)throw new RangeError('civil date must be within years 0000–3000');
+  const ms=utcMillisFromParts(year,month,day);
   if(!Number.isFinite(ms)||isoDate(ms)!==date)throw new RangeError('invalid calendar date');
   return ms;
 }
