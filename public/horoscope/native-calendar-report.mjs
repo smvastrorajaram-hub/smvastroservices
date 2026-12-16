@@ -4,6 +4,7 @@
 // from the same Calendar worker and the same shared rule modules the website uses;
 // this file only arranges their results and localises the labels (Tamil + English).
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
+import {utcDateFromParts,utcMillisFromParts,isoDateFromDate,addIsoCalendarDays} from './offline/civil-date.browser.mjs';
 import {getSwe, C as SWE} from './offline/wasm-provider.mjs';
 import {solarNoaa} from './offline/transit_panchang.browser.mjs';
 import {signs, stars, holidays2026, holidays2027, festivalObservances2027, bankAnnualClosing2027,
@@ -54,8 +55,8 @@ const fmtTime12 = clock => {
 };
 const clockMinutes = v => { const m = String(v ?? '').match(/(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const clockText = v => { const m = ((Math.round(Number(v)) % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
-const addDays = (date, days) => { const d = new Date(String(date).slice(0, 10) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + Number(days)); return d.toISOString().slice(0, 10); };
-const weekdayOf = date => new Date(String(date).slice(0, 10) + 'T12:00:00Z').getUTCDay();
+const addDays = (date, days) => addIsoCalendarDays(String(date).slice(0, 10), Number(days), 12);
+const weekdayOf = date => { const [y,m,d]=String(date).slice(0,10).split('-').map(Number); return utcDateFromParts(y,m,d,12).getUTCDay(); };
 const nameValues = value => Array.isArray(value) ? value : [value];
 const normaliseObservance = value => String(value ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/^diwali$/, 'deepavali');
 const uniqueObservances = values => values.filter((name, index, all) => all.findIndex(other =>
@@ -65,7 +66,7 @@ function localStamp(date, time, offsetMinutes) {
   const m = String(time || '').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
   if (!m) throw new Error('Calendar solar time is unavailable.');
   const [y, mo, d] = String(date).split('-').map(Number);
-  return Date.UTC(y, mo - 1, d, Number(m[1]), Number(m[2]), Number(m[3] || 0)) - Number(offsetMinutes) * MINUTE;
+  return utcMillisFromParts(y, mo, d, Number(m[1]), Number(m[2]), Number(m[3] || 0)) - Number(offsetMinutes) * MINUTE;
 }
 function zoneOffset(input, date, clock = '12:00') {
   if (input.timezone) { try { return offsetMinutesAt(input.timezone, date, String(clock).slice(0, 5)); } catch (_) {} }
@@ -172,7 +173,7 @@ export async function buildMonth(call, base) {
   const input = dayInput(base, date, '12:00');
   const month = await call('month', input);
   const [y, m] = date.split('-').map(Number);
-  const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const first = utcDateFromParts(y, m, 1).getUTCDay();
   const selected = String(base.selectedDate || base.date || '');
   const selectedEntry = month.find(d => d.date === selected) || month[Math.min(month.length - 1, 14)];
   const solar = selectedEntry && selectedEntry.tamilSolar;
@@ -789,7 +790,7 @@ async function chartAt(cfg, date, time) {
   if (chartCache.has(key)) return chartCache.get(key);
   const utc = Number(tm[1]) * 3600 + Number(tm[2]) * 60 + Number(tm[3] || 0) - offset * 60;
   const shift = Math.floor(utc / 86400), norm = ((utc % 86400) + 86400) % 86400;
-  const d = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+  const d = utcDateFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)));
   d.setUTCDate(d.getUTCDate() + shift);
   const swe = await getSwe();
   swe.setSiderealLahiri();
@@ -886,8 +887,8 @@ export async function buildRasiPalan(base) {
       ref = {date: cur.start, start: cur.start, end: cur.end}; monthKind = 'tamil'; tamilMonthSign = cur.sign;
     } else if (kind === 'monthlyEnglish') {
       const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)) - 1 + offset;
-      const first = new Date(Date.UTC(y, m, 1, 12)).toISOString().slice(0, 10);
-      const last = new Date(Date.UTC(y, m + 1, 0, 12)).toISOString().slice(0, 10);
+      const first = isoDateFromDate(utcDateFromParts(y, m + 1, 1, 12));
+      const last = isoDateFromDate(utcDateFromParts(y, m + 2, 0, 12));
       ref = {date: first, start: first, end: last}; monthKind = 'english';
     } else if (kind === 'tamilNewYear') {
       const year = Number(today.slice(0, 4)) + offset;
