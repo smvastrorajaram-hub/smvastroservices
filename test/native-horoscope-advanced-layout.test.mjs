@@ -98,8 +98,16 @@ test('Native Prediction report groups all 43 areas into the requested 11 categor
     import.meta.url
   ), 'utf8');
   assert.ok(report.includes('predictionReport.handleBackPressed()'));
-  assert.ok(advanced.includes('NativeUi.addCreamTitleBox(renderTarget, context'));
+  const languageGuard = readFileSync(new URL(
+    '../smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/LanguageGuard.java',
+    import.meta.url
+  ), 'utf8');
+  assert.ok(advanced.includes('LanguageGuard.title(renderTarget, context,'));
   assert.ok(advanced.includes('"மேம்பட்ட ஜோதிட பகுப்பாய்வு", "Advanced Astrology Analysis"'));
+  // The wrapper must preserve the existing cream title box while hiding only
+  // the unselected language, rather than replacing the established styling.
+  assert.ok(languageGuard.includes('NativeUi.addCreamTitleBox(parent, context, ta, english)'));
+  assert.ok(languageGuard.includes('box.getChildAt(en ? 0 : 1).setVisibility(View.GONE)'));
 });
 
 test('Native Horoscope requests Predictions on demand and waits before PDF export', async () => {
