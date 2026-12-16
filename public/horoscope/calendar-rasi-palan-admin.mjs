@@ -2,6 +2,7 @@ import { RASI_PALAN_PLANETS, readingKey } from './calendar-rasi-palan-rules.mjs'
 import { signs } from './calendar-data.mjs';
 import { periodReference, currentWeek } from './calendar/rasi-palan-periods.mjs?v=20261201-rasi-period-selectors-v1';
 import { formatCalendarDate, parseCalendarDate, maskCalendarDate } from './calendar-input-format.mjs';
+import {utcDateFromParts,isoDateFromDate,utcMillisFromParts} from './offline/civil-date.browser.mjs';
 import { getSwe, C as SWE } from './offline/wasm-provider.mjs';
 import { solarNoaa } from './offline/transit_panchang.browser.mjs';
 import { offsetMinutesAt } from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
@@ -44,7 +45,7 @@ function readDraft() {
 }
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
-  const d = new Date(value + 'T12:00:00Z');
+  const [year,month,day]=String(value).split('-').map(Number),d=utcDateFromParts(year,month,day,12);
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value;
 }
 function normalizeAdminDate(value) {
@@ -54,17 +55,17 @@ function normalizeAdminDate(value) {
   return parsed && validDate(parsed) ? parsed : '';
 }
 function addCivilDays(date, days) {
-  const d = new Date(String(date).slice(0, 10) + 'T12:00:00Z');
+  const [year,month,day]=String(date).slice(0,10).split('-').map(Number),d=utcDateFromParts(year,month,day,12);
   d.setUTCDate(d.getUTCDate() + Number(days));
-  return d.toISOString().slice(0, 10);
+  return isoDateFromDate(d);
 }
 function addCivilMonths(date, months) {
   const parts = String(date).slice(0, 10).split('-').map(Number);
-  return new Date(Date.UTC(parts[0], parts[1] - 1 + Number(months), 1, 12)).toISOString().slice(0, 10);
+  return isoDateFromDate(utcDateFromParts(parts[0], parts[1] + Number(months), 1, 12));
 }
 function monthLabel(date, language) {
   const parts = String(date).slice(0, 10).split('-').map(Number);
-  return new Date(Date.UTC(parts[0], parts[1] - 1, 15, 12)).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', {
+  return utcDateFromParts(parts[0], parts[1], 15, 12).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', {
     month: 'long', year: 'numeric', timeZone: 'UTC'
   });
 }
@@ -94,7 +95,7 @@ async function sunSignAtSunrise(date, location) {
   const utcSeconds = localSeconds - offset * 60;
   const dayShift = Math.floor(utcSeconds / 86400);
   const normalized = ((utcSeconds % 86400) + 86400) % 86400;
-  const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), 12));
+  const utcDate = utcDateFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)), 12);
   utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
   const swe = await getSwe();
   swe.setSiderealLahiri();
@@ -276,7 +277,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
   };
   const ingressSignCache = new Map();
   function dateSerial(date) {
-    return Date.parse(String(date).slice(0, 10) + 'T12:00:00Z');
+    return utcMillisFromParts(...String(date).slice(0,10).split('-').map(Number),12);
   }
   function serialDate(milliseconds) {
     return new Date(milliseconds).toISOString().slice(0, 10);
@@ -297,7 +298,7 @@ export function mountCalendarRasiPalanAdmin(container, adminAuth) {
     const utcSeconds = localSeconds - offset * 60;
     const dayShift = Math.floor(utcSeconds / 86400);
     const normalized = ((utcSeconds % 86400) + 86400) % 86400;
-    const utcDate = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10))));
+    const utcDate = utcDateFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)), Number(date.slice(8, 10)));
     utcDate.setUTCDate(utcDate.getUTCDate() + dayShift);
     const swe = await getSwe();
     swe.setSiderealLahiri();
