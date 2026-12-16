@@ -582,7 +582,11 @@ final class MarriageMatchingScreen {
             utc.clear();
             utc.set(Calendar.ERA, year == 0 ? GregorianCalendar.BC : GregorianCalendar.AD);
             utc.set(Calendar.YEAR, year == 0 ? 1 : year);
-            utc.set(month - 1, day, 12, 0, 0);
+            utc.set(Calendar.MONTH, month - 1);
+            utc.set(Calendar.DAY_OF_MONTH, day);
+            utc.set(Calendar.HOUR_OF_DAY, 12);
+            utc.set(Calendar.MINUTE, 0);
+            utc.set(Calendar.SECOND, 0);
             startMs = utc.getTimeInMillis();
         } catch (IllegalArgumentException error) {
             throw new IllegalArgumentException(t("தொடக்கத் தேதி சரியில்லை.", "The forecast start date is not valid."));
