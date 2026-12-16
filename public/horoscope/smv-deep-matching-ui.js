@@ -15,6 +15,19 @@ const SHARED=[
 const PARTS=Array.from({length:12},(_,i)=>'smv-deep-matching-engine-'+String(i+1).padStart(2,'0')+'.txt');
 const current=document.currentScript,BASE=current?.src?current.src.replace(/[^/]*$/,''):'./',VERSION=current?.src?.split('?')[1]||'';
 let loading=null;const generation=new WeakMap();
+function parseForecastDate(value){
+ const match=/^(\d{2})\/(\d{2})\/(\d{1,4})$/.exec(String(value||'').trim());
+ if(!match)return null;
+ const day=Number(match[1]),month=Number(match[2]),year=Number(match[3]);
+ if(year<0||year>3000||month<1||month>12||day<1)return null;
+ const leap=year%4===0&&(year%100!==0||year%400===0),md=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+ if(day>md[month-1])return null;
+ const d=new Date(0);d.setUTCHours(0,0,0,0);d.setUTCFullYear(year,month-1,day);return d.getTime();
+}
+function maskForecastDate(field){
+ const digits=String(field.value||'').replace(/\D/g,'').slice(0,8);
+ field.value=digits.slice(0,2)+(digits.length>2?'/'+digits.slice(2,4):'')+(digits.length>4?'/'+digits.slice(4,8):'');
+}
 const urlFor=f=>new URL(f+(VERSION?'?'+VERSION:''),BASE).href;
 function loadScript(file){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=urlFor(file);s.async=false;s.onload=resolve;s.onerror=()=>reject(new Error('Calculation module could not load: '+file));document.head.appendChild(s)})}
 async function loadBundle(){
@@ -119,10 +132,12 @@ async function run(detail){
   if(!section.querySelector('.smv-start')){
    const row=document.createElement('div');row.className='smv-start';
    row.innerHTML=english
-    ? '<label>15-year forecast start date: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">Update forecast</button><span>Choose the wedding date when it is known.</span>'
+    ? '<label>15-year forecast start date: <input type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" class="smv-start-date"></label><button type="button" class="smv-start-go">Update forecast</button><span>Choose the wedding date when it is known.</span>'
     : '<label>15 ஆண்டு கணிப்பின் தொடக்க நாள்: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">கணிப்பை மாற்று</button><span>திருமண நாள் தெரிந்தால் அதைத் தேர்ந்தெடுக்கலாம்.</span>';
    section.insertBefore(row,out);
-   row.querySelector('.smv-start-go').addEventListener('click',()=>{const value=row.querySelector('.smv-start-date').value;if(!value)return;const ms=Date.parse(value+'T00:00:00Z');if(!Number.isFinite(ms))return;section.dataset.startMs=String(ms);try{render({startMs:ms})}catch(e){console.error('[SMV deep matching]',e);out.textContent=(english?'Could not update the 15-year forecast: ':'15 ஆண்டு கணிப்பை மாற்ற முடியவில்லை: ')+(e.message||e)}})
+   const startField=row.querySelector('.smv-start-date');
+   startField.addEventListener('input',()=>maskForecastDate(startField));
+   row.querySelector('.smv-start-go').addEventListener('click',()=>{const ms=parseForecastDate(startField.value);if(!Number.isFinite(ms)){out.textContent=english?'Enter a valid DD/MM/YYYY date (year 1–4 digits, 0000–3000).':'சரியான DD/MM/YYYY தேதியை உள்ளிடவும் (ஆண்டு 1–4 இலக்கங்கள், 0000–3000).';return;}section.dataset.startMs=String(ms);try{render({startMs:ms})}catch(e){console.error('[SMV deep matching]',e);out.textContent=(english?'Could not update the 15-year forecast: ':'15 ஆண்டு கணிப்பை மாற்ற முடியவில்லை: ')+(e.message||e)}})
   }
  }catch(e){console.error('[SMV deep matching]',e);if(root.isConnected&&generation.get(root)===token)out.textContent=(english?'The deep matching report could not be generated. Reload the page and try again. (':'ஆழ்ந்த வாசிப்பை இப்போது உருவாக்க இயலவில்லை. பக்கத்தை மீண்டும் ஏற்றிப் பார்க்கவும். (')+(e.message||e)+')'}
 }
