@@ -256,7 +256,7 @@ test('native Antaram table is horizontally centred within its full-width viewpor
   assert.match(report, /private void table\(LinearLayout card, List<String\[\]> rows\)/);
 });
 
-test('native Calendar localizes the live hero date and includes today's Tamil solar day in English mode', async () => {
+test('native Calendar localizes the live hero date and includes the current Tamil solar day in English mode', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const nativeUi = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
   const calendarReport = await read('public/horoscope/native-calendar-report.mjs');
