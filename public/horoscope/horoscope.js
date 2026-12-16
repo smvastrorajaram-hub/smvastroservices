@@ -2902,7 +2902,7 @@ function renderTransitPanchang(t,p,lang,rootId,horaOverride=null){
   async function generate(loadAdvanced=true,fullReportLaunch=false){
     const date=$('tamilDob')?.value||'', time=$('tamilTob')?.value||'';
     const lat=$('tamilLat')?.value||'', lon=$('tamilLon')?.value||'';
-    if(!date||!time){alert('பிறந்த தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை hh:mm:ss வடிவிலும் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');return;}
+    if(!date||!time){alert('பிறந்த தேதியை DD/MM/YYYY வடிவிலும், நேரத்தை 24 மணி HH:MM:SS வடிவிலும் உள்ளிடவும்.');return;}
    const placeValue=String($('tamilBirthPlace')?.value||'').trim(),currentWork=String($('tamilCurrentWork')?.value||'').trim(),maritalStatus=String($('tamilMaritalStatus')?.value||'').trim(),currentResidence=String($('tamilCurrentResidence')?.value||'').trim();
    const birthGender=String(document.querySelector('input[name="tamilBirthGender"]:checked')?.value||'').trim();
    if(!['male','female'].includes(birthGender)){alert('பாலினத்தைத் தேர்வு செய்யவும்.');return;}
@@ -2942,12 +2942,10 @@ if(lat===''||lon===''){
       // Normalize legacy minute-only values, but pass HH:mm:ss to every birth calculation.
       function normalizeHoroscopeTime(value){
         const s=String(value||'').trim();
-        if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
-        if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(s))return s+':00';
-        return '';
+        return /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s)?s:'';
       }
       const normalizedTime=normalizeHoroscopeTime(time);
-      if(!normalizedTime) throw new Error('பிறந்த நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM அல்லது PM தேர்வு செய்யவும்.');
+      if(!normalizedTime) throw new Error('பிறந்த நேரத்தை 24 மணி HH:MM:SS வடிவில் உள்ளிடவும்.');
       let zone=String($('tamilBirthTimezone')?.value||$('tamilBirthPlace')?.dataset.timezone||'').trim();
       if(!zone&&$('tamilBirthPlace')?.dataset.timezoneSource==='unverified')throw new Error('GeoNames நேர மண்டலம் உறுதியாகவில்லை. சரியான IANA timezone-ஐ உள்ளிடவும்.');
       if(typeof window.__smvResolveBirthUtcOffsetMinutes!=='function')throw new Error('Birth UTC-offset resolver is not ready. Reload the Horoscope page.');
