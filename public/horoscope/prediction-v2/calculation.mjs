@@ -5,6 +5,7 @@
  * orchestration / prediction renderer.
  */
 import createSMVSwissEph from '../offline/vendor/smv-swisseph-local.mjs';
+import {utcDateFromParts,utcMillisFromParts} from '../offline/civil-date.browser.mjs';
 import { offsetMinutesAt } from '../offline/places/timezone.mjs';
 import { buildVargaChart, VARGA_DIVISIONS, VARGA_NAMES, VARGA_METHODS } from './varga.mjs';
 import { buildVimshottariPeriods } from './dasha.mjs';
@@ -35,17 +36,20 @@ const signIndexOf = longitude => Math.floor(mod360(longitude) / 30);
 function validDate(value, label) {
   const text = String(value || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new RangeError(label + ' must use YYYY-MM-DD.');
-  const ms = Date.parse(text + 'T00:00:00Z');
-  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0,10) !== text) {
+  const [year,month,day] = text.split('-').map(Number);
+  const civil = utcDateFromParts(year,month,day);
+  const ms = civil.getTime();
+  if (!Number.isFinite(ms) || civil.getUTCFullYear() !== year ||
+      civil.getUTCMonth() !== month-1 || civil.getUTCDate() !== day) {
     throw new RangeError(label + ' is not a valid Gregorian date.');
   }
   const year = Number(text.slice(0,4));
-  if (year < 600 || year > 2999) throw new RangeError(label + ' is outside Swiss Ephemeris years 600–2999.');
+  if (year < 0 || year > 3000) throw new RangeError(label + ' is outside Swiss Ephemeris years 0000–3000.');
   return text;
 }
 function parseTime(value) {
   const match = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/.exec(String(value || ''));
-  if (!match || Number(match[1]) > 23) throw new RangeError('Birth time must use HH:MM or HH:MM:SS.');
+  if (!match || Number(match[1]) > 23) throw new RangeError('Birth time must use HH:MM:SS.');
   return {
     text: String(match[1]).padStart(2,'0') + ':' + match[2] + ':' + (match[3] || '00'),
     hour: Number(match[1]),
@@ -59,7 +63,7 @@ function resolveBirthInstant(date, time, timezone, explicitOffset) {
     : Number(explicitOffset);
   if (!Number.isFinite(offset) || offset < -720 || offset > 840) throw new RangeError('Birth UTC offset is invalid.');
   const [year, month, day] = date.split('-').map(Number);
-  const localWall = Date.UTC(year, month - 1, day, time.hour, time.minute, time.second);
+  const localWall = utcMillisFromParts(year, month, day, time.hour, time.minute, time.second);
   const utc = new Date(localWall - offset * 60000);
   if (!Number.isFinite(+utc)) throw new RangeError('Birth UTC instant could not be resolved.');
   return {
