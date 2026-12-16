@@ -230,7 +230,7 @@ public final class NativeCalendarActivity extends Activity {
         refreshChoices();
 
         monthCard = NativeUi.addSectionCard(page, this, "");
-        monthCard.setTag("நாட்காட்டி");
+        monthCard.setTag("நாட்காட்டி / Calendar");
         monthView = new CalendarMonthView(this);
         selectedIso = formatNow("yyyy-MM-dd", DEFAULT_TIMEZONE);
         renderMonthPlaceholder(selectedIso);
@@ -399,7 +399,7 @@ public final class NativeCalendarActivity extends Activity {
             final View target = targets.get(i);
             String label = titles.get(i);
             int slash = label.indexOf(" / ");
-            if (slash > 0) label = label.substring(0, slash);
+            if (slash > 0) label = englishResult ? label.substring(slash + 3) : label.substring(0, slash);
             label = label.replaceFirst("^[^\\p{L}\\p{N}]+", "").trim();
             TextView chip = NativeUi.navChip(this, label, false);
             chip.setOnClickListener(v -> scrollToSection(target));
@@ -1458,6 +1458,15 @@ public final class NativeCalendarActivity extends Activity {
         refreshJanmaSpinners();
         renderReport();
         renderMonth();
+        if (inputsCard != null && inputsCard.getChildCount() > 0
+                && inputsCard.getChildAt(0) instanceof LinearLayout) {
+            LinearLayout head = (LinearLayout) inputsCard.getChildAt(0);
+            if (head.getChildCount() > 1 && head.getChildAt(1) instanceof TextView) {
+                ((TextView) head.getChildAt(1)).setText(english ? "Inputs" : "உள்ளீடுகள்");
+            }
+        }
+        navTargets.clear(); // force the chips to be rebuilt in the new language
+        rebuildNav();
     }
 
     private void setStyle(CalendarChartView.Style style) {
