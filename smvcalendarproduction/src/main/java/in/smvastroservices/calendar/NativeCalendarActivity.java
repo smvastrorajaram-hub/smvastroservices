@@ -352,7 +352,7 @@ public final class NativeCalendarActivity extends Activity {
         navScroll.setHorizontalScrollBarEnabled(false);
         navScroll.setBackgroundColor(NativeUi.NAV_BG);
         navScroll.setElevation(dp(3));
-        navScroll.setPadding(dp(8), dp(6), dp(8), dp(6));
+        navScroll.setPadding(dp(12), dp(8), dp(12), dp(8));
         navScroll.setClipToPadding(false);
         navRow = new LinearLayout(this);
         navRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -386,8 +386,8 @@ public final class NativeCalendarActivity extends Activity {
         List<String> titles = new ArrayList<>();
         collectNav(monthCard, targets, titles);
         if (festivalHost != null) for (int i = 0; i < festivalHost.getChildCount(); i++) collectNav(festivalHost.getChildAt(i), targets, titles);
-        if (reportHost != null) for (int i = 0; i < reportHost.getChildCount(); i++) collectNav(reportHost.getChildAt(i), targets, titles);
         collectNav(inputsCard, targets, titles);
+        if (reportHost != null) for (int i = 0; i < reportHost.getChildCount(); i++) collectNav(reportHost.getChildAt(i), targets, titles);
         boolean same = targets.size() == navTargets.size();
         for (int i = 0; same && i < targets.size(); i++) same = targets.get(i) == navTargets.get(i);
         if (same) return;
@@ -400,10 +400,11 @@ public final class NativeCalendarActivity extends Activity {
             String label = titles.get(i);
             int slash = label.indexOf(" / ");
             if (slash > 0) label = label.substring(0, slash);
+            label = label.replaceFirst("^[^\\p{L}\\p{N}]+", "").trim();
             TextView chip = NativeUi.navChip(this, label, false);
             chip.setOnClickListener(v -> scrollToSection(target));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.rightMargin = dp(4);
+            lp.rightMargin = dp(8);
             navRow.addView(chip, lp);
             navChips.add(chip);
         }
@@ -431,9 +432,10 @@ public final class NativeCalendarActivity extends Activity {
     private void updateActiveNav() {
         if (scrollView == null || navTargets.isEmpty()) return;
         int probe = scrollView.getScrollY() + dp(40);
-        int found = 0;
+        int found = 0, bestTop = Integer.MIN_VALUE;
         for (int i = 0; i < navTargets.size(); i++) {
-            if (topInPage(navTargets.get(i)) <= probe) found = i;
+            int top = topInPage(navTargets.get(i));
+            if (top <= probe && top >= bestTop) { bestTop = top; found = i; }
         }
         if (found == activeNav) return;
         if (activeNav >= 0 && activeNav < navChips.size()) NativeUi.setNavChipActive(navChips.get(activeNav), false);
