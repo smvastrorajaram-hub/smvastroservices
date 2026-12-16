@@ -1,4 +1,5 @@
 import {formatIsoCalendarDateParts} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
+import {utcDateFromParts,utcMillisFromParts,isoDateFromDate} from './offline/civil-date.browser.mjs';
 
 import {calculateSwissPositionsSync} from './offline/swiss_vedic.browser.mjs';
 import {parsePrintedWindow,shiftPrintedPushkaraWindow,formatWindow,calculateLagnaIntervals} from './calendar-muhurtham-local-pushkara.mjs?v=20261203-lagna-times-v1';
@@ -67,9 +68,9 @@ function localPushkaraForDate(input,getPushkaraMuhurtham){
  if(!row||!row.thaliTime)return null;
  const parsed=parsePrintedWindow(row.thaliTime);
  if(!parsed)return {available:false,printedTime:row.thaliTime,reason:'printed-time-unavailable'};
- const date=String(input.date),y=Number(date.slice(0,4)),m=Number(date.slice(5,7))-1,d=Number(date.slice(8,10));
- const printedStartTs=Date.UTC(y,m,d,Math.floor(parsed.startMinutes/60),parsed.startMinutes%60)-330*60000;
- const printedEndTs=Date.UTC(y,m,d,Math.floor(parsed.endMinutes/60),parsed.endMinutes%60)-330*60000;
+ const date=String(input.date),y=Number(date.slice(0,4)),m=Number(date.slice(5,7)),d=Number(date.slice(8,10));
+ const printedStartTs=utcMillisFromParts(y,m,d,Math.floor(parsed.startMinutes/60),parsed.startMinutes%60)-330*60000;
+ const printedEndTs=utcMillisFromParts(y,m,d,Math.floor(parsed.endMinutes/60),parsed.endMinutes%60)-330*60000;
  const reference={lat:11.6643,lon:78.1460,timezone:'Asia/Kolkata',utcOffsetMinutes:330};
  const referenceCache=new Map(),localCache=new Map();
  const cachedLagna=(place,cache)=>ts=>{const key=Math.floor(ts/60000);if(!cache.has(key))cache.set(key,lagnaAtPlace(place,key*60000));return cache.get(key);};
@@ -136,16 +137,17 @@ function chandrashtamaLocalParts(timestamp,input){
  const ts=Math.round(Number(timestamp)/1000)*1000;
  if(input.timezone){
   const formatter=new Intl.DateTimeFormat('en-CA',{
-   timeZone:String(input.timezone),year:'numeric',month:'2-digit',day:'2-digit',
+   timeZone:String(input.timezone),year:'numeric',era:'short',month:'2-digit',day:'2-digit',
    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
   });
   const parts=Object.fromEntries(formatter.formatToParts(new Date(ts))
    .filter(part=>part.type!=='literal').map(part=>[part.type,part.value]));
-  const date=formatIsoCalendarDateParts(parts.year,parts.month,parts.day);
+  const displayedYear=Number(parts.year),civilYear=String(parts.era||'AD').toUpperCase().startsWith('B')?1-displayedYear:displayedYear;
+  const date=formatIsoCalendarDateParts(civilYear,parts.month,parts.day);
   const time=parts.hour+':'+parts.minute+':'+parts.second;
   // Derive the offset from this absolute instant, so repeated DST clock hours
   // cannot accidentally resolve to the earlier occurrence of the same wall time.
-  const localWallAsUtc=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day),
+  const localWallAsUtc=utcMillisFromParts(civilYear,Number(parts.month),Number(parts.day),
    Number(parts.hour),Number(parts.minute),Number(parts.second));
   const utcOffsetMinutes=(localWallAsUtc-ts)/60000;
   return {date,time,utcOffsetMinutes};
@@ -160,8 +162,8 @@ function chandrashtamaStartTimestamp(input){
  const offset= input.timezone
   ? offsetMinutesAt(input.timezone,date,match[1].padStart(2,'0')+':'+match[2])
   : Number(input.utcOffsetMinutes??330);
- return Date.UTC(
-  Number(date.slice(0,4)),Number(date.slice(5,7))-1,Number(date.slice(8,10)),
+ return utcMillisFromParts(
+  Number(date.slice(0,4)),Number(date.slice(5,7)),Number(date.slice(8,10)),
   Number(match[1]),Number(match[2]),Number(match[3]||0)
  )-offset*60000;
 }
@@ -389,12 +391,12 @@ async function calculateSolarSignRasiManaForIngress(input){
 async function lunarRiseSet(input){
  const swe=await getSwe({date:input.date}),rad=Math.PI/180,minuteMs=60000;
  const [year,month,day]=String(input.date).split('-').map(Number);
- const nextDate=new Date(Date.UTC(year,month-1,day+1,12)).toISOString().slice(0,10);
+ const nextDate=isoDateFromDate(utcDateFromParts(year,month,day+1,12));
  const startOffset=input.timezone?offsetMinutesAt(input.timezone,input.date,'00:00'):Number(input.utcOffsetMinutes??330);
  const endOffset=input.timezone?offsetMinutesAt(input.timezone,nextDate,'00:00'):Number(input.utcOffsetMinutes??330);
- const start=Date.UTC(year,month-1,day)-startOffset*minuteMs;
+ const start=utcMillisFromParts(year,month,day)-startOffset*minuteMs;
  const [nextYear,nextMonth,nextDay]=nextDate.split('-').map(Number);
- const end=Date.UTC(nextYear,nextMonth-1,nextDay)-endOffset*minuteMs;
+ const end=utcMillisFromParts(nextYear,nextMonth,nextDay)-endOffset*minuteMs;
  const altitude=timestamp=>{
   const d=new Date(timestamp);
   const jd=swe.utcToJd(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()+d.getUTCMilliseconds()/1000);
@@ -562,7 +564,7 @@ self.onmessage=async({data})=>{const {id,kind,input}=data;try{self.postMessage({
  else if(kind==='chandrashtama-windows'){result=await calculateChandrashtamaWindows(input);}
  else if(kind==='shani-gochara'){result=await calculateSaturnTransitWindow(input);}
  else if(kind==='muhurta-day'){self.postMessage({id,progress:{phase:'muhurta-day-context'}});const [muhurtaModule,engineModule,tithiModule,pushkaraModule]=await Promise.all([import('./calendar-muhurta-day.mjs?v=20261203-local-gowri-v1'),import('./calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2'),import('./calendar-annual-tithi-tarpanam.mjs?v=20261205-after-first-annual-v1'),import('./calendar-muhurtham-pushkara-2026-2027.mjs?v=20261203-lagna-times-v1')]);const {muhurtaDay,calculateDhanishtaPanchamiAtSelectedTime}=muhurtaModule;const {evaluateDay:evaluateMuhurtaDay}=engineModule;const {calculateAnnualTithiTarpanam}=tithiModule;const context=await getMuhurtaContext(input,muhurtaDay);self.postMessage({id,progress:{phase:'muhurta-day-evaluation'}});result=[...evaluateMuhurtaDay(context,input.profile||null),calculateDhanishtaPanchamiAtSelectedTime(context,input),await calculateAnnualTithiTarpanam(input,{calculateSunMoon,solarNoaa,offsetMinutesAt}),{id:'localSelectedDayTimes',localNallaNeram:context.localNallaNeram,pushkara:localPushkaraForDate(input,pushkaraModule.getPushkaraMuhurtham)}];}
- else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();result=[];const dates=Array.from({length:days},(_,index)=>`${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(index+1).padStart(2,'0')}`);for(let start=0;start<dates.length;start+=5){const batchDates=dates.slice(start,start+5);const batch=[];if(batchDates.length){batch.push(await events({...input,date:batchDates[0]}));if(batchDates.length>1)batch.push(...await Promise.all(batchDates.slice(1).map(date=>events({...input,date}))));}result.push(...batch);self.postMessage({id,progress:{phase:'days',completed:Math.min(start+batch.length,days),total:days}});}self.postMessage({id,progress:{phase:'solar',completed:days,total:days}});result=await attachTamilSolarDates(input,result);}
+ else if(kind==='month'){const [y,m]=input.date.split('-').map(Number),days=utcDateFromParts(y,m+1,0).getUTCDate();result=[];const dates=Array.from({length:days},(_,index)=>`${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(index+1).padStart(2,'0')}`);for(let start=0;start<dates.length;start+=5){const batchDates=dates.slice(start,start+5);const batch=[];if(batchDates.length){batch.push(await events({...input,date:batchDates[0]}));if(batchDates.length>1)batch.push(...await Promise.all(batchDates.slice(1).map(date=>events({...input,date}))));}result.push(...batch);self.postMessage({id,progress:{phase:'days',completed:Math.min(start+batch.length,days),total:days}});}self.postMessage({id,progress:{phase:'solar',completed:days,total:days}});result=await attachTamilSolarDates(input,result);}
  else {self.postMessage({id,progress:{phase:'daily-chart',kind}});const chart=await calculateSwiss(input);self.postMessage({id,progress:{phase:'daily-events',kind}});const p=panchang(input,chart),t=transit(input,chart);const ev=await events(input),lunarEvents=ev.lunarEvents;const beforeSunrise=clockSecond(input.time)<clockSecond(p.sunrise);let previousNight=null;if(beforeSunrise){const yesterday=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);previousNight=panchang({...input,date:yesterday,time:'12:00'});}const previousDate=new Date(Date.parse(input.date+'T12:00:00Z')-86400000).toISOString().slice(0,10);const previousSunset=solarNoaa(previousDate,input.lat,input.lon,input.utcOffsetMinutes,false);const weekday=new Date(input.date+'T12:00:00Z').getUTCDay();const nakshatraTimeline=nakshatraIntervalsForLocalDay(input);const amirthadiYogaSegments=nakshatraTimeline.available?nakshatraTimeline.intervals.map(interval=>({...interval,...getTamilDayYoga(weekday,interval.nakshatraNumber)})):[];const thyajyam=thyajyamIntervalsForLocalDay(input,nakshatraTimeline);const nextDate=new Date(Date.parse(input.date+'T12:00:00Z')+86400000).toISOString().slice(0,10);
  let nextOffset=Number(input.utcOffsetMinutes??330);
  if(input.timezone){
