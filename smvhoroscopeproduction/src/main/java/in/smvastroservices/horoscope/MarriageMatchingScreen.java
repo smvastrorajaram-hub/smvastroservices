@@ -46,7 +46,7 @@ final class MarriageMatchingScreen {
     static final int REQUEST_CREATE_BRIDE_MARRIAGE_PDF = 7422;
     static final int REQUEST_CREATE_GROOM_MARRIAGE_PDF = 7423;
     static final int REQUEST_CREATE_MARRIAGE_PDF = 7424;
-    private static final Pattern DATE_TEXT = Pattern.compile("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$");
+    private static final Pattern DATE_TEXT = Pattern.compile("^(\d{1,2})/(\d{1,2})/(\d{1,4})$");
     private static final int LIFE_CHUNK = 5;
 
     private static final String[] STAR_TA = {"அசுவினி", "பரணி", "கார்த்திகை", "ரோகிணி", "மிருகசீரிடம்", "திருவாதிரை",
@@ -569,17 +569,14 @@ final class MarriageMatchingScreen {
         int day = Integer.parseInt(match.group(1));
         int month = Integer.parseInt(match.group(2));
         int year = Integer.parseInt(match.group(3));
-        if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) {
+        if (year < 0 || year > 3000 || month < 1 || month > 12 || day < 1 || day > 31) {
             throw new IllegalArgumentException(t("தொடக்கத் தேதி சரியில்லை.", "The forecast start date is not valid."));
         }
-        Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
-        utc.clear();
-        utc.setLenient(false);
-        utc.set(year, month - 1, day, 12, 0, 0);
         final long startMs;
         try {
-            startMs = utc.getTimeInMillis();
-        } catch (IllegalArgumentException error) {
+            startMs = java.time.LocalDate.of(year, month, day).atTime(12, 0)
+                    .toInstant(java.time.ZoneOffset.UTC).toEpochMilli();
+        } catch (java.time.DateTimeException error) {
             throw new IllegalArgumentException(t("தொடக்கத் தேதி சரியில்லை.", "The forecast start date is not valid."));
         }
         long todayMs = localNoonUtc(System.currentTimeMillis());
