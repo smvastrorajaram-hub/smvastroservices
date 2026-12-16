@@ -186,7 +186,7 @@ test('Website and Native Android translate every Rasi dignity label consistently
   assert.match(website, /if\(getHoroscopeLang\(\)==='en'\) applyEnglishToHoroscope\(result\)/);
 });
 
-test('Native HOROSCOPE report can switch Tamil/English repeatedly without recalculating', async () => {
+test('Native HOROSCOPE report switches Tamil/English and recalculates only when the selected language changes', async () => {
   const text = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeText.java');
   const activity = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/NativeHoroscopeActivity.java');
   const report = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/HoroscopeReport.java');
@@ -197,13 +197,26 @@ test('Native HOROSCOPE report can switch Tamil/English repeatedly without recalc
   assert.match(text, /WORDS\.putIfAbsent\(en, pair\)/);
   assert.match(text, /WORDS\.putIfAbsent\(en\.toLowerCase\(Locale\.ROOT\), pair\)/);
 
-  // Calculation data remains canonical; the selected language is applied at render time.
-  assert.match(activity, /private String calculationDataLanguage\(\) \{ return "ta"; \}/);
-  assert.doesNotMatch(activity, /resultLanguage\(\)/);
+  // The selected language is now part of the native calculation input.
+  assert.match(activity, /private String calculationDataLanguage\(\) \{ return englishResult \? "en" : "ta"; \}/);
   assert.match(activity, /lastResult = result/);
   assert.match(activity, /report\.render\(lastResult, lastGochara, englishResult, chartStyle/);
-  assert.match(activity, /private void setResultLanguage\(boolean english\)[\s\S]*?renderReport\(\)/);
+  assert.match(activity, /private void setResultLanguage\(boolean english\)[\s\S]*?boolean changed = englishResult != english;[\s\S]*?if \(changed && lastResult != null && runtime != null\) calculate\(\);[\s\S]*?else renderReport\(\);/);
   assert.match(report, /private String w\(String raw\) \{ return HoroscopeText\.word\(raw, en\); \}/);
+});
+
+test('Native HOROSCOPE error messages stay localized and hide raw exception details', async () => {
+  const messages = await read('smvhoroscopeproduction/src/main/java/in/smvastroservices/horoscope/UserMessage.java');
+  assert.match(messages, /static String of\(Throwable error, boolean en\)/);
+  assert.match(messages, /date must/);
+  assert.match(messages, /time must/);
+  assert.match(messages, /latitude/);
+  assert.match(messages, /sandbox/);
+  assert.match(messages, /Please enter a valid birth date/);
+  assert.match(messages, /சரியான பிறந்த தேதியை உள்ளிடவும்/);
+  assert.match(messages, /Please select the birth place from the list/);
+  assert.doesNotMatch(messages, /return\s+[^;]*getMessage\(\)/,
+    'Raw exception messages must never be returned directly to the user.');
 });
 
 test('Native HOROSCOPE offline locations start immediately from one indexed India + worldwide database', async () => {
@@ -585,9 +598,10 @@ test('SMV HOROSCOPE displays location search results below Birth Place and coord
   assert.match(horoscope, /NativeUi\.styleOutput\(utcStatus\)/);
   assert.match(horoscope, /page\.addView\(utcStatus, params\(\)\)/);
   assert.match(horoscope, /renderUtcTimeDisplay\(resolved\)/);
-  assert.match(horoscope, /பிறந்த இட Timezone:/);
-  assert.match(horoscope, /UTC Offset:/);
-  assert.match(horoscope, /UTC Date & Time:/);
+  // The UTC display now follows the selected result language.
+  assert.ok(horoscope.includes('(englishResult ? "Birth place timezone: " : "பிறந்த இட நேர மண்டலம்: ")'));
+  assert.ok(horoscope.includes('(englishResult ? "\\nUTC Offset: " : "\\nUTC வேறுபாடு: ")'));
+  assert.ok(horoscope.includes('(englishResult ? "\\nUTC Date & Time: " : "\\nUTC தேதி & நேரம்: ")'));
   assert.doesNotMatch(horoscope, /Show UTC Time|utcPreviewButton|previewUtcBirthTime/,
     'Only the manual Show UTC Time button must be removed; the UTC display stays visible.');
   assert.match(runtime, /SMVNativeHoroscope\.resolveBirthTime/);
