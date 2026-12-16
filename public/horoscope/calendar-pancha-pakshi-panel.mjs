@@ -5,6 +5,7 @@ import {
  BIRDS,ACTIVITIES,BIRD_RELATIONS,starBird,pakshaKey,buildPakshiDay,pakshiAt
 } from './calendar-pancha-pakshi.mjs';
 import {stars} from './calendar-data.mjs';
+import {utcDateFromParts,utcMillisFromParts,addIsoCalendarDays} from './offline/civil-date.browser.mjs';
 
 const MINUTE=60000,DAY=86400000;
 const ACTIVITY_STRENGTH=[0.80,0.60,1.00,0.40,0.20];
@@ -24,7 +25,7 @@ const DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Sa
 
 function addDays(date,days){
  const [y,m,d]=String(date).split('-').map(Number);
- const value=new Date(Date.UTC(y,m-1,d+Number(days)));
+ const value=utcDateFromParts(y,m,d+Number(days));
  return String(value.getUTCFullYear()).padStart(4,'0')+'-'+
   String(value.getUTCMonth()+1).padStart(2,'0')+'-'+String(value.getUTCDate()).padStart(2,'0');
 }
@@ -32,7 +33,7 @@ function localStamp(date,time,offsetMinutes){
  const match=String(time||'').match(/^(\d{1,2}):([0-5]\d)(?::([0-5]\d))?$/);
  if(!match)throw new Error('Calendar solar time is unavailable.');
  const [year,month,day]=String(date).split('-').map(Number);
- const wall=Date.UTC(year,month-1,day,Number(match[1]),Number(match[2]),Number(match[3]||0));
+ const wall=utcMillisFromParts(year,month,day,Number(match[1]),Number(match[2]),Number(match[3]||0));
  return wall-Number(offsetMinutes)*MINUTE;
 }
 function selectedDateTimeLabel(entry,timezone){
@@ -54,7 +55,7 @@ function selectedDateTimeLabel(entry,timezone){
 }
 function weekdayOf(date){
  const [year,month,day]=String(date).split('-').map(Number);
- return new Date(Date.UTC(year,month-1,day)).getUTCDay();
+ return utcDateFromParts(year,month,day).getUTCDay();
 }
 
 export function createPanchaPakshiPanel(api){
