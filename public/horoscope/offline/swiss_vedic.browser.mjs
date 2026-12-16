@@ -747,7 +747,7 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI,0,0);
   const useSwissFiles=hasSwissEpheFiles(ephePath,ds);
-  if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 600–2999 are required. No alternate ephemeris fallback is permitted.');
+  if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 0000–3000 are required. No alternate ephemeris fallback is permitted.');
   const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
   const moshierFlags=0;
   const sun=calcPlanetSafe(jdEt,C.SE_SUN,flags,moshierFlags,'சூரியன்',useSwissFiles).result;
