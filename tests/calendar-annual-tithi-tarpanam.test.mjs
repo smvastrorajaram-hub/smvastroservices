@@ -53,7 +53,7 @@ test('death during current year shows only the first annual observance in next y
 
 test('deaths before the supported local year range are not expanded into a history', () => {
   assert.deepEqual(getAnnualTithiObservationYears(600, 2026), [2025, 2026]);
-  assert.deepEqual(getAnnualTithiObservationYears(2999, 2026), []);
+  assert.deepEqual(getAnnualTithiObservationYears(3599, 2026), []);
   assert.deepEqual(getAnnualTithiObservationYears(NaN, 2026), []);
 });
 

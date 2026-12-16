@@ -1,3 +1,4 @@
+import './date-utc-fix.js';
 // Catch module-graph failures that happen before calendar-worker.mjs can install its message handler.
 try {
   await import('./calendar-worker.mjs?v=20261205-calendar-lazy-modules-v1');

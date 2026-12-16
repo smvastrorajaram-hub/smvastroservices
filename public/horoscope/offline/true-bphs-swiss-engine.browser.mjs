@@ -2,7 +2,7 @@
  * TRUE BPHS SHADBALA — production browser engine.
  *
  * Astronomy:
- *   - Swiss Ephemeris 2.10.03 SWIEPH `.se1` files covering civil years 600–2999.
+ *   - Swiss Ephemeris 2.10.03 SWIEPH `.se1` files covering civil years 1–3599.
  *   - Swiss local `.se1` geometric true geocentric positions for the seven chart grahas.
  *   - Swiss J2000 geometric vectors transformed to the selected IAU-1976/Owen mean ecliptic/equator-of-date frame; declinations, solar time and houses use that same frame.
  *   - Rahu/Ketu are the Swiss mean lunar node and its exact opposite.
@@ -62,8 +62,8 @@ const DAY_MS = 86400000;
 const JD_UNIX_EPOCH = 2440587.5;
 const RAD = Math.PI / 180;
 const DEG = 180 / Math.PI;
-const YEAR_MIN = 600;
-const YEAR_MAX = 2999;
+const YEAR_MIN = 1;
+const YEAR_MAX = 3599;
 const FRAME_ID = 'SWISS_GEOMETRIC_SELECTED_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V2';
 const CHESHTA_FRAME_ID = FRAME_ID;
 const EQUATORIAL_FRAME_ID = 'SWISS_GEOMETRIC_SELECTED_MEAN_EQUATOR_OF_DATE_V2';
@@ -117,7 +117,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   if (year < YEAR_MIN || year > YEAR_MAX ||
       civil.getUTCFullYear() !== year || civil.getUTCMonth() !== month-1 ||
       civil.getUTCDate() !== day) {
-    throw new RangeError('TRUE BPHS Swiss engine supports Gregorian natal dates 600–2999');
+    throw new RangeError('TRUE BPHS Swiss engine supports Gregorian natal dates 1–3599');
   }
   if (hour > 23) throw new RangeError('Birth time hour must be 00–23');
   if (!finite(latitude) || latitude < -90 || latitude > 90 ||
@@ -365,12 +365,12 @@ export async function createTrueBphsShadbalaSwissEngine() {
   const swe=await getSwe();
   swe.setSiderealLahiri();
   const expectedEpheFiles=[
-    'sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
-    'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1'
+    'sepl_00.se1','semo_00.se1','sepl_06.se1','semo_06.se1','sepl_12.se1','semo_12.se1',
+    'sepl_18.se1','semo_18.se1','sepl_24.se1','semo_24.se1','sepl_30.se1','semo_30.se1'
   ];
   const loadedTables=Object.freeze([...(swe.loadedEphemerisFiles||[])]);
   if(expectedEpheFiles.some(name=>!loadedTables.includes(name))){
-    fail('Swiss Ephemeris requires all eight .se1 files covering civil years 600–2999');
+    fail('Swiss Ephemeris requires all twelve .se1 files covering civil years 1–3599');
   }
   const eph={
     deltat(jdUt){
@@ -425,7 +425,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
   return Object.freeze({
     engine:'TRUE_BPHS_SHADBALA_SWISS_EPHE',
     version:'1.0.0-swiss-se1',
-    supportedCivilYears:Object.freeze([600,2999]),
+    supportedCivilYears:Object.freeze([1,3599]),
     sourceEphemeris:'Swiss Ephemeris 2.10.03 SWIEPH .se1',
     swissPackageVersion:'2.10.03',
     loadedTables,
@@ -435,7 +435,7 @@ export async function createTrueBphsShadbalaSwissEngine() {
     researchOnly:false,
     async trueLongitudesAtTt(jdTt) {
       if(!finite(jdTt)||jdTt<julday(YEAR_MIN,1,1,0)||jdTt>=julday(YEAR_MAX+1,1,1,0))
-        throw new RangeError('A TT Julian Day within calendar years 600–2999 is required');
+        throw new RangeError('A TT Julian Day within calendar years 1–3599 is required');
       const effectiveLahiriOffsetDegrees=effectiveLahiriSiderealOffsetDegrees(swiss.swe,jdTt);
       if(!finite(effectiveLahiriOffsetDegrees)) fail('Effective Lahiri offset at the requested TT epoch is unavailable');
       const lahiriAyanamsaDegrees=effectiveLahiriOffsetDegrees;
@@ -719,5 +719,5 @@ export const TRUE_BPHS_SHADBALA_METADATA=Object.freeze({
   fiveGrahaSheeghroccheyaSource:'Swiss same-planet heliocentric osculating aphelion direction; J2000-to-date precession and Effective Lahiri conversion',
   productionIntegrationAllowed:true,
   classicalCertificationDefault:false,
-  scope:Object.freeze({startYear:600,endYear:2999,grahas:7,components:6})
+  scope:Object.freeze({startYear:1,endYear:3599,grahas:7,components:6})
 });

@@ -58,8 +58,8 @@ export function bindBirthOffsetUI(root){
       return null;
     }
     const year=Number(date.slice(0,4));
-    if(!Number.isInteger(year)||year<600||year>2999){
-      statusKind='error';statusError='Supported birth years are 600–2999.';renderStatus();
+    if(!Number.isInteger(year)||year<1||year>3599){
+      statusKind='error';statusError='Supported birth years are 1–3599.';renderStatus();
       return null;
     }
     if(!zone){

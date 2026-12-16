@@ -1,3 +1,4 @@
+import './date-utc-fix.js';
 import {offsetMinutesAt} from './offline/places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import {formatCalendarDate as formatDisplayDate,parseCalendarDate as parseDisplayDate,formatCalendarTime as formatDisplayTime,parseCalendarTime as parseDisplayTime,maskCalendarDate,maskCalendarTime} from './calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 
@@ -223,19 +224,19 @@ function input(date,updateOffset=true,time='12:00'){
   if(host.dataset.placeOutsideBound!=='1'){host.dataset.placeOutsideBound='1';document.addEventListener('pointerdown',e=>{const b=document.getElementById('calPlaceResults'),i=document.getElementById('calPlace');if(b&&i&&e.target!==i&&!b.contains(e.target)){b.replaceChildren();b.classList.remove('is-open')}},{passive:true});}
  }
  // Keep the three-result summary immediately after Travel Shoolam and the Kari/Thaniya day flags.
- function shell(){host.innerHTML=`<div id="calMonth"></div><section id="calEvents" class="cal-events-section smv-css-island" aria-live="polite"></section><section class="cal-input-zone" aria-label="${L('Daily reading inputs','தினசரி பலன் உள்ளீடுகள்')}"><div class="cal-controls"><div class="cal-date-time-fields"><label>${L('Date','தேதி')}<input id="calDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{3,4}" value="${formatDisplayDate(selected)}"></label><label>${L('Time','நேரம்')}<span class="cal-time-entry-controls"><input id="calTime" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="hh:mm:ss" pattern="(0[1-9]|1[0-2]):[0-5][0-9]:[0-5][0-9]" value="${formatDisplayTime(selectedTime).split(' ')[0]}"><select id="calTimePeriod" aria-label="${L('AM or PM','காலை அல்லது மாலை')}"><option value="AM" ${formatDisplayTime(selectedTime).endsWith('AM')?'selected':''}>AM</option><option value="PM" ${formatDisplayTime(selectedTime).endsWith('PM')?'selected':''}>PM</option></select></span></label></div><label>${L('Moon Sign','சந்திர ராசி')}<select id="calRasi">${signs.map((s,i)=>`<option value="${i}" ${i===+cfg.rasi?'selected':''}>${s[ta()?1:0]}</option>`).join('')}</select></label><label>${L('Nakshatra','நட்சத்திரம்')}<select id="calStar"></select></label><label>${L('Nakshatra Pada','நட்சத்திர பாதம்')}<select id="calStarPada"></select></label><button type="button" id="calToday">${L('Today','இன்று')}</button></div><details class="cal-location"><summary>${L('Location','இடம்')}: ${esc(cfg.place)} · UTC ${(+cfg.offset/60>=0?'+':'')+ +cfg.offset/60}</summary><form id="calLocation"><label class="cal-place-label">${L('Place','இடம்')}<span class="cal-place-search"><input id="calPlace" name="place" value="${esc(cfg.place)}" required maxlength="80"><span id="calPlaceResults" class="cal-place-results" role="listbox"></span></span></label><label>${L('Latitude','அட்சரேகை')}<input id="calLat" name="lat" type="number" min="-89" max="89" step="any" value="${cfg.lat}" required></label><label>${L('Longitude','தீர்க்கரேகை')}<input id="calLon" name="lon" type="number" min="-180" max="180" step="any" value="${cfg.lon}" required></label><label>UTC ${L('hours','மணி')}<input id="calOffset" name="offset" type="number" min="-12" max="14" step=".25" value="${+cfg.offset/60}" required></label><button>${L('Apply location','இடத்தைப் பயன்படுத்து')}</button><button type="button" id="calGeo">${L('Use my location','என் இருப்பிடம்')}</button></form></details><p id="calStatus" role="status"></p></section><section id="calDateDetails" class="cal-date-details" aria-label="${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}"><header class="cal-date-details-head smv-css-island"><div><h3 class="cal-date-details-title">${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}</h3></div></header><div id="calPanchangSource" hidden aria-hidden="true"></div><div id="calDateDetailsExtra"></div><div id="calMuhurtaLagna" class="cal-muhurta-lagna-section" aria-live="polite"></div><section id="calPanchangActivities" class="cal-panchang-activities-section smv-css-island" aria-live="polite"></section><section id="calMuhurthamPlanner" class="cal-muhurtham-planner smv-css-island" aria-label="${L('New Muhurtham','புதிய முகூர்த்தம்')}"></section><section id="calChandrashtamaSection" class="cal-chandrashtama-section smv-css-island"></section><section id="calPanchaPakshi" class="cal-pancha-pakshi smv-css-island"></section><div id="calDaily"></div></section>`;
+ function shell(){host.innerHTML=`<div id="calMonth"></div><section id="calEvents" class="cal-events-section smv-css-island" aria-live="polite"></section><section class="cal-input-zone" aria-label="${L('Daily reading inputs','தினசரி பலன் உள்ளீடுகள்')}"><div class="cal-controls"><div class="cal-date-time-fields"><label>${L('Date','தேதி')}<input id="calDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{1,4}" value="${formatDisplayDate(selected)}"></label><label>${L('Time','நேரம்')}<span class="cal-time-entry-controls"><input id="calTime" type="text" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="HH:MM:SS" pattern="([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]" value="${formatDisplayTime(selectedTime)}"></span></label></div><label>${L('Moon Sign','சந்திர ராசி')}<select id="calRasi">${signs.map((s,i)=>`<option value="${i}" ${i===+cfg.rasi?'selected':''}>${s[ta()?1:0]}</option>`).join('')}</select></label><label>${L('Nakshatra','நட்சத்திரம்')}<select id="calStar"></select></label><label>${L('Nakshatra Pada','நட்சத்திர பாதம்')}<select id="calStarPada"></select></label><button type="button" id="calToday">${L('Today','இன்று')}</button></div><details class="cal-location"><summary>${L('Location','இடம்')}: ${esc(cfg.place)} · UTC ${(+cfg.offset/60>=0?'+':'')+ +cfg.offset/60}</summary><form id="calLocation"><label class="cal-place-label">${L('Place','இடம்')}<span class="cal-place-search"><input id="calPlace" name="place" value="${esc(cfg.place)}" required maxlength="80"><span id="calPlaceResults" class="cal-place-results" role="listbox"></span></span></label><label>${L('Latitude','அட்சரேகை')}<input id="calLat" name="lat" type="number" min="-89" max="89" step="any" value="${cfg.lat}" required></label><label>${L('Longitude','தீர்க்கரேகை')}<input id="calLon" name="lon" type="number" min="-180" max="180" step="any" value="${cfg.lon}" required></label><label>UTC ${L('hours','மணி')}<input id="calOffset" name="offset" type="number" min="-12" max="14" step=".25" value="${+cfg.offset/60}" required></label><button>${L('Apply location','இடத்தைப் பயன்படுத்து')}</button><button type="button" id="calGeo">${L('Use my location','என் இருப்பிடம்')}</button></form></details><p id="calStatus" role="status"></p></section><section id="calDateDetails" class="cal-date-details" aria-label="${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}"><header class="cal-date-details-head smv-css-island"><div><h3 class="cal-date-details-title">${L('Daily Panchang','தினசரி பஞ்சாங்கம்')}</h3></div></header><div id="calPanchangSource" hidden aria-hidden="true"></div><div id="calDateDetailsExtra"></div><div id="calMuhurtaLagna" class="cal-muhurta-lagna-section" aria-live="polite"></div><section id="calPanchangActivities" class="cal-panchang-activities-section smv-css-island" aria-live="polite"></section><section id="calMuhurthamPlanner" class="cal-muhurtham-planner smv-css-island" aria-label="${L('New Muhurtham','புதிய முகூர்த்தம்')}"></section><section id="calChandrashtamaSection" class="cal-chandrashtama-section smv-css-island"></section><section id="calPanchaPakshi" class="cal-pancha-pakshi smv-css-island"></section><div id="calDaily"></div></section>`;
  syncBirthSelectors();
  bindPlaceSearch();
  let dateInputTimer=0,timeInputTimer=0;
- const commitDate=()=>{const parsed=parseDisplayDate($('#calDate').value);if(!parsed){$('#calStatus').textContent=L('Enter a valid date as DD/MM/YYYY (years 600–2999).','சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும் (ஆண்டுகள் 600–2999).');return false;}if(parsed===selected){$('#calDate').value=formatDisplayDate(selected);return true;}liveMode=false;selected=parsed;$('#calDate').value=formatDisplayDate(selected);$('#calTime').disabled=false;loadFrom('#calDate');return true;};
+ const commitDate=()=>{const parsed=parseDisplayDate($('#calDate').value);if(!parsed){$('#calStatus').textContent=L('Enter a valid date as DD/MM/YYYY (years 1–3599).','சரியான தேதியை DD/MM/YYYY வடிவில் உள்ளிடவும் (ஆண்டுகள் 1–3599).');return false;}if(parsed===selected){$('#calDate').value=formatDisplayDate(selected);return true;}liveMode=false;selected=parsed;$('#calDate').value=formatDisplayDate(selected);$('#calTime').disabled=false;loadFrom('#calDate');return true;};
  $('#calDate').oninput=()=>{const el=$('#calDate'),start=el.selectionStart,prior=el.value;el.value=maskCalendarDate(prior);const delta=el.value.length-prior.length;try{el.setSelectionRange(Math.max(0,start+delta),Math.max(0,start+delta));}catch{}clearTimeout(dateInputTimer);if(parseDisplayDate(el.value))dateInputTimer=setTimeout(commitDate,180);};
  $('#calDate').onchange=()=>{clearTimeout(dateInputTimer);if(!commitDate())$('#calDate').value=formatDisplayDate(selected);};
- const commitTime=()=>{const parsed=parseDisplayTime($('#calTime').value+' '+$('#calTimePeriod').value);if(!parsed){$('#calStatus').textContent=L('Enter time as hh:mm:ss and select AM/PM.','நேரத்தை hh:mm:ss வடிவில் உள்ளிட்டு AM/PM தேர்வு செய்யவும்.');return false;}if(parsed===selectedTime){const shown=formatDisplayTime(selectedTime).split(' ');$('#calTime').value=shown[0];$('#calTimePeriod').value=shown[1];return true;}liveMode=false;selectedTime=parsed;const shown=formatDisplayTime(selectedTime).split(' ');$('#calTime').value=shown[0];$('#calTimePeriod').value=shown[1];loadFrom('#calTime');return true;};
+ const commitTime=()=>{const parsed=parseDisplayTime($('#calTime').value);if(!parsed){$('#calStatus').textContent=L('Enter time as HH:MM:SS (24-hour).','நேரத்தை HH:MM:SS வடிவில் உள்ளிட்டு AM/PM தேர்வு செய்யவும்.');return false;}if(parsed===selectedTime){$('#calTime').value=formatDisplayTime(selectedTime);return true;}liveMode=false;selectedTime=parsed;$('#calTime').value=formatDisplayTime(selectedTime);loadFrom('#calTime');return true;};
  $('#calTime').oninput=()=>{const el=$('#calTime'),start=el.selectionStart,prior=el.value;el.value=maskCalendarTime(prior);const delta=el.value.length-prior.length;try{el.setSelectionRange(Math.max(0,start+delta),Math.max(0,start+delta));}catch{}clearTimeout(timeInputTimer);if(/^\d{2}:\d{2}:\d{2}$/.test(el.value))timeInputTimer=setTimeout(commitTime,180);};
  $('#calTime').onchange=()=>{clearTimeout(timeInputTimer);if(!commitTime())return;};
- $('#calTimePeriod').oninput=commitTime;
- $('#calTimePeriod').onchange=commitTime;
- $('#calToday').onclick=()=>{const now=localNow();liveMode=true;selected=now.slice(0,10);selectedTime=now.slice(11,19);$('#calDate').value=formatDisplayDate(selected);$('#calTime').value=formatDisplayTime(selectedTime).split(' ')[0];$('#calTimePeriod').value=formatDisplayTime(selectedTime).split(' ')[1];$('#calTime').disabled=false;loadFrom('.cal-controls')};
+ 
+ 
+ $('#calToday').onclick=()=>{const now=localNow();liveMode=true;selected=now.slice(0,10);selectedTime=now.slice(11,19);$('#calDate').value=formatDisplayDate(selected);$('#calTime').value=formatDisplayTime(selectedTime);$('#calTime').disabled=false;loadFrom('.cal-controls')};
  $('#calRasi').onchange=()=>{liveMode=false;changeBirthRasi()};$('#calStar').onchange=()=>{liveMode=false;changeBirthStar()};$('#calStarPada').onchange=()=>{liveMode=false;settings()};
  $('#calLocation').onsubmit=e=>{
   e.preventDefault();const f=new FormData(e.target);
@@ -270,7 +271,7 @@ function input(date,updateOffset=true,time='12:00'){
  function supportedDate(value){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(value||'')))return false;
   const year=Number(value.slice(0,4)),parsed=new Date(value+'T12:00:00Z');
-  return year>=600&&year<=2999&&!Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
+  return year>=1&&year<=3599&&!Number.isNaN(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;
  }
  function renderMonth(){
   if(!month)return;
@@ -287,7 +288,7 @@ function input(date,updateOffset=true,time='12:00'){
    return '<option value="'+(i+1)+'" '+(i+1===m?'selected':'')+'>'+esc(name)+'</option>';
   }).join('');
   const titleHtml='<div class="cal-month-title"><button type="button" data-month="-1" aria-label="'+L('Previous month','முந்தைய மாதம்')+'">‹</button><button type="button" class="cal-month-current" data-open-jump aria-expanded="false" aria-controls="calMonthJump"><strong>'+esc(monthTitle)+'</strong>'+(solarTitle?'<small>'+esc(solarTitle)+'</small>':'')+'</button><button type="button" data-month="1" aria-label="'+L('Next month','அடுத்த மாதம்')+'">›</button></div>';
-  const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="'+formatDisplayDate(selected)+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="600" max="2999" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
+  const jumpHtml='<div class="cal-month-jump" id="calMonthJump" hidden><div class="cal-jump-year-actions"><button type="button" data-year="-1">'+L('Previous Year','முந்தைய ஆண்டு')+'</button><button type="button" data-year="1">'+L('Next Year','அடுத்த ஆண்டு')+'</button></div><div class="cal-jump-date-row"><label>'+L('Date','தேதி')+'<input id="calJumpDate" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" value="'+formatDisplayDate(selected)+'"></label><button type="button" data-jump-date>'+L('Go to Date','தேதிக்குச் செல்ல')+'</button></div><div class="cal-jump-month-row"><label>'+L('Month','மாதம்')+'<select id="calJumpMonth">'+monthOptions+'</select></label><label>'+L('Year','ஆண்டு')+'<input id="calJumpYear" type="number" min="1" max="3599" step="1" value="'+y+'"></label><button type="button" data-jump-month>'+L('Go','செல்')+'</button></div><button type="button" class="cal-jump-close" data-close-jump>'+L('Close','மூடு')+'</button></div>';
   const cells=month.map(d=>{
    const generatedEvents=d.events.map(e=>e.name).filter(name=>!isOffGazetteDate2027(d.date,name));
    const names=uniqueObservances([...holidays(d.date),...festivalObservances(d.date),...generatedEvents]);
@@ -309,17 +310,17 @@ function input(date,updateOffset=true,time='12:00'){
   const applyDate=(date,anchor)=>{
    if(!supportedDate(date)){
     const status=$('#calStatus');
-    if(status)status.textContent=L('Choose a date from 600 to 2999.','600 முதல் 2999 வரையிலான தேதியைத் தேர்வு செய்யவும்.');
+    if(status)status.textContent=L('Choose a date from 1 to 3599.','1 முதல் 3599 வரையிலான தேதியைத் தேர்வு செய்யவும்.');
     return;
    }
-   if(date!==selected){liveMode=false;selectedTime='';const timeControl=$('#calTime');if(timeControl){timeControl.value='06:00:00';$('#calTimePeriod').value='AM';timeControl.disabled=false;}}
+   if(date!==selected){liveMode=false;selectedTime='';const timeControl=$('#calTime');if(timeControl){timeControl.value='06:00:00';timeControl.disabled=false;}}
    selected=date;$('#calDate').value=formatDisplayDate(date);load(anchor);
   };
   const shiftMonth=delta=>{
    const current=selected.split('-').map(Number);
    const total=current[0]*12+current[1]-1+delta;
    const nextYear=Math.floor(total/12),nextMonth=((total%12)+12)%12+1;
-   if(nextYear<600||nextYear>2999)return;
+   if(nextYear<1||nextYear>3599)return;
    applyDate(dateInMonth(nextYear,nextMonth,current[2]),viewportAnchor('.cal-month-title'));
   };
   $('#calMonth').querySelectorAll('[data-date]').forEach(button=>button.onclick=()=>{
@@ -337,12 +338,12 @@ function input(date,updateOffset=true,time='12:00'){
    const yearInput=$('#calJumpYear'),monthInput=$('#calJumpMonth');
    if(!yearInput.checkValidity()||!monthInput.checkValidity())return;
    const nextYear=Number(yearInput.value),nextMonth=Number(monthInput.value);
-   if(nextYear<600||nextYear>2999||nextMonth<1||nextMonth>12)return;
+   if(nextYear<1||nextYear>3599||nextMonth<1||nextMonth>12)return;
    applyDate(dateInMonth(nextYear,nextMonth,Number(selected.slice(8,10))),viewportAnchor('.cal-month-title'));
   };
   panel.querySelectorAll('[data-year]').forEach(button=>button.onclick=()=>{
    const nextYear=Number($('#calJumpYear').value)+Number(button.dataset.year);
-   if(nextYear<600||nextYear>2999)return;
+   if(nextYear<1||nextYear>3599)return;
    $('#calJumpYear').value=String(nextYear);
    applyDate(dateInMonth(nextYear,Number($('#calJumpMonth').value),Number(selected.slice(8,10))),viewportAnchor('.cal-month-title'));
   });
@@ -1092,7 +1093,7 @@ function input(date,updateOffset=true,time='12:00'){
    selectedTime=liveNow.slice(11,19);
    const dateControl=$('#calDate'),timeControl=$('#calTime');
    if(dateControl)dateControl.value=formatDisplayDate(selected);
-   if(timeControl){timeControl.value=formatDisplayTime(selectedTime).split(' ')[0];$('#calTimePeriod').value=formatDisplayTime(selectedTime).split(' ')[1];timeControl.disabled=false;}
+   if(timeControl){timeControl.value=formatDisplayTime(selectedTime);timeControl.disabled=false;}
   }
   const request=++dayRequest,requestedDate=selected,key=selected.slice(0,7);liveSelectorRequest++;
   // Live mode follows the current local clock. A newly selected manual date is a sunrise snapshot.
@@ -1119,7 +1120,7 @@ function input(date,updateOffset=true,time='12:00'){
    if(request!==dayRequest)return;
    daily=resultDay;
    const timeControl=$('#calTime');
-   if(timeControl){timeControl.value=formatDisplayTime(initialTime).split(' ')[0];$('#calTimePeriod').value=formatDisplayTime(initialTime).split(' ')[1];timeControl.disabled=false;}
+   if(timeControl){timeControl.value=formatDisplayTime(initialTime);timeControl.disabled=false;}
    $('#calStatus').textContent=`${cfg.place} · ${formatDisplayDate(requestedDate)} · ${daily.en.t.requested.time} · UTC ${+dayInput.utcOffsetMinutes/60}`;
    renderDaily();
    // Start the month scan only after the first daily result is painted. The
@@ -1171,12 +1172,12 @@ function input(date,updateOffset=true,time='12:00'){
   if(liveMode){
    if(selected!==date){
     selected=date;selectedTime=time;
-    $('#calDate').value=formatDisplayDate(date);$('#calTime').value=formatDisplayTime(time).split(' ')[0];$('#calTimePeriod').value=formatDisplayTime(time).split(' ')[1];$('#calTime').disabled=false;
+    $('#calDate').value=formatDisplayDate(date);$('#calTime').value=formatDisplayTime(time);$('#calTime').disabled=false;
     lastDate=date;load();return;
    }
    if(selectedTime!==time){
     selectedTime=time;
-    $('#calTime').value=formatDisplayTime(time).split(' ')[0];$('#calTimePeriod').value=formatDisplayTime(time).split(' ')[1];$('#calTime').disabled=false;
+    $('#calTime').value=formatDisplayTime(time);$('#calTime').disabled=false;
     refreshLiveMoonSelectors(date,time);
    }
    updateHora();
@@ -1187,7 +1188,7 @@ function input(date,updateOffset=true,time='12:00'){
   }
   if(lastDate!==date&&selected===lastDate){
    selected=date;selectedTime='';liveMode=false;
-   $('#calDate').value=formatDisplayDate(date);$('#calTime').value='06:00:00';$('#calTimePeriod').value='AM';$('#calTime').disabled=false;
+   $('#calDate').value=formatDisplayDate(date);$('#calTime').value='06:00:00';$('#calTime').disabled=false;
    lastDate=date;load();
   }else{
    updateHora();

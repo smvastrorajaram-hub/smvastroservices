@@ -40,7 +40,7 @@ function validDate(value, label) {
     throw new RangeError(label + ' is not a valid Gregorian date.');
   }
   const year = Number(text.slice(0,4));
-  if (year < 600 || year > 2999) throw new RangeError(label + ' is outside Swiss Ephemeris years 600–2999.');
+  if (year < 1 || year > 3599) throw new RangeError(label + ' is outside Swiss Ephemeris years 1–3599.');
   return text;
 }
 function parseTime(value) {

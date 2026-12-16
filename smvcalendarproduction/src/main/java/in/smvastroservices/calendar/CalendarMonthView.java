@@ -50,6 +50,7 @@ final class CalendarMonthView {
                     ? new String[]{"SU", "MO", "TU", "WE", "TH", "FR", "SA"}
                     : new String[]{"ஞா", "தி", "செ", "பு", "வி", "வெ", "ச"};
             GregorianCalendar calendar = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
+        calendar.setGregorianChange(new java.util.Date(Long.MIN_VALUE));
             calendar.clear();
             calendar.set(year, month - 1, 1);
             int firstWeekday = calendar.get(Calendar.DAY_OF_WEEK) - 1;

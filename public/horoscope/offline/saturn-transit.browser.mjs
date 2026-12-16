@@ -52,7 +52,7 @@ function validCivilDate(date) {
   const match = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return false;
   const [year, month, day] = match.slice(1).map(Number);
-  if (year < 600 || year > 2999 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  if (year < 1 || year > 3599 || month < 1 || month > 12 || day < 1 || day > 31) return false;
   const value = new Date(0);
   value.setUTCFullYear(year, month - 1, day);
   return value.getUTCFullYear() === year &&
@@ -61,7 +61,7 @@ function validCivilDate(date) {
 }
 
 function localTimestamp(date, time, offsetMinutes) {
-  if (!validCivilDate(date)) throw new RangeError('தேதி 600–2999 வரம்பில் சரியாக இருக்க வேண்டும்.');
+  if (!validCivilDate(date)) throw new RangeError('தேதி 1–3599 வரம்பில் சரியாக இருக்க வேண்டும்.');
   const match = String(time || '').match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?$/);
   if (!match) throw new RangeError('நேரம் HH:MM:SS வடிவில் சரியாக இருக்க வேண்டும்.');
   const hour = Number(match[1]), minute = Number(match[2]);
@@ -116,7 +116,7 @@ async function saturnLongitudeAt(timestamp) {
     const utc = new Date(Number(key) * 1000);
     const date = utc.toISOString().slice(0, 10);
     const year = Number(date.slice(0, 4));
-    if (year < 600 || year > 2999) throw new RangeError('சனி கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+    if (year < 1 || year > 3599) throw new RangeError('சனி கோச்சாரக் கணக்கீடு 1–3599 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
     const swe = await sweForDate(date);
     swe.setSiderealLahiri();
     const jd = swe.utcToJd(
@@ -160,7 +160,7 @@ async function findSignBoundary(referenceTs, targetSign, direction) {
   for (let day = SEARCH_STEP_MS / DAY_MS; day <= MAX_SEARCH_DAYS; day += SEARCH_STEP_MS / DAY_MS) {
     const probe = referenceTs + direction * day * DAY_MS;
     const year = new Date(probe).getUTCFullYear();
-    if (year < 600 || year > 2999) break;
+    if (year < 1 || year > 3599) break;
     if (await signAt(probe) !== targetSign) {
       outsideTs = probe;
       break;
@@ -204,7 +204,7 @@ export function assembleSaturnTransitPeriods({pastBoundaries=[],pastSigns=[],fut
   const pastCount=Math.max(0,Math.min(MAX_TRANSIT_PERIODS_EACH_SIDE,pastBoundaries.length-1,pastSigns.length-1));
   for(let i=pastCount;i>=1;i--)add(pastSigns[i],pastBoundaries[i],pastBoundaries[i-1],false);
   // Preserve the present Saturn sign at either supported-range edge, even when
-  // one of its ingress boundaries falls outside years 600–2999.
+  // one of its ingress boundaries falls outside years 1–3599.
   if(pastSigns.length)add(pastSigns[0],pastBoundaries[0]??null,futureBoundaries[0]??null,true);
   const futureCount=Math.max(0,Math.min(MAX_TRANSIT_PERIODS_EACH_SIDE,futureBoundaries.length-1,futureSigns.length-1));
   for(let i=1;i<=futureCount;i++)add(futureSigns[i],futureBoundaries[i-1],futureBoundaries[i],false);
@@ -291,7 +291,7 @@ async function collectTransitBoundaries(referenceTs,initialSign,direction,janmaR
     }
     cursor=boundary+(direction<0?-1_000:1_000);
     const year=new Date(cursor).getUTCFullYear();
-    if(year<600||year>2999)break;
+    if(year<1||year>3599)break;
     currentSign=await signAt(cursor);
     signs.push(currentSign);
     if(step%16===15)await new Promise(resolve=>setTimeout(resolve,0));

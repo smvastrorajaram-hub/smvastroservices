@@ -136,7 +136,7 @@ public final class NativeCalendarActivity extends Activity {
                         return;
                     }
                     runtime = value;
-                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
+                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 1–3599");
                     refreshCalculateEnabled();
                     loadCatalog();
                     // A saved live-mode session must refresh the date/time to the current moment.
@@ -181,9 +181,9 @@ public final class NativeCalendarActivity extends Activity {
 
         LinearLayout inputs = NativeUi.addSectionCard(page, this, "உள்ளீடுகள் / Inputs");
         String today = formatNow("dd/MM/yyyy", DEFAULT_TIMEZONE);
-        String currentTime = formatNow("hh:mm:ss a", DEFAULT_TIMEZONE).toUpperCase(Locale.US);
+        String currentTime = formatNow("HH:mm:ss", DEFAULT_TIMEZONE);
         date = field(inputs, "தேதி / Date (DD/MM/YYYY)", today);
-        time = field(inputs, "நேரம் / Time (hh:mm:ss AM/PM)", currentTime);
+        time = field(inputs, "நேரம் / Time (HH:MM:SS, 24 hrs)", currentTime);
         date.setInputType(InputType.TYPE_CLASS_NUMBER);
         time.setInputType(InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
         NativeInputParser.attachDateMask(date);
@@ -300,7 +300,7 @@ public final class NativeCalendarActivity extends Activity {
     private void goLive() {
         String zoneId = timezone == null ? DEFAULT_TIMEZONE : timezone.getText().toString().trim();
         date.setText(formatNow("dd/MM/yyyy", zoneId));
-        time.setText(formatNow("hh:mm:ss a", zoneId).toUpperCase(Locale.US));
+        time.setText(formatNow("HH:mm:ss", zoneId));
         liveMode = true;
         autoJanma = true;
         useSunrise = false;
@@ -616,7 +616,7 @@ public final class NativeCalendarActivity extends Activity {
         if (liveMode) {
             suppressLiveInputWatcher = true;
             date.setText(formatNow("dd/MM/yyyy", zone));
-            time.setText(formatNow("hh:mm:ss a", zone).toUpperCase(Locale.US));
+            time.setText(formatNow("HH:mm:ss", zone));
             suppressLiveInputWatcher = false;
         }
         refreshCalculateEnabled();
@@ -768,7 +768,7 @@ public final class NativeCalendarActivity extends Activity {
 
     private void applyReportState(JSONObject result) {
         String resolvedTime = result.optString("time");
-        if (useSunrise && resolvedTime.matches("\\d{2}:\\d{2}(:\\d{2})?")) time.setText(to12(resolvedTime));
+        if (useSunrise && resolvedTime.matches("\\d{2}:\\d{2}(:\\d{2})?")) time.setText(resolvedTime.length() == 5 ? resolvedTime + ":00" : resolvedTime);
         JSONObject janma = result.optJSONObject("janma");
         if (janma != null) {
             janmaRasi = janma.optInt("rasi", janmaRasi);
@@ -1003,8 +1003,9 @@ public final class NativeCalendarActivity extends Activity {
         int y = Integer.parseInt(iso.substring(0, 4)), m = Integer.parseInt(iso.substring(5, 7)), d = Integer.parseInt(iso.substring(8, 10));
         int total = y * 12 + (m - 1) + delta;
         int ny = Math.floorDiv(total, 12), nm = Math.floorMod(total, 12) + 1;
-        if (ny < 600 || ny > 2999) return;
+        if (ny < 1 || ny > 3599) return;
         GregorianCalendar cal = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
+        cal.setGregorianChange(new Date(Long.MIN_VALUE));
         cal.clear();
         cal.set(ny, nm - 1, 1);
         int last = cal.getActualMaximum(Calendar.DAY_OF_MONTH);
@@ -1422,12 +1423,6 @@ public final class NativeCalendarActivity extends Activity {
         return lp;
     }
 
-    private static String to12(String clock) {
-        int h = Integer.parseInt(clock.substring(0, 2));
-        String rest = clock.length() >= 8 ? clock.substring(2, 8) : clock.substring(2, 5) + ":00";
-        return String.format(Locale.US, "%02d", h % 12 == 0 ? 12 : h % 12) + rest + (h >= 12 ? " PM" : " AM");
-    }
-
     private String formatNow(String pattern, String zoneId) {
         String id = zoneId == null || zoneId.trim().isEmpty() ? DEFAULT_TIMEZONE : zoneId.trim();
         TimeZone selectedZone = TimeZone.getTimeZone(id);
@@ -1446,7 +1441,9 @@ public final class NativeCalendarActivity extends Activity {
     private String rootMessage(Throwable error) {
         Throwable value = error;
         while (value.getCause() != null) value = value.getCause();
-        return String.valueOf(value.getMessage());
+        String message = String.valueOf(value.getMessage());
+        int newline = message.indexOf('\n');
+        return (newline < 0 ? message : message.substring(0, newline)).replace("Uncaught Error: ", "");
     }
 
     private void restoreUiState(Bundle state) {

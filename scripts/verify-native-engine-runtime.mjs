@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const nativeDir = path.resolve(process.argv[2] || path.join(root, 'smvnative/build/generated/nativeAssets/native'));
 const files = new Map([
   ['smv-swiss-wasm', 'swisseph.wasm'],
-  ...['06','12','18','24'].flatMap(suffix => [
+  ...['00','06','12','18','24','30'].flatMap(suffix => [
     ['smv-sepl-' + suffix, 'sepl_' + suffix + '.se1'],
     ['smv-semo-' + suffix, 'semo_' + suffix + '.se1']
   ])
@@ -55,7 +55,7 @@ async function runEngine(bundleName, apiName, methodName, input, validate) {
     apiName + ' native API was not exposed');
   const initialized = await api.initialize();
   assert.equal(initialized.mode, 'LOCAL-SWIEPH-WASM');
-  assert.deepEqual(Array.from(initialized.supportedYears), [600, 2999]);
+  assert.deepEqual(Array.from(initialized.supportedYears), [1, 3599]);
   const started = Date.now();
   const result = await api[methodName](input);
   validate(result);

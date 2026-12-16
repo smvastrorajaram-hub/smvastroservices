@@ -386,7 +386,7 @@ function applyTrueBphsResultToChart(chart,result){
     epochJdTdb:result.birth.tdbJd,
     effectiveLahiriOffsetDegrees:result.astronomy?.effectiveLahiriOffsetDegrees,
     frameModel:result.astronomy?.frameModel,
-    supportedCivilYears:[600,2999],
+    supportedCivilYears:[1,3599],
     offlineSwissFallback:result.offlineSwissFallback===true,
     classicalCertified:false
   };

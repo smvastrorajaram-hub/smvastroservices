@@ -28,7 +28,7 @@ function localParts(input,ts,withSeconds=false){
  const offset=tzOffsetAt(input,ts);
  const d=new Date(ts+offset*MIN);
  const p=n=>String(n).padStart(2,'0');
- return {offset,date:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
+ return {offset,date:String(d.getUTCFullYear()).padStart(4,'0')+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
 }
 export function muhurtaTimestampFromLocal(date, clock, offsetMinutes) {
  const dateText=String(date??''),timeText=String(clock??'');

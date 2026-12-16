@@ -1,3 +1,4 @@
+import './date-utc-fix.js';
 import * as Astronomy from 'astronomy-engine';
 import {full as calculateFullHoroscope} from './offline/offline-engine.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
@@ -34,7 +35,7 @@ if (typeof globalThis.setTimeout !== 'function') {
 }
 if (typeof globalThis.clearTimeout !== 'function') globalThis.clearTimeout = () => {};
 
-const EPHEMERIS_SUFFIXES = ['06', '12', '18', '24'];
+const EPHEMERIS_SUFFIXES = ['00', '06', '12', '18', '24', '30'];
 let initialization = null;
 
 async function consume(name) {
@@ -62,7 +63,7 @@ export async function initialize() {
     return {
       runtime: 'androidx-javascriptengine',
       mode: 'LOCAL-SWIEPH-WASM',
-      supportedYears: [600, 2999],
+      supportedYears: [1, 3599],
       ephemerisFiles: Array.from(ephemeris.keys())
     };
   })().catch(error => {

@@ -1,3 +1,4 @@
+import '../../date-utc-fix.js';
 /* Historic birth-time DST conversion using the browser's IANA timezone database.
  * A coordinate alone does not identify a timezone. Caller must supply a verified
  * IANA timezone for international places, or an explicit user-provided UTC offset.
@@ -31,12 +32,13 @@ function civilParts(date, time) {
  const [y,mo,d,h,mi,se]=[+m[1],+m[2],+m[3],+t[1],+t[2],+t[3]||0];
  const utc=Date.UTC(y,mo-1,d,h,mi,se);
  const check=new Date(utc);
- if(y<600||y>2999||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
+ if(y<1||y>3599||h>23||check.getUTCFullYear()!==y||check.getUTCMonth()!==mo-1||check.getUTCDate()!==d)
   throw new RangeError('Invalid birth date or time');
  return {utc,y,mo,d,h,mi,se};
 }
 function zonedSeconds(formatter,milliseconds) {
- const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
+ const p=Object.fromEntries(formatter.formatToParts(new Date(milliseconds)).filter(x=>x.type!=='literal').map(x=>[x.type,x.type==='era'?x.value:Number(x.value)]));
+ if(String(p.era).startsWith('B'))p.year=1-p.year;
  return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
 }
 
@@ -51,7 +53,7 @@ export function standardOffsetMinutesAt(timeZone,year=2027){
  const zone=String(timeZone||'').trim();
  if(!zone)throw new RangeError('Select a valid birth-place timezone');
  const civilYear=Number(year);
- if(!Number.isInteger(civilYear)||civilYear<600||civilYear>2999)throw new RangeError('Standard UTC offset year must be 600–2999');
+ if(!Number.isInteger(civilYear)||civilYear<1||civilYear>3599)throw new RangeError('Standard UTC offset year must be 1–3599');
  if(POSIX_LEGACY_BASE.has(zone))return POSIX_LEGACY_BASE.get(zone);
  const fmt=new Intl.DateTimeFormat('en-US',{
   timeZone:zone,timeZoneName:'long',year:'numeric',month:'2-digit',day:'2-digit',
@@ -89,7 +91,7 @@ export function offsetMinutesAt(timeZone,date,time){
  const c=civilParts(date,time);
  // Resolve the selected IANA zone's per-date civil offset for every supported
  // year, retaining historical local-mean offsets and the zone's seasonal rules.
- const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,era:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.
  const rawClock=String(time);const localClock=String(date)+'T'+(rawClock.length===5?rawClock+':00':rawClock);

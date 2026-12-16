@@ -48,7 +48,7 @@ function pkey(name){const k=String(name||'').trim();return ALIAS[k]||ALIAS[k.toL
 
 /* ---------- dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
-function isoDate(ms){const d=new Date(ms);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+function isoDate(ms){const d=new Date(ms);return String(d.getUTCFullYear()).padStart(4,'0')+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
 function dateInt(ms){const d=new Date(ms);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()}
 function parseBirthMs(chart){
   const b=chart.birth||{};

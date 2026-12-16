@@ -42,7 +42,7 @@ function rotateToEcliptic(vector,jd){
 function frameYearFromJd(jd){return new Date((jd-2440587.5)*86400000).getUTCFullYear();}
 export function selectDe441FrameModel(jd,civilYear=null){
  const year=Number.isInteger(civilYear)?civilYear:frameYearFromJd(jd);
- if(year<600||year>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
+ if(year<1||year>3599)throw new RangeError('DE441 Shadbala supports civil years 1–3599 only.');
  return year>=1799&&year<=2202?'IAU_1976':'OWEN_1990';
 }
 function rotatePosition(vector,jd,model=selectDe441FrameModel(jd)){
@@ -94,7 +94,7 @@ function parseVectorResponse(payload,bodyName,jd){
 export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalThis.fetch,signal,civilYear=null}={}){
  if(!finite(epochTdbJd)||typeof fetchImpl!=='function')throw new TypeError('A finite TDB Julian day and fetch implementation are required');
  const frameYear=Number.isInteger(civilYear)?civilYear:frameYearFromJd(epochTdbJd);
- if(frameYear<600||frameYear>2999)throw new RangeError('DE441 Shadbala supports civil years 600–2999 only.');
+ if(frameYear<1||frameYear>3599)throw new RangeError('DE441 Shadbala supports civil years 1–3599 only.');
  const frameModel=selectDe441FrameModel(epochTdbJd,frameYear);
  const meanObliquityRadians=frameModel==='IAU_1976'?meanObliquityIau76(epochTdbJd):owenMeanObliquityRadians(epochTdbJd);
  const entries=Object.entries(BODIES);
@@ -119,7 +119,7 @@ export async function fetchDe441BarycentricStates(epochTdbJd,{fetchImpl=globalTh
   bodyIds:BODIES,offlineAvailable:false});
 }
 export const DE441_PROVIDER_METADATA=Object.freeze({id:'JPL_HORIZONS_DE441_GEOMETRIC_VECTOR_PROVIDER_PRODUCTION_V1',
- ephemeris:'DE441',coverageRequestedYears:[600,2999],supportedFrameYears:[600,2999],
+ ephemeris:'DE441',coverageRequestedYears:[1,3599],supportedFrameYears:[1,3599],
  frameSelection:'IAU-1976 for civil years 1799–2202 inclusive; Owen 1990 long-term precession and obliquity outside that interval',
  source:'JPL Horizons API',sourceFrame:'ICRF',
  outputFrames:['IAU-1976 mean ecliptic of date','Owen 1990 mean ecliptic of date'],

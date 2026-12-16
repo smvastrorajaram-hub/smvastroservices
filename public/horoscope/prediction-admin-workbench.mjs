@@ -82,7 +82,7 @@ function shell(){
  </section>
  <div class="wb-grid">
   <div><label for="wbName">ஜாதகர் பெயர் / Name</label><input id="wbName" maxlength="80" autocomplete="off"></div>
-  <div><label for="wbDate">பிறந்த தேதி / DOB</label><input id="wbDate" type="date" min="1800-01-01" max="2399-12-31"></div>
+  <div><label for="wbDate">பிறந்த தேதி / DOB</label><input id="wbDate" type="date" min="0001-01-01" max="3599-12-31"></div>
   <div><label for="wbTime">பிறந்த நேரம் / Time</label><input id="wbTime" type="time"></div>
   <div><label for="wbPlace">பிறந்த இடம் / Place</label><input id="wbPlace" autocomplete="off" placeholder="Perambalur, Tamil Nadu"><div class="wb-place-results" data-wb-places></div></div>
   <div><label for="wbLat">Latitude / அட்சரேகை</label><input id="wbLat" type="number" step="any" min="-90" max="90"></div>
@@ -201,7 +201,7 @@ function placeSearch(){
 function collect(){
  const input={name:value('#wbName'),date:value('#wbDate'),time:value('#wbTime'),birthPlace:value('#wbPlace'),lat:Number(value('#wbLat')),lon:Number(value('#wbLon')),utcOffsetMinutes:Number(value('#wbOffset'))*60,language:'ta',houseSystem:'S',height:0};
  const y=Number(input.date.slice(0,4));
- if(!validDate(input.date)||y<1800||y>2399)throw Error('பிறந்த தேதி தவறு அல்லது ஆதரிக்கப்படாத வருடம்.');
+ if(!validDate(input.date)||y<1||y>3599)throw Error('பிறந்த தேதி தவறு அல்லது ஆதரிக்கப்படாத வருடம்.');
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time))throw Error('சரியான பிறந்த நேரம் தேவை.');
  if(input.birthPlace.length<2||value('#wbLat')===''||value('#wbLon')==='')throw Error('பிறந்த இடம் மற்றும் அதன் இரண்டு Coordinates தேவை.');
  if(!Number.isFinite(input.lat)||input.lat< -90||input.lat>90||!Number.isFinite(input.lon)||input.lon< -180||input.lon>180)throw Error('Latitude / Longitude வரம்பு தவறு.');

@@ -16,9 +16,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class NativeInputParser {
-    private static final Pattern DATE = Pattern.compile("^(\\d{2})/(\\d{2})/(\\d{3,4})$");
+    private static final Pattern DATE = Pattern.compile("^(\\d{2})/(\\d{2})/(\\d{1,4})$");
     private static final Pattern TIME_24 = Pattern.compile("^(\\d{1,2}):([0-5]\\d):([0-5]\\d)$");
-    private static final Pattern TIME_12 = Pattern.compile("^(0?[1-9]|1[0-2]):([0-5]\\d):([0-5]\\d)\\s*(AM|PM)$", Pattern.CASE_INSENSITIVE);
 
     private NativeInputParser() {}
 
@@ -27,7 +26,7 @@ public final class NativeInputParser {
         attachMask(field, false);
     }
 
-    /** Adds HH:MM:SS separators and retains an optional AM/PM suffix. */
+    /** Adds HH:MM:SS separators (24-hour clock). */
     public static void attachTimeMask(EditText field) {
         attachMask(field, true);
     }
@@ -39,6 +38,7 @@ public final class NativeInputParser {
             // DD/MM/YYYY separator through the input filter.
             field.setKeyListener(DigitsKeyListener.getInstance("0123456789/"));
         }
+        if (time) field.setKeyListener(DigitsKeyListener.getInstance("0123456789:"));
         final boolean[] changing = {false};
         field.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -60,12 +60,6 @@ public final class NativeInputParser {
                         formatted.append('/');
                     }
                     formatted.append(digits.charAt(i));
-                }
-                if (time && digits.length() == 6) {
-                    String suffix = raw.toUpperCase(Locale.US).replaceAll("[^APM]", "");
-                    if (suffix.startsWith("AM")) formatted.append(" AM");
-                    else if (suffix.startsWith("PM")) formatted.append(" PM");
-                    else if (suffix.equals("A") || suffix.equals("P")) formatted.append(' ').append(suffix);
                 }
                 String next = formatted.toString();
                 if (!next.equals(raw)) {
@@ -127,12 +121,12 @@ public final class NativeInputParser {
 
     private static int[] parseDate(String value) {
         Matcher match = DATE.matcher(value == null ? "" : value.trim());
-        if (!match.matches()) throw new IllegalArgumentException("Date must be DD/MM/YYYY or DD/MM/YYY.");
+        if (!match.matches()) throw new IllegalArgumentException("Date must be DD/MM/YYYY (year 1–3599).");
         int day = Integer.parseInt(match.group(1));
         int month = Integer.parseInt(match.group(2));
         int year = Integer.parseInt(match.group(3));
-        if (year < 600 || year > 2999 || month < 1 || month > 12) {
-            throw new IllegalArgumentException("Supported date range is year 600–2999.");
+        if (year < 1 || year > 3599 || month < 1 || month > 12) {
+            throw new IllegalArgumentException("Supported date range is year 1–3599.");
         }
         boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
         int[] monthDays = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -148,12 +142,6 @@ public final class NativeInputParser {
             if (hour > 23) throw new IllegalArgumentException("24-hour time must be between 00:00:00 and 23:59:59.");
             return new int[]{hour, Integer.parseInt(twentyFour.group(2)), Integer.parseInt(twentyFour.group(3))};
         }
-        Matcher twelve = TIME_12.matcher(raw);
-        if (twelve.matches()) {
-            int hour = Integer.parseInt(twelve.group(1)) % 12;
-            if ("PM".equalsIgnoreCase(twelve.group(4))) hour += 12;
-            return new int[]{hour, Integer.parseInt(twelve.group(2)), Integer.parseInt(twelve.group(3))};
-        }
-        throw new IllegalArgumentException("Time must be hh:mm:ss AM/PM or HH:mm:ss.");
+        throw new IllegalArgumentException("Time must be HH:MM:SS (24-hour).");
     }
 }

@@ -1,3 +1,4 @@
+import '../date-utc-fix.js';
 import {formatIsoCalendarDateParts} from '../calendar-input-format.mjs?v=20261201-calendar-three-digit-iso-v3';
 // Browser port of the exact V10.7 source logic.
 
