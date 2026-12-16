@@ -7,27 +7,27 @@ import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
 import android.widget.EditText;
 
-import java.util.Calendar;
-import java.util.Date;
-import java.util.GregorianCalendar;
+import java.time.DateTimeException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class NativeInputParser {
-    private static final Pattern DATE = Pattern.compile("^(\\d{2})/(\\d{2})/(\\d{3,4})$");
-    private static final Pattern TIME_24 = Pattern.compile("^(\\d{1,2}):([0-5]\\d):([0-5]\\d)$");
-    private static final Pattern TIME_12 = Pattern.compile("^(0?[1-9]|1[0-2]):([0-5]\\d):([0-5]\\d)\\s*(AM|PM)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DATE = Pattern.compile("^(\\d{2})/(\\d{2})/(\\d{1,4})$");
+    private static final Pattern TIME_24 = Pattern.compile("^([01]\\d|2[0-3]):([0-5]\\d):([0-5]\\d)$");
 
     private NativeInputParser() {}
 
-    /** Adds DD/MM/YYYY typing separators while preserving three-digit years. */
+    /** Adds DD/MM/YYYY typing separators while preserving one- through four-digit years. */
     public static void attachDateMask(EditText field) {
         attachMask(field, false);
     }
 
-    /** Adds HH:MM:SS separators and retains an optional AM/PM suffix. */
+    /** Adds HH:MM:SS separators for strict 24-hour time input. */
     public static void attachTimeMask(EditText field) {
         attachMask(field, true);
     }
@@ -60,12 +60,6 @@ public final class NativeInputParser {
                         formatted.append('/');
                     }
                     formatted.append(digits.charAt(i));
-                }
-                if (time && digits.length() == 6) {
-                    String suffix = raw.toUpperCase(Locale.US).replaceAll("[^APM]", "");
-                    if (suffix.startsWith("AM")) formatted.append(" AM");
-                    else if (suffix.startsWith("PM")) formatted.append(" PM");
-                    else if (suffix.equals("A") || suffix.equals("P")) formatted.append(' ').append(suffix);
                 }
                 String next = formatted.toString();
                 if (!next.equals(raw)) {
@@ -104,12 +98,8 @@ public final class NativeInputParser {
         }
         if (!knownZone) throw new IllegalArgumentException("Enter a valid IANA timezone, for example Asia/Kolkata.");
 
-        GregorianCalendar wall = new GregorianCalendar(TimeZone.getTimeZone("UTC"), Locale.US);
-        wall.setGregorianChange(new Date(Long.MIN_VALUE));
-        wall.setLenient(false);
-        wall.clear();
-        wall.set(date[0], date[1] - 1, date[2], time[0], time[1], time[2]);
-        long wallAsUtc = wall.getTimeInMillis();
+        long wallAsUtc = LocalDateTime.of(date[0], date[1], date[2], time[0], time[1], time[2])
+                .toInstant(ZoneOffset.UTC).toEpochMilli();
         int offsetMinutes = TimeZone.getTimeZone(timezoneId).getOffset(wallAsUtc) / 60000;
 
         JSONObject input = new JSONObject();
@@ -127,16 +117,18 @@ public final class NativeInputParser {
 
     private static int[] parseDate(String value) {
         Matcher match = DATE.matcher(value == null ? "" : value.trim());
-        if (!match.matches()) throw new IllegalArgumentException("Date must be DD/MM/YYYY or DD/MM/YYY.");
+        if (!match.matches()) throw new IllegalArgumentException("Date must be DD/MM/YYYY with a 1–4 digit year.");
         int day = Integer.parseInt(match.group(1));
         int month = Integer.parseInt(match.group(2));
         int year = Integer.parseInt(match.group(3));
-        if (year < 600 || year > 2999 || month < 1 || month > 12) {
-            throw new IllegalArgumentException("Supported date range is year 600–2999.");
+        if (year < 0 || year > 3000 || month < 1 || month > 12) {
+            throw new IllegalArgumentException("Supported date range is year 0000–3000.");
         }
-        boolean leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-        int[] monthDays = {31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-        if (day < 1 || day > monthDays[month - 1]) throw new IllegalArgumentException("Invalid calendar date.");
+        try {
+            LocalDate.of(year, month, day);
+        } catch (DateTimeException error) {
+            throw new IllegalArgumentException("Invalid calendar date.", error);
+        }
         return new int[]{year, month, day};
     }
 
@@ -148,12 +140,6 @@ public final class NativeInputParser {
             if (hour > 23) throw new IllegalArgumentException("24-hour time must be between 00:00:00 and 23:59:59.");
             return new int[]{hour, Integer.parseInt(twentyFour.group(2)), Integer.parseInt(twentyFour.group(3))};
         }
-        Matcher twelve = TIME_12.matcher(raw);
-        if (twelve.matches()) {
-            int hour = Integer.parseInt(twelve.group(1)) % 12;
-            if ("PM".equalsIgnoreCase(twelve.group(4))) hour += 12;
-            return new int[]{hour, Integer.parseInt(twelve.group(2)), Integer.parseInt(twelve.group(3))};
-        }
-        throw new IllegalArgumentException("Time must be hh:mm:ss AM/PM or HH:mm:ss.");
+        throw new IllegalArgumentException("Time must use 24-hour HH:MM:SS format.");
     }
 }
