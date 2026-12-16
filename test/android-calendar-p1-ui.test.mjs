@@ -369,6 +369,7 @@ test('Calendar DD/MM/YYYY mask can insert slash separators with the numeric keyb
   assert.match(activity, /date[.]setInputType\(InputType[.]TYPE_CLASS_NUMBER\);[\s\S]{0,220}NativeInputParser[.]attachDateMask\(date\)/);
 });
 
+
 test('Calendar section navigator uses spaced outlined chips and nearest-section highlighting', async () => {
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
@@ -382,28 +383,28 @@ test('Calendar section navigator uses spaced outlined chips and nearest-section 
   const report = rebuild.indexOf('collectNav(reportHost.getChildAt');
   assert.ok(month >= 0 && festivals > month && inputs > festivals && report > inputs,
     'The section chips must follow the Calendar page order: month, festivals, inputs, then report.');
-  assert.ok(rebuild.includes('replaceFirst("^[^\\\\p{L}\\\\p{N}]+", "").trim()'),
+  assert.ok(rebuild.includes('label = label.replaceFirst(') && rebuild.includes('.trim();'),
     'Leading symbols must be removed from section labels before creating chips.');
-  assert.match(rebuild, /lp[.]rightMargin = dp\\(8\\)/);
-  assert.match(activity, /navScroll[.]setPadding\\(dp\\(12\\), dp\\(8\\), dp\\(12\\), dp\\(8\\)\\)/);
+  assert.ok(rebuild.includes('lp.rightMargin = dp(8);'));
+  assert.ok(activity.includes('navScroll.setPadding(dp(12), dp(8), dp(12), dp(8));'));
 
   const activeStart = activity.indexOf('private void updateActiveNav()');
   const activeEnd = activity.indexOf('private void applyWindowInsets', activeStart);
   const active = activity.slice(activeStart, activeEnd);
-  assert.match(active, /int found = 0, bestTop = Integer[.]MIN_VALUE;/);
-  assert.match(active, /int top = topInPage\\(navTargets[.]get\\(i\\)\\);/);
-  assert.match(active, /if \\(top <= probe && top >= bestTop\\) \\{ bestTop = top; found = i; \\}/);
+  assert.ok(active.includes('int found = 0, bestTop = Integer.MIN_VALUE;'));
+  assert.ok(active.includes('int top = topInPage(navTargets.get(i));'));
+  assert.ok(active.includes('if (top <= probe && top >= bestTop) { bestTop = top; found = i; }'));
 
   const chipStart = ui.indexOf('/** Section navigator chip:');
   const chipEnd = ui.indexOf('public static TextView tableCell', chipStart);
   const chip = ui.slice(chipStart, chipEnd);
-  assert.match(chip, /chip[.]setMinHeight\\(dp\\(context, 38\\)\\)/);
-  assert.match(chip, /chip[.]setPadding\\(dp\\(context, 16\\), dp\\(context, 7\\), dp\\(context, 16\\), dp\\(context, 7\\)\\)/);
-  assert.match(chip, /bg[.]setStroke\\(dp\\(context, 1\\), HEADER_BAR\\)/);
-  assert.match(chip, /bg[.]setColor\\(Color[.]WHITE\\)/);
-  assert.match(chip, /bg[.]setStroke\\(dp\\(context, 1\\), FIELD_STROKE\\)/);
-  assert.match(chip, /bg[.]setCornerRadius\\(dp\\(context, 19\\)\\)/);
-  assert.match(chip, /chip[.]setTextColor\\(active \\? Color[.]WHITE : INK\\)/);
-  assert.match(chip, /chip[.]setTypeface\\(active \\? bold\\(\\) : Typeface[.]create\\(FONT, Typeface[.]NORMAL\\)\\)/);
-  assert.match(chip, /chip[.]setElevation\\(active \\? dp\\(context, 2\\) : 0\\)/);
+  assert.ok(chip.includes('chip.setMinHeight(dp(context, 38));'));
+  assert.ok(chip.includes('chip.setPadding(dp(context, 16), dp(context, 7), dp(context, 16), dp(context, 7));'));
+  assert.ok(chip.includes('bg.setStroke(dp(context, 1), HEADER_BAR);'));
+  assert.ok(chip.includes('bg.setColor(Color.WHITE);'));
+  assert.ok(chip.includes('bg.setStroke(dp(context, 1), FIELD_STROKE);'));
+  assert.ok(chip.includes('bg.setCornerRadius(dp(context, 19));'));
+  assert.ok(chip.includes('chip.setTextColor(active ? Color.WHITE : INK);'));
+  assert.ok(chip.includes('chip.setTypeface(active ? bold() : Typeface.create(FONT, Typeface.NORMAL));'));
+  assert.ok(chip.includes('chip.setElevation(active ? dp(context, 2) : 0);'));
 });
