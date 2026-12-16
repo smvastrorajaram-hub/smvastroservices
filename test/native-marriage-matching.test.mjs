@@ -393,10 +393,12 @@ test('All three Marriage Matching tables share aligned screen columns and preser
 
   assert.ok(weightsMethod.includes('new float[]{0.28f, 0.36f, 0.36f}'),
     'Bride/Groom details keep their current three-column proportions');
-  assert.ok(weightsMethod.includes('new float[]{0.30f, 0.30f, 0.40f}'),
-    'Porutham results keep their current three-column proportions');
-  assert.ok(weightsMethod.includes('new float[]{0.14f, 0.32f, 0.20f, 0.34f}'),
-    '15-year overview keeps its current four-column proportions');
+  assert.ok(weightsMethod.includes('new float[]{0.26f, 0.36f, 0.38f}'),
+    'Porutham results screen columns leave room for பொருத்தமில்லை on one line');
+  assert.ok(weightsMethod.includes('new float[]{0.15f, 0.31f, 0.21f, 0.33f}'),
+    '15-year overview screen columns keep the ஆண்டு header and the two-line period on whole words');
+  assert.ok(tableMethod.includes('ViewGroup.LayoutParams.MATCH_PARENT, weight'),
+    'every table cell fills the full row height so the gold grid colour never shows below a short cell');
   assert.ok(weightsMethod.includes('new float[]{0.25f, 0.375f, 0.375f}'));
   assert.ok(weightsMethod.includes('new float[]{0.30f, 0.25f, 0.45f}'));
   assert.ok(weightsMethod.includes('new float[]{0.14f, 0.36f, 0.18f, 0.32f}'),
