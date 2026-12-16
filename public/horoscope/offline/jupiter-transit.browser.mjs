@@ -1,4 +1,5 @@
 import { getSwe, C } from './wasm-provider.mjs';
+import {utcMillisFromParts} from './civil-date.browser.mjs';
 
 const DAY=86_400_000;
 const STEP=DAY;
@@ -23,7 +24,7 @@ async function stateAt(timestamp){
   if(sampleCache.has(key))return sampleCache.get(key);
   const utc=new Date(Number(key)*1000);
   const year=utc.getUTCFullYear();
-  if(year<600||year>2999)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+  if(year<0||year>3000)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 0000–3000 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
   const swe=await providerFor(timestamp);
   swe.setSiderealLahiri();
   const jd=swe.utcToJd(year,utc.getUTCMonth()+1,utc.getUTCDate(),utc.getUTCHours(),utc.getUTCMinutes(),utc.getUTCSeconds()+utc.getUTCMilliseconds()/1000);
@@ -59,9 +60,9 @@ export function classifyJupiterTransitHouse(jupiterLongitude,janmaRasiIndex){
 export async function calculateJupiterFavourablePeriods({nowTimestamp=Date.now(),janmaRasiIndex,lookAheadDays=1460}={}){
   const now=Number(nowTimestamp),janma=Number(janmaRasiIndex);
   if(!Number.isFinite(now)||!Number.isInteger(janma)||janma<0||janma>11)throw new RangeError('குரு கோச்சாரக் காலம் அல்லது ஜென்ம சந்திர ராசி சரியாக இல்லை.');
-  const scanStart=Math.max(Date.UTC(600,0,1),now-420*DAY),scanEnd=Math.min(Date.UTC(3000,0,1)-1000,now+Math.max(365,Number(lookAheadDays)||1460)*DAY);
+  const scanStart=Math.max(utcMillisFromParts(0,1,1),now-420*DAY),scanEnd=Math.min(utcMillisFromParts(3001,1,1)-1000,now+Math.max(365,Number(lookAheadDays)||1460)*DAY);
   const firstYear=new Date(scanStart).getUTCFullYear(),lastYear=new Date(scanEnd).getUTCFullYear();
-  if(firstYear<600||lastYear>2999)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+  if(firstYear<0||lastYear>3000)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 0000–3000 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
   const points=[];
   for(let t=scanStart;t<scanEnd;t+=DAY)points.push(await stateAt(t));
   points.push(await stateAt(scanEnd));
@@ -90,7 +91,7 @@ export async function calculateJupiterTransitEvents({startTimestamp,endTimestamp
   const start=Number(startTimestamp),end=Number(endTimestamp),janma=Number(janmaRasiIndex);
   if(!Number.isFinite(start)||!Number.isFinite(end)||start>=end||!Number.isInteger(janma)||janma<0||janma>11)throw new RangeError('குரு கோச்சாரக் கால எல்லை அல்லது ஜென்ம சந்திர ராசி சரியாக இல்லை.');
   const firstYear=new Date(start).getUTCFullYear(),lastYear=new Date(end).getUTCFullYear();
-  if(firstYear<600||lastYear>2999)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 600–2999 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
+  if(firstYear<0||lastYear>3000)throw new RangeError('குரு கோச்சாரக் கணக்கீடு 0000–3000 ஆண்டுகளுக்குள் மட்டுமே கிடைக்கும்.');
   const points=[];
   for(let t=start;t<end;t+=STEP)points.push(await stateAt(t));
   points.push(await stateAt(end));
