@@ -393,7 +393,7 @@ final class MarriageReport {
             flags.add("hi".equals(level) ? Boolean.TRUE : ("lo".equals(level) ? Boolean.FALSE : null));
         }
         subTitle(body, t("15 ஆண்டுக் கண்ணோட்டம்", "15-year overview"));
-        table(body, rows, flags, 3, new int[]{0, 2});
+        table(body, rows, flags, 3);
         subTitle(body, t("ஆண்டு வாரிப் பலன்கள்", "Year-by-year readings"));
     }
 
@@ -543,26 +543,12 @@ final class MarriageReport {
      * Responsive phone-width table. Each row is a weighted horizontal layout,
      * so every row uses the same column widths even when Tamil text wraps.
      * {@code resultFlags} colours the selected result column: true = green, false = red.
+     * Every cell is stretched to the full height of its row (MATCH_PARENT), so a short cell no longer leaves the
+     * gold grid colour showing below it, and the PDF cell borders line up.
      */
     private static final int TABLE_GRID_LINE = Color.parseColor("#D9B26A");
 
     private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn) {
-        table(card, rows, resultFlags, flagColumn, new int[0]);
-    }
-
-    private static boolean contains(int[] values, int wanted) {
-        if (values == null) return false;
-        for (int value : values) if (value == wanted) return true;
-        return false;
-    }
-
-    /**
-     * {@code centeredColumns} are body columns whose text is centred horizontally (short numbers such as the
-     * year number and the score). Every cell is stretched to the full height of its row (MATCH_PARENT), so a
-     * short cell no longer leaves the gold grid colour showing below it and PDF cell borders line up.
-     */
-    private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn,
-                       int[] centeredColumns) {
         if (rows == null || rows.isEmpty()) return;
         float[] weights = tableWeights(rows.get(0));
         float weightSum = 0f;
@@ -597,10 +583,12 @@ final class MarriageReport {
                 if (screenGrid) {
                     boolean flagCell = resultFlags != null && c == flagColumn;
                     boolean narrowGrid = values.length >= 4;
+                    // 15-year overview: the year number (column 0) and the score (column 2) are short numbers.
+                    boolean numberCell = narrowGrid && (c == 0 || c == 2);
                     // Header and result words are single long Tamil words (ஆண்டு, மதிப்பெண், பொருத்தமில்லை);
                     // slightly smaller type and tighter side padding keep them from breaking in the middle.
                     cell.setTextSize(r == 0 ? (narrowGrid ? 11f : 11.5f) : (flagCell ? 11f : 12f));
-                    cell.setGravity(r == 0 || flagCell || contains(centeredColumns, c)
+                    cell.setGravity(r == 0 || flagCell || numberCell
                             ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
                     cell.setIncludeFontPadding(false);
                     cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
