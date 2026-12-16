@@ -93,7 +93,7 @@ export function offsetMinutesAt(timeZone,date,time){
  const c=civilParts(date,time);
  // Resolve the selected IANA zone's per-date civil offset for every supported
  // year, retaining historical local-mean offsets and the zone's seasonal rules.
- const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const fmt=new Intl.DateTimeFormat('en-US',{timeZone:zone,year:'numeric',era:'short',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
  // For zones changed by 2026e, stale device ICU data otherwise silently
  // produces an hour error. Data is statutory and independent of DST labels.
  const rawClock=String(time);const localClock=String(date)+'T'+(rawClock.length===5?rawClock+':00':rawClock);
