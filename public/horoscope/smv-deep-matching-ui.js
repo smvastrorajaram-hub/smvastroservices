@@ -133,7 +133,7 @@ async function run(detail){
    const row=document.createElement('div');row.className='smv-start';
    row.innerHTML=english
     ? '<label>15-year forecast start date: <input type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" class="smv-start-date"></label><button type="button" class="smv-start-go">Update forecast</button><span>Choose the wedding date when it is known.</span>'
-    : '<label>15 ஆண்டு கணிப்பின் தொடக்க நாள்: <input type="date" class="smv-start-date"></label><button type="button" class="smv-start-go">கணிப்பை மாற்று</button><span>திருமண நாள் தெரிந்தால் அதைத் தேர்ந்தெடுக்கலாம்.</span>';
+    : '<label>15 ஆண்டு கணிப்பின் தொடக்க நாள்: <input type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="DD/MM/YYYY" class="smv-start-date"></label><button type="button" class="smv-start-go">கணிப்பை மாற்று</button><span>திருமண நாள் தெரிந்தால் அதைத் தேர்ந்தெடுக்கலாம்.</span>';
    section.insertBefore(row,out);
    const startField=row.querySelector('.smv-start-date');
    startField.addEventListener('input',()=>maskForecastDate(startField));
