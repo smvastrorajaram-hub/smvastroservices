@@ -4,6 +4,8 @@
  * assigns the month in force at local sunrise. This module is not imported
  * by Horoscope calculations.
  */
+import {utcMillisFromParts} from './offline/civil-date.browser.mjs';
+
 const DAY = 86400000;
 // Chandramana month names are distinct from Tamil solar-month names.
 // Tamil display labels follow the user's specified 1–12 sequence.
@@ -39,7 +41,7 @@ function validLocalDate(date) {
   if (!m) return false;
   const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
   const x = new Date(0); x.setUTCHours(0, 0, 0, 0); x.setUTCFullYear(y, mo - 1, d);
-  return y >= 600 && y <= 2999 && x.getUTCFullYear() === y &&
+  return y >= 0 && y <= 3000 && x.getUTCFullYear() === y &&
     x.getUTCMonth() === mo - 1 && x.getUTCDate() === d;
 }
 
@@ -64,7 +66,7 @@ export async function calculateAmantaLunarMonth({
     return { status: 'invalid-location-or-offset', convention: 'amanta' };
   }
   const cacheKey = [lat.toFixed(5), lon.toFixed(5), timezone || fallbackOffset].join('|');
-  const localStart = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1,
+  const localStart = utcMillisFromParts(Number(date.slice(0, 4)), Number(date.slice(5, 7)),
     Number(date.slice(8, 10)), Number(match[1]), Number(match[2]), Number(match[3] || 0));
   const cached = intervalCache.get(cacheKey);
   if (cached) {
