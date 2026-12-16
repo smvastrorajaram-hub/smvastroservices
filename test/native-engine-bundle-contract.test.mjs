@@ -55,8 +55,8 @@ test('native Calendar entrypoint reuses the full existing worker and unchanged P
   assert.match(source, /offsetMinutesAt/);
 });
 
-test('all Swiss Ephemeris year groups required by the 600–2999 range are present', async () => {
-  for (const suffix of ['06', '12', '18', '24']) {
+test('all six Swiss Ephemeris year groups required by the 0000–3000 range are present', async () => {
+  for (const suffix of ['00', '06', '12', '18', '24', '30']) {
     for (const prefix of ['sepl', 'semo']) {
       const file = path.join(root, 'public/horoscope/offline/ephe', prefix + '_' + suffix + '.se1');
       const info = await stat(file);
@@ -100,8 +100,9 @@ test('native Android calculation bridge exposes typed JSON input/output and loca
   assert.match(bridge, /JS_FEATURE_PROVIDE_CONSUME_ARRAY_BUFFER/);
   assert.match(bridge, /provideNamedData/);
   assert.match(bridge, /forceOffline:true/);
-  assert.match(parser, /year < 600 \\|\\| year > 2999/);
-  assert.ok(parser.includes('DD/MM/YYYY or DD/MM/YYY'));
+  assert.match(parser, /year < 0 \\|\\| year > 3000/);
+  assert.match(parser, /\\d\{1,4\}/);
+  assert.ok(parser.includes('24-hour HH:MM:SS'));
 });
 
 test('native Calendar entrypoint exposes the website calculation worker operation set through Native JSON calls', async () => {
