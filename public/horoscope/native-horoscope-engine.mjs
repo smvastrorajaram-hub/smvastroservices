@@ -1,4 +1,5 @@
 import * as Astronomy from 'astronomy-engine';
+import {utcDateFromParts,utcMillisFromParts} from './offline/civil-date.browser.mjs';
 import {full as calculateFullHoroscope} from './offline/offline-engine.mjs';
 import createSMVSwissEph from './offline/vendor/smv-swisseph-local.mjs';
 import {offsetMinutesAt} from './offline/places/timezone.mjs';
@@ -62,7 +63,7 @@ export async function initialize() {
     return {
       runtime: 'androidx-javascriptengine',
       mode: 'LOCAL-SWIEPH-WASM',
-      supportedYears: [600, 2999],
+      supportedYears: [0, 3000],
       ephemerisFiles: Array.from(ephemeris.keys())
     };
   })().catch(error => {
@@ -84,7 +85,7 @@ export function resolveBirthTime(input) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const clock = /^(\d{2}):(\d{2}):(\d{2})$/.exec(time);
   if (!match || !clock) throw new RangeError('Birth date and time are invalid.');
-  const localWallMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]),
+  const localWallMs = utcMillisFromParts(Number(match[1]), Number(match[2]), Number(match[3]),
     Number(clock[1]), Number(clock[2]), Number(clock[3]));
   const utcMs = localWallMs - offsetMinutes * 60000;
   const sign = offsetMinutes < 0 ? '-' : '+';
@@ -131,7 +132,7 @@ export async function calculate(input) {
         .toISOString().slice(0, 10);
       const [transitYear, transitMonth, transitDay] = transitStartDate.split('-').map(Number);
       const transitEndYear = transitYear + 5;
-      const lastDayOfEndMonth = new Date(Date.UTC(transitEndYear, transitMonth, 0)).getUTCDate();
+      const lastDayOfEndMonth = utcDateFromParts(transitEndYear, transitMonth + 1, 0).getUTCDate();
       const transitEndDate = transitEndYear + '-' +
         String(transitMonth).padStart(2, '0') + '-' +
         String(Math.min(transitDay, lastDayOfEndMonth)).padStart(2, '0');
