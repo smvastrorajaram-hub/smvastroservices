@@ -306,7 +306,7 @@ if(lat===''||lon===''){
       const normalizeHoroscopeTime=value=>{
         const s=String(value||'').trim();
         if(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s))return s;
-        if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(s))return s+':00';
+        return /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/.test(s)?s:'';
         return '';
       };
       const normalizedTime=normalizeHoroscopeTime(time);
