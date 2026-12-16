@@ -1,5 +1,6 @@
 // PDF p.122 — death-nakshatra Dhanishta Panchami impurity periods.
 // Nakshatra numbers are 1-based in the standard 27-star sequence.
+import {utcDateFromParts} from './offline/civil-date.browser.mjs';
 export const DHANISHTA_PANCHAMI_DURATION_MONTHS = Object.freeze({
   3: 3, 4: 4, 5: 2, 7: 2, 12: 3, 14: 2, 16: 2, 21: 2,
   23: 6, 24: 6, 25: 6, 26: 6, 27: 6
@@ -9,13 +10,13 @@ function addCalendarMonths(date, months) {
   const match = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) throw new TypeError('A valid YYYY-MM-DD date is required.');
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
-  const source = new Date(Date.UTC(year, month - 1, day, 12));
+  const source = utcDateFromParts(year, month, day, 12);
   if (source.getUTCFullYear() !== year || source.getUTCMonth() !== month - 1 || source.getUTCDate() !== day)
     throw new TypeError('A valid calendar date is required.');
   const targetMonth = year * 12 + (month - 1) + months;
   const targetYear = Math.floor(targetMonth / 12);
   const targetMonthIndex = targetMonth - targetYear * 12;
-  const lastDay = new Date(Date.UTC(targetYear, targetMonthIndex + 1, 0)).getUTCDate();
+  const lastDay = utcDateFromParts(targetYear, targetMonthIndex + 2, 0, 12).getUTCDate();
   const targetDay = Math.min(day, lastDay);
   return String(targetYear).padStart(4, '0') + '-' +
     String(targetMonthIndex + 1).padStart(2, '0') + '-' + String(targetDay).padStart(2, '0');
