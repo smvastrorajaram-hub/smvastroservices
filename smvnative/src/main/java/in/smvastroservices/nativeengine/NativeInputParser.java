@@ -103,7 +103,11 @@ public final class NativeInputParser {
         wall.clear();
         wall.set(Calendar.ERA, date[0] == 0 ? GregorianCalendar.BC : GregorianCalendar.AD);
         wall.set(Calendar.YEAR, date[0] == 0 ? 1 : date[0]);
-        wall.set(date[1] - 1, date[2], time[0], time[1], time[2]);
+        wall.set(Calendar.MONTH, date[1] - 1);
+        wall.set(Calendar.DAY_OF_MONTH, date[2]);
+        wall.set(Calendar.HOUR_OF_DAY, time[0]);
+        wall.set(Calendar.MINUTE, time[1]);
+        wall.set(Calendar.SECOND, time[2]);
         long wallAsUtc = wall.getTimeInMillis();
         int offsetMinutes = TimeZone.getTimeZone(timezoneId).getOffset(wallAsUtc) / 60000;
 
