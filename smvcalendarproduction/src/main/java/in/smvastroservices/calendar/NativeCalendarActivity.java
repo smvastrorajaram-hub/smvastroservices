@@ -1151,6 +1151,19 @@ public final class NativeCalendarActivity extends Activity {
         monthView.render(monthCard, monthLang, selectedIso, today, monthListener());
         if (monthLang != null && heroLine != null && selectedIso.equals(today)) {
             String sub = monthLang.optString("subtitle");
+            String solarDay = "";
+            JSONArray days = monthLang.optJSONArray("days");
+            for (int i = 0; days != null && i < days.length(); i++) {
+                JSONObject day = days.optJSONObject(i);
+                if (day != null && today.equals(day.optString("date"))) {
+                    solarDay = day.optString("tamilDay", "");
+                    break;
+                }
+            }
+            int yearSeparator = sub.indexOf(" · ");
+            if (!solarDay.isEmpty() && !"—".equals(solarDay) && yearSeparator > 0) {
+                sub = sub.substring(0, yearSeparator) + " " + solarDay + " · " + sub.substring(yearSeparator + 3);
+            }
             if (!sub.isEmpty()) heroLine.setText(heroLine.getText().toString() + " · " + sub);
         }
     }
