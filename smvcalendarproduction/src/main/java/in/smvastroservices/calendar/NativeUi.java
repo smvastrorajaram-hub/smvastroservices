@@ -324,25 +324,35 @@ public final class NativeUi {
         return card;
     }
 
-    /** Section navigator chip (sticky bar below the status bar). */
+    /** Section navigator chip: separate outlined pill; the active one is filled green. */
     public static TextView navChip(Context context, String label, boolean active) {
         TextView chip = new TextView(context);
         chip.setText(label);
         chip.setTextSize(13.5f);
-        chip.setTypeface(bold());
         chip.setSingleLine(true);
         chip.setGravity(Gravity.CENTER);
-        chip.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
+        chip.setMinHeight(dp(context, 38));
+        chip.setPadding(dp(context, 16), dp(context, 7), dp(context, 16), dp(context, 7));
         setNavChipActive(chip, active);
         return chip;
     }
 
     public static void setNavChipActive(TextView chip, boolean active) {
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                active ? new int[]{BUTTON_START, BUTTON_END} : new int[]{Color.TRANSPARENT, Color.TRANSPARENT});
-        bg.setCornerRadius(dp(chip.getContext(), 16));
+        Context context = chip.getContext();
+        GradientDrawable bg;
+        if (active) {
+            bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{BUTTON_START, BUTTON_END});
+            bg.setStroke(dp(context, 1), HEADER_BAR);
+        } else {
+            bg = new GradientDrawable();
+            bg.setColor(Color.WHITE);
+            bg.setStroke(dp(context, 1), FIELD_STROKE);
+        }
+        bg.setCornerRadius(dp(context, 19));
         chip.setBackground(bg);
-        chip.setTextColor(active ? Color.WHITE : MUTED);
+        chip.setTextColor(active ? Color.WHITE : INK);
+        chip.setTypeface(active ? bold() : Typeface.create(FONT, Typeface.NORMAL));
+        chip.setElevation(active ? dp(context, 2) : 0);
     }
 
     public static TextView tableCell(Context context, String value, boolean header, String tone) {
