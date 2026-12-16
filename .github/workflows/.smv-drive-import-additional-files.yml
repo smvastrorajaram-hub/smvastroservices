@@ -114,13 +114,27 @@ jobs:
           subprocess.run(["git", "rm", "--", helper], check=True)
           staged = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"]).decode().split("\0")
           staged = {p for p in staged if p}
-          expected = set(names) | {helper}
+          expected = {helper}
+          identical = []
+          for name in names:
+              rc = subprocess.run(["git", "diff", "--cached", "--quiet", "HEAD", "--", name]).returncode
+              if rc == 1:
+                  expected.add(name)
+              elif rc == 0:
+                  identical.append(name)
+              else:
+                  raise SystemExit(f"Could not verify staged path: {name}")
           if staged != expected:
               raise SystemExit(
                   f"Staged path mismatch: expected {len(expected)}, got {len(staged)}; "
                   f"extra={sorted(staged-expected)}, missing={sorted(expected-staged)}"
               )
-          print(f"Only {len(names)} archive files are included in the final commit.")
+          changed = expected - {helper}
+          print(f"Archive files: {len(names)}; already identical: {len(identical)}; changed/new: {len(changed)}.")
+          print("Identical files (no rewrite): " + ", ".join(identical))
+          if not changed:
+              raise SystemExit("Every archive file already matches the branch; there is nothing new to commit.")
+          print("Only archive file paths are staged for the final content commit.")
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
