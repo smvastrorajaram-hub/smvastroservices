@@ -4,6 +4,7 @@
     <uses-sdk tools:overrideLibrary="androidx.javascriptengine" />
     <uses-permission android:name="android.permission.INTERNET" />
     <application
+        android:name=".SmvCalendarApp"
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/smv_calendar_launcher"
@@ -12,7 +13,7 @@
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:forceDarkAllowed="true"
-        android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        android:theme="@style/SmvCalendarTheme">
         <activity android:name=".NativeCalendarActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

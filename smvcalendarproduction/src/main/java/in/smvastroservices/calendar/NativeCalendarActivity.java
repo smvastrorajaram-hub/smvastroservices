@@ -13,6 +13,8 @@ import android.view.WindowInsets;
 import android.graphics.Insets;
 import android.text.InputType;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.widget.HorizontalScrollView;
 import android.view.Gravity;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -114,6 +116,16 @@ public final class NativeCalendarActivity extends Activity {
     private String catalogError = "", muhurthamError = "", palanError = "";
     private int restoredScrollY = -1;
     private Runnable pendingReportRefresh;
+    private TextView heroLine;
+    private HorizontalScrollView navScroll;
+    private LinearLayout navRow, inputsCard;
+    private final List<View> navTargets = new ArrayList<>();
+    private final List<TextView> navChips = new ArrayList<>();
+    private int activeNav = -1;
+    private View statusSpacer;
+    private int topInset;
+    private MonthDiskCache monthDiskCache;
+    private boolean secondaryWorkStarted;
 
     private String muhurthamCategory = "subha", muhurthamEvent = "";
     private JSONObject profileValues = new JSONObject();
@@ -124,13 +136,15 @@ public final class NativeCalendarActivity extends Activity {
         super.onCreate(state);
         buildUi();
         if (state != null) restoreUiState(state);
-        // Warm the combined India + worldwide index before the first place-search keystroke.
-        locationWorker.execute(() -> NativeOfflinePlaceSearch.warm(getApplicationContext()));
+        monthDiskCache = new MonthDiskCache(getApplicationContext());
+        showInstantHero();
+        showCachedMonth();
         status.setText("பஞ்சாங்கக் கணக்கீட்டு இயந்திரம் தொடங்குகிறது…");
         calculate.setEnabled(false);
-        SmvNativeCalculationRuntime.create(this, SmvNativeCalculationRuntime.Engine.CALENDAR)
+        // The engine was already started by SmvCalendarApp; this returns the same runtime.
+        SmvNativeCalculationRuntime.shared(this, SmvNativeCalculationRuntime.Engine.CALENDAR)
                 .whenComplete((value, error) -> runOnUiThread(() -> {
-                    if (!isActivityActive()) { if (value != null) value.close(); return; }
+                    if (!isActivityActive()) return; // the shared runtime stays alive for the next launch
                     if (error != null) {
                         status.setText("கணக்கீட்டு இயந்திரம் கிடைக்கவில்லை: " + rootMessage(error));
                         return;
@@ -138,11 +152,55 @@ public final class NativeCalendarActivity extends Activity {
                     runtime = value;
                     status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 1–3599");
                     refreshCalculateEnabled();
-                    loadCatalog();
                     // A saved live-mode session must refresh the date/time to the current moment.
-        // Explicitly selected historical dates remain untouched when liveMode is false.
-        if (state == null || liveMode) goLive(); else loadAll();
+                    // Explicitly selected historical dates remain untouched when liveMode is false.
+                    // Catalog and place-index warm-up are started only after the first report,
+                    // so they never compete with the first month grid and daily report.
+                    if (state == null || liveMode) goLive(); else loadAll();
                 }));
+    }
+
+    /** Runs once, after the first daily report is on screen. */
+    private void startSecondaryWork() {
+        if (secondaryWorkStarted) return;
+        secondaryWorkStarted = true;
+        loadCatalog();
+        locationWorker.execute(() -> NativeOfflinePlaceSearch.warm(getApplicationContext()));
+    }
+
+    private static final String[] WEEKDAY_TA = {"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"};
+    private static final String[] MONTH_TA = {"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்",
+            "ஜூலை", "ஆகஸ்ட்", "செப்டம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"};
+
+    /** Today's date needs no engine, so the hero shows it on the very first frame. */
+    private void showInstantHero() {
+        try {
+            TimeZone zone = TimeZone.getTimeZone(DEFAULT_TIMEZONE);
+            Calendar c = Calendar.getInstance(zone, Locale.US);
+            heroLine.setText(WEEKDAY_TA[c.get(Calendar.DAY_OF_WEEK) - 1] + " · " + c.get(Calendar.DAY_OF_MONTH) + " "
+                    + MONTH_TA[c.get(Calendar.MONTH)] + " " + c.get(Calendar.YEAR));
+        } catch (Exception ignored) {}
+    }
+
+    /** Draws the last stored result of the identical month request before the engine is ready. */
+    private void showCachedMonth() {
+        try {
+            JSONObject input = baseInput();
+            String selectedDate = input.optString("date");
+            String key = monthCacheKey(selectedDate);
+            JSONObject cached = monthDiskCache.get(key);
+            if (cached == null) return;
+            monthModel = cached;
+            monthKey = selectedDate.substring(0, 7) + "|" + latitude.getText() + "|" + longitude.getText() + "|" + timezone.getText();
+            monthCache.put(monthKey, cached);
+            selectedIso = selectedDate;
+            renderMonth();
+        } catch (Exception ignored) {}
+    }
+
+    private String monthCacheKey(String selectedDate) {
+        return selectedDate + "|" + latitude.getText() + "|" + longitude.getText() + "|" + timezone.getText()
+                + "|" + (englishResult ? "en" : "ta");
     }
 
     // ------------------------------------------------------------------ layout
@@ -152,25 +210,27 @@ public final class NativeCalendarActivity extends Activity {
         ScrollView scroll = scrollView;
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        applyWindowInsets(scroll);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         NativeUi.stylePage(page);
         scroll.addView(page);
-        NativeUi.addHeader(page, this, "SMV CALENDAR", "தமிழ் பஞ்சாங்கம் & நாட்காட்டி • Tamil Panchang and Calendar  |  முழுமையான Offline கணக்கீடு");
+        heroLine = NativeUi.addHeader(page, this, "SMV CALENDAR", "");
 
-        caption("பலன் மொழி / Result Language");
-        LinearLayout languageRow = choiceRow();
+        // Settings live in one card so language / chart style are not scattered between sections.
+        LinearLayout settingsCard = NativeUi.addSectionCard(page, this, "அமைப்புகள் / Settings");
+        panelCaption(settingsCard, "பலன் மொழி / Result Language");
+        LinearLayout languageRow = choiceRow(settingsCard);
         languageTamil = choice(languageRow, "தமிழ்", () -> setLanguage(false));
         languageEnglish = choice(languageRow, "English", () -> setLanguage(true));
-        caption("கோச்சாரக் கட்ட அமைப்பு / Chart Style");
-        LinearLayout styleRow = choiceRow();
+        panelCaption(settingsCard, "கோச்சாரக் கட்ட அமைப்பு / Chart Style");
+        LinearLayout styleRow = choiceRow(settingsCard);
         styleEast = choice(styleRow, "கிழக்கு\nEast", () -> setStyle(CalendarChartView.Style.EAST));
         styleSouth = choice(styleRow, "தெற்கு\nSouth", () -> setStyle(CalendarChartView.Style.SOUTH));
         styleNorth = choice(styleRow, "வடக்கு\nNorth", () -> setStyle(CalendarChartView.Style.NORTH));
         refreshChoices();
 
         monthCard = NativeUi.addSectionCard(page, this, "");
+        monthCard.setTag("நாட்காட்டி");
         monthView = new CalendarMonthView(this);
         selectedIso = formatNow("yyyy-MM-dd", DEFAULT_TIMEZONE);
         renderMonthPlaceholder(selectedIso);
@@ -180,6 +240,7 @@ public final class NativeCalendarActivity extends Activity {
         page.addView(festivalHost, CalendarReportView.matchWrap());
 
         LinearLayout inputs = NativeUi.addSectionCard(page, this, "உள்ளீடுகள் / Inputs");
+        inputsCard = inputs;
         String today = formatNow("dd/MM/yyyy", DEFAULT_TIMEZONE);
         String currentTime = formatNow("HH:mm:ss", DEFAULT_TIMEZONE);
         date = field(inputs, "தேதி / Date (DD/MM/YYYY)", today);
@@ -280,19 +341,125 @@ public final class NativeCalendarActivity extends Activity {
         reportHost.setOrientation(LinearLayout.VERTICAL);
         page.addView(reportHost, CalendarReportView.matchWrap());
         reportView = new CalendarReportView(this);
-        setContentView(scroll);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(android.graphics.Color.parseColor("#F6F3EA"));
+        statusSpacer = new View(this);
+        statusSpacer.setBackgroundColor(android.graphics.Color.parseColor("#0F4D27"));
+        root.addView(statusSpacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        navScroll = new HorizontalScrollView(this);
+        navScroll.setHorizontalScrollBarEnabled(false);
+        navScroll.setBackgroundColor(NativeUi.NAV_BG);
+        navScroll.setElevation(dp(3));
+        navScroll.setPadding(dp(8), dp(6), dp(8), dp(6));
+        navScroll.setClipToPadding(false);
+        navRow = new LinearLayout(this);
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        navScroll.addView(navRow);
+        root.addView(navScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        scroll.getViewTreeObserver().addOnScrollChangedListener(this::updateActiveNav);
+        applyWindowInsets(root);
+        setContentView(root);
+        rebuildNav();
     }
 
-    private void applyWindowInsets(ScrollView scroll) {
+    // ------------------------------------------------------------ section navigator
+
+    private int topInPage(View view) {
+        int y = 0;
+        View current = view;
+        while (current != null && current != page) {
+            y += current.getTop();
+            ViewParent parent = current.getParent();
+            if (!(parent instanceof View)) break;
+            current = (View) parent;
+        }
+        return y;
+    }
+
+    /** Rebuilds the chip bar from the section cards that currently exist (title = view tag). */
+    private void rebuildNav() {
+        if (navRow == null) return;
+        List<View> targets = new ArrayList<>();
+        List<String> titles = new ArrayList<>();
+        collectNav(monthCard, targets, titles);
+        if (festivalHost != null) for (int i = 0; i < festivalHost.getChildCount(); i++) collectNav(festivalHost.getChildAt(i), targets, titles);
+        if (reportHost != null) for (int i = 0; i < reportHost.getChildCount(); i++) collectNav(reportHost.getChildAt(i), targets, titles);
+        collectNav(inputsCard, targets, titles);
+        boolean same = targets.size() == navTargets.size();
+        for (int i = 0; same && i < targets.size(); i++) same = targets.get(i) == navTargets.get(i);
+        if (same) return;
+        navTargets.clear();
+        navTargets.addAll(targets);
+        navChips.clear();
+        navRow.removeAllViews();
+        for (int i = 0; i < targets.size(); i++) {
+            final View target = targets.get(i);
+            String label = titles.get(i);
+            int slash = label.indexOf(" / ");
+            if (slash > 0) label = label.substring(0, slash);
+            TextView chip = NativeUi.navChip(this, label, false);
+            chip.setOnClickListener(v -> scrollToSection(target));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.rightMargin = dp(4);
+            navRow.addView(chip, lp);
+            navChips.add(chip);
+        }
+        activeNav = -1;
+        updateActiveNav();
+    }
+
+    private void collectNav(View view, List<View> targets, List<String> titles) {
+        if (view == null || !(view.getTag() instanceof String)) return;
+        String title = (String) view.getTag();
+        if (title.isEmpty() || view.getVisibility() == View.GONE) return;
+        targets.add(view);
+        titles.add(title);
+    }
+
+    private void scrollToSection(View target) {
+        if (scrollView == null) return;
+        scrollView.smoothScrollTo(0, Math.max(0, topInPage(target) - dp(6)));
+        // Lazy sections above the target grow while they are being drawn; settle once more.
+        scrollView.postDelayed(() -> {
+            if (isActivityActive()) scrollView.smoothScrollTo(0, Math.max(0, topInPage(target) - dp(6)));
+        }, 420);
+    }
+
+    private void updateActiveNav() {
+        if (scrollView == null || navTargets.isEmpty()) return;
+        int probe = scrollView.getScrollY() + dp(40);
+        int found = 0;
+        for (int i = 0; i < navTargets.size(); i++) {
+            if (topInPage(navTargets.get(i)) <= probe) found = i;
+        }
+        if (found == activeNav) return;
+        if (activeNav >= 0 && activeNav < navChips.size()) NativeUi.setNavChipActive(navChips.get(activeNav), false);
+        activeNav = found;
+        TextView chip = navChips.get(found);
+        NativeUi.setNavChipActive(chip, true);
+        navScroll.smoothScrollTo(Math.max(0, chip.getLeft() - dp(24)), 0);
+    }
+
+    private void applyWindowInsets(View root) {
         if (Build.VERSION.SDK_INT < 30) return;
         getWindow().setDecorFitsSystemWindows(false);
-        scroll.setOnApplyWindowInsetsListener((view, windowInsets) -> {
+        // Header is dark green: use light (white) status-bar icons.
+        android.view.WindowInsetsController controller = getWindow().getInsetsController();
+        if (controller != null) controller.setSystemBarsAppearance(0, android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        root.setOnApplyWindowInsetsListener((view, windowInsets) -> {
             Insets bars = windowInsets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             Insets ime = windowInsets.getInsets(WindowInsets.Type.ime());
-            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            view.setPadding(bars.left, 0, bars.right, Math.max(bars.bottom, ime.bottom));
+            topInset = bars.top;
+            ViewGroup.LayoutParams lp = statusSpacer.getLayoutParams();
+            lp.height = bars.top;
+            statusSpacer.setLayoutParams(lp);
             return windowInsets;
         });
-        scroll.requestApplyInsets();
+        root.requestApplyInsets();
     }
 
     // ------------------------------------------------------------------ loading
@@ -735,6 +902,8 @@ public final class NativeCalendarActivity extends Activity {
                 renderReport();
                 loadMuhurtham();
                 if (monthModel != null) renderMonth();
+                rebuildNav();
+                startSecondaryWork();
             }));
         } catch (Exception error) {
             calculate.setEnabled(true);
@@ -799,6 +968,7 @@ public final class NativeCalendarActivity extends Activity {
             // Tamil day, Tithi and festival details when the offline monthGrid is ready.
             renderMonthPlaceholder(selectedDate);
             final int request = ++monthRequest;
+            final String diskKey = monthCacheKey(selectedDate);
             input.put("operation", "monthGrid");
             input.put("selectedDate", selectedDate);
             runtime.calculate(input).whenComplete((result, error) -> runOnUiThread(() -> {
@@ -812,6 +982,8 @@ public final class NativeCalendarActivity extends Activity {
                 monthModel = result;
                 if (result != null) {
                     monthCache.put(key, result);
+                    final JSONObject toStore = result;
+                    locationWorker.execute(() -> monthDiskCache.put(diskKey, toStore));
                     while (monthCache.size() > 6) {
                         String oldest = monthCache.keySet().iterator().next();
                         monthCache.remove(oldest);
@@ -965,8 +1137,15 @@ public final class NativeCalendarActivity extends Activity {
     private void renderMonth() {
         if (monthModel == null) return;
         String today = formatNow("yyyy-MM-dd", timezone.getText().toString());
-        monthView.render(monthCard, monthModel.optJSONObject(englishResult ? "en" : "ta"),
-                selectedIso, today, monthListener());
+        JSONObject monthLang = monthModel.optJSONObject(englishResult ? "en" : "ta");
+        monthView.render(monthCard, monthLang, selectedIso, today, monthListener());
+        if (monthLang != null && heroLine != null && selectedIso.equals(today)) {
+            String sub = monthLang.optString("subtitle");
+            CharSequence current = heroLine.getText();
+            if (!sub.isEmpty() && current != null && current.toString().indexOf('·', current.toString().indexOf('·') + 1) < 0) {
+                heroLine.setText(current + " · " + sub);
+            }
+        }
     }
 
     private void renderMonthPlaceholder(String isoDate) {
@@ -987,6 +1166,7 @@ public final class NativeCalendarActivity extends Activity {
         if (section == null) return;
         LinearLayout card = NativeUi.addSectionCard(festivalHost, this, section.optString("title"));
         reportView.renderBlocks(card, section.optJSONArray("blocks"), chartStyle, englishResult, null);
+        rebuildNav();
     }
 
     private void selectDate(String iso) {
@@ -1380,10 +1560,10 @@ public final class NativeCalendarActivity extends Activity {
         panel.addView(c);
     }
 
-    private LinearLayout choiceRow() {
+    private LinearLayout choiceRow(LinearLayout parent) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        page.addView(row, CalendarReportView.matchWrap());
+        parent.addView(row, CalendarReportView.matchWrap());
         return row;
     }
 
@@ -1518,10 +1698,9 @@ public final class NativeCalendarActivity extends Activity {
         cancelPlaceSearchTask();
         locationWorker.shutdownNow();
         onlineLocationWorker.shutdownNow();
-        if (runtime != null) {
-            runtime.close();
-            runtime = null;
-        }
+        // The calculation runtime is process-wide (SmvCalendarApp) and stays warm for the next
+        // launch, so it is deliberately not closed here.
+        runtime = null;
         super.onDestroy();
     }
 }

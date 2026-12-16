@@ -15,6 +15,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -37,6 +40,25 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
     private JavaScriptSandbox sandbox;
     private JavaScriptIsolate isolate;
     private volatile boolean closed;
+    // Asset bytes are read on helper threads while the JavaScript sandbox process connects,
+    // so the (slow) sandbox start and the (slow) asset reads overlap instead of adding up.
+    private final Map<String, CompletableFuture<byte[]>> preloaded = new HashMap<>();
+
+    private static final Map<Engine, CompletableFuture<SmvNativeCalculationRuntime>> SHARED = new EnumMap<>(Engine.class);
+
+    /**
+     * Process-wide runtime. Call this from Application.onCreate() so the engine is already
+     * starting while the first Activity is being drawn; the Activity then calls it again and
+     * receives the same (possibly already completed) future. The shared runtime must not be
+     * closed by an Activity.
+     */
+    public static synchronized CompletableFuture<SmvNativeCalculationRuntime> shared(Context context, Engine engine) {
+        CompletableFuture<SmvNativeCalculationRuntime> existing = SHARED.get(engine);
+        if (existing != null && !existing.isCompletedExceptionally()) return existing;
+        CompletableFuture<SmvNativeCalculationRuntime> created = create(context, engine);
+        SHARED.put(engine, created);
+        return created;
+    }
 
     private SmvNativeCalculationRuntime(Context context, Engine engine) {
         this.context = context.getApplicationContext();
@@ -66,6 +88,7 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
             throw new UnsupportedOperationException(
                     "Android JavaScriptSandbox is not supported by this device's installed WebView provider.");
         }
+        startAssetPreload();
         sandbox = JavaScriptSandbox.createConnectedInstanceAsync(context)
                 .get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         requireFeature(JavaScriptSandbox.JS_FEATURE_WASM_COMPILATION);
@@ -104,15 +127,59 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
         }
     }
 
+    private void startAssetPreload() {
+        ExecutorService readers = Executors.newFixedThreadPool(3);
+        try {
+            String bundle = engine == Engine.HOROSCOPE
+                    ? "native/smv-native-horoscope.js" : "native/smv-native-calendar.js";
+            queuePreload(readers, bundle);
+            queuePreload(readers, "native/swisseph.wasm");
+            for (String suffix : SUFFIXES) {
+                queuePreload(readers, "native/sepl_" + suffix + ".se1");
+                queuePreload(readers, "native/semo_" + suffix + ".se1");
+            }
+        } finally {
+            readers.shutdown();
+        }
+    }
+
+    private void queuePreload(ExecutorService readers, String assetPath) {
+        preloaded.put(assetPath, CompletableFuture.supplyAsync(() -> {
+            try {
+                return readAsset(assetPath);
+            } catch (Exception error) {
+                throw new RuntimeException(error);
+            }
+        }, readers));
+    }
+
+    private byte[] assetBytes(String assetPath) throws Exception {
+        CompletableFuture<byte[]> pending = preloaded.remove(assetPath);
+        if (pending == null) return readAsset(assetPath);
+        try {
+            return pending.get(SANDBOX_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException error) {
+            return readAsset(assetPath); // one direct retry; the real error surfaces from here
+        }
+    }
+
     private void provideAsset(String assetPath, String dataName) throws Exception {
-        byte[] bytes = readAsset(assetPath);
+        byte[] bytes = assetBytes(assetPath);
         if (bytes.length == 0) throw new IllegalStateException("Required native runtime asset is empty: " + assetPath);
         isolate.provideNamedData(dataName, bytes);
     }
 
+    private long installTime() {
+        try {
+            return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+        } catch (Exception ignored) {
+            return Long.MAX_VALUE; // unknown: always rewrite
+        }
+    }
+
     private byte[] readAsset(String assetPath) throws Exception {
-        try (InputStream input = context.getAssets().open(assetPath);
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+        try (InputStream input = context.getAssets().open(assetPath, android.content.res.AssetManager.ACCESS_STREAMING);
+             ByteArrayOutputStream output = new ByteArrayOutputStream(1 << 20)) {
             byte[] buffer = new byte[32 * 1024];
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
@@ -121,13 +188,19 @@ public final class SmvNativeCalculationRuntime implements AutoCloseable {
     }
 
     private void loadScriptAsset(String assetPath) throws Exception {
-        byte[] script = readAsset(assetPath);
+        byte[] script = assetBytes(assetPath);
         if (script.length == 0) throw new IllegalStateException("Native engine bundle is empty: " + assetPath);
         if (sandbox.isFeatureSupported(JavaScriptSandbox.JS_FEATURE_EVALUATE_FROM_FD)) {
             File scriptFile = new File(context.getCacheDir(), assetPath.substring(assetPath.lastIndexOf('/') + 1));
-            try (FileOutputStream output = new FileOutputStream(scriptFile, false)) {
-                output.write(script);
-                output.getFD().sync();
+            // The bundle only changes with an app update, so rewrite it only when the cached copy
+            // is missing, has a different size, or is older than the installed APK.
+            boolean reuse = scriptFile.isFile() && scriptFile.length() == script.length
+                    && scriptFile.lastModified() >= installTime();
+            if (!reuse) {
+                try (FileOutputStream output = new FileOutputStream(scriptFile, false)) {
+                    output.write(script);
+                }
+                scriptFile.setLastModified(System.currentTimeMillis());
             }
             try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.open(
                     scriptFile, ParcelFileDescriptor.MODE_READ_ONLY)) {

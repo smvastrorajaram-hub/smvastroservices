@@ -20,42 +20,42 @@ import android.widget.TextView;
  * Same screens and behaviour as the other SMV apps; only the visual design differs.
  */
 public final class NativeUi {
-    public static final int INK = Color.parseColor("#1B3A1F");
-    public static final int MUTED = Color.parseColor("#4F6F52");
-    public static final int ACCENT = Color.parseColor("#2E7D32");
+    public static final int INK = Color.parseColor("#14301C");
+    public static final int MUTED = Color.parseColor("#5F7261");
+    public static final int ACCENT = Color.parseColor("#1F7A3F");
 
     private static final String FONT = "sans-serif-medium";
-    private static final int PAGE_BG = Color.parseColor("#F1F8E9");
-    private static final int SURFACE = Color.parseColor("#FFFFFF");
-    private static final int SURFACE_STROKE = Color.parseColor("#C5E1A5");
+    private static final int PAGE_BG = Color.parseColor("#F6F3EA");
+    private static final int SURFACE = Color.parseColor("#FFFDF8");
+    private static final int SURFACE_STROKE = Color.parseColor("#E4DCC4");
     private static final int FIELD_FILL = Color.parseColor("#FFFFFF");
-    private static final int FIELD_STROKE = Color.parseColor("#A5D6A7");
+    private static final int FIELD_STROKE = Color.parseColor("#D8D2B8");
     private static final int HINT = Color.parseColor("#536B55");
-    private static final int HEADER_START = Color.parseColor("#1B5E20");
-    private static final int HEADER_END = Color.parseColor("#388E3C");
+    private static final int HEADER_START = Color.parseColor("#0F4D27");
+    private static final int HEADER_END = Color.parseColor("#2F8F4E");
     private static final int HEADER_STROKE = Color.parseColor("#00000000");
-    private static final int HEADER_BAR = Color.parseColor("#FFD54F");
-    private static final int BUTTON_START = Color.parseColor("#2E7D32");
-    private static final int BUTTON_END = Color.parseColor("#43A047");
+    private static final int HEADER_BAR = Color.parseColor("#C9962B");
+    private static final int BUTTON_START = Color.parseColor("#14612F");
+    private static final int BUTTON_END = Color.parseColor("#2F8F4E");
     private static final int BUTTON_TEXT = Color.parseColor("#FFFFFF");
     private static final int BUTTON_STROKE = Color.parseColor("#00000000");
-    private static final int STATUS_FILL = Color.parseColor("#FFF8E1");
-    private static final int STATUS_STROKE = Color.parseColor("#FFE082");
-    private static final int STATUS_TEXT = Color.parseColor("#5D4037");
+    private static final int STATUS_FILL = Color.parseColor("#FBF3DC");
+    private static final int STATUS_STROKE = Color.parseColor("#E8D49A");
+    private static final int STATUS_TEXT = Color.parseColor("#5B4A1E");
 
     private static final boolean HEADER_CENTERED = true;
     private static final boolean HEADER_HAS_BAR = true;
     private static final boolean BUTTON_CAPS = false;
-    private static final int HEADER_RADIUS_DP = 12;
+    private static final int HEADER_RADIUS_DP = 22;
     private static final int HEADER_STROKE_DP = 0;
-    private static final int HEADER_PAD_V_DP = 20;
-    private static final int BUTTON_RADIUS_DP = 10;
+    private static final int HEADER_PAD_V_DP = 18;
+    private static final int BUTTON_RADIUS_DP = 14;
     private static final int BUTTON_STROKE_DP = 0;
     private static final int BUTTON_ELEVATION_DP = 2;
-    private static final int FIELD_RADIUS_DP = 8;
-    private static final int CARD_RADIUS_DP = 10;
+    private static final int FIELD_RADIUS_DP = 12;
+    private static final int CARD_RADIUS_DP = 18;
     private static final int CARD_STROKE_DP = 1;
-    private static final int PAGE_PAD_DP = 6;
+    private static final int PAGE_PAD_DP = 10;
     private static final int TITLE_SP = 24;
     private static final int LABEL_SP = 13;
     private static final int BODY_SP = 15;
@@ -70,19 +70,21 @@ public final class NativeUi {
         page.setPadding(dp(page, PAGE_PAD_DP), dp(page, 8), dp(page, PAGE_PAD_DP), dp(page, 20));
     }
 
-    public static void addHeader(LinearLayout page, Context context, String title, String subtitle) {
+    /**
+     * Hero card at the top of the page: app title, a gold rule and one live line (today's date)
+     * that the Activity fills instantly at start-up. Returns that line so it can be updated.
+     */
+    public static TextView addHeader(LinearLayout page, Context context, String title, String subtitle) {
         LinearLayout header = new LinearLayout(context);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER_HORIZONTAL);
         header.setPadding(dp(header, 20), dp(header, HEADER_PAD_V_DP), dp(header, 20), dp(header, HEADER_PAD_V_DP));
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{HEADER_START, HEADER_END});
         bg.setCornerRadius(dp(header, HEADER_RADIUS_DP));
-        if (HEADER_STROKE_DP > 0) bg.setStroke(dp(header, HEADER_STROKE_DP), HEADER_STROKE);
         header.setBackground(bg);
+        header.setElevation(dp(header, 4));
 
-        // Keep the app identity as one clear, centred title without the old brand
-        // symbol, secondary brand line or descriptive subtitle.
         TextView heading = new TextView(context);
         heading.setText(title);
         heading.setTextColor(Color.WHITE);
@@ -90,23 +92,34 @@ public final class NativeUi {
         heading.setTypeface(bold());
         heading.setGravity(Gravity.CENTER);
         heading.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        header.addView(heading, titleParams);
+        header.addView(heading, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        if (HEADER_HAS_BAR) {
-            View bar = new View(context);
-            bar.setBackgroundColor(HEADER_BAR);
-            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(header, 46), dp(header, 3));
-            barParams.topMargin = dp(header, 12);
-            barParams.gravity = Gravity.CENTER_HORIZONTAL;
-            header.addView(bar, barParams);
-        }
+        View bar = new View(context);
+        GradientDrawable barBg = new GradientDrawable();
+        barBg.setColor(HEADER_BAR);
+        barBg.setCornerRadius(dp(header, 2));
+        bar.setBackground(barBg);
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(header, 54), dp(header, 3));
+        barParams.topMargin = dp(header, 10);
+        barParams.gravity = Gravity.CENTER_HORIZONTAL;
+        header.addView(bar, barParams);
+
+        TextView line = new TextView(context);
+        line.setText(subtitle == null ? "" : subtitle);
+        line.setTextColor(Color.parseColor("#F5E6B8"));
+        line.setTextSize(14);
+        line.setTypeface(Typeface.create(FONT, Typeface.NORMAL));
+        line.setGravity(Gravity.CENTER);
+        line.setPadding(0, dp(header, 10), 0, 0);
+        header.addView(line, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(page, 16);
+        lp.bottomMargin = dp(page, 8);
         page.addView(header, lp);
+        return line;
     }
 
     public static void styleLabel(TextView view) {
@@ -184,14 +197,19 @@ public final class NativeUi {
 
     // ---- SMV CALENDAR full-report helpers (same Panchangam Almanac palette) ----
     public static final int TONE_GOOD_TEXT = Color.parseColor("#1B5E20");
-    public static final int TONE_GOOD_FILL = Color.parseColor("#E8F5E9");
+    public static final int TONE_GOOD_FILL = Color.parseColor("#E6F3EA");
     public static final int TONE_BAD_TEXT = Color.parseColor("#B71C1C");
     public static final int TONE_BAD_FILL = Color.parseColor("#FFEBEE");
     public static final int TONE_INFO_TEXT = Color.parseColor("#0D47A1");
     public static final int TONE_INFO_FILL = Color.parseColor("#E3F2FD");
     public static final int TONE_CURRENT_FILL = Color.parseColor("#FFF59D");
-    public static final int SELECTED_DAY_FILL = Color.parseColor("#F7D87A");
-    public static final int SELECTED_DAY_STROKE = Color.parseColor("#A66A00");
+    public static final int SELECTED_DAY_FILL = Color.parseColor("#F3C96B");
+    public static final int SELECTED_DAY_STROKE = Color.parseColor("#B8860B");
+    public static final int CARD_FILL = SURFACE;
+    public static final int CARD_STROKE = SURFACE_STROKE;
+    public static final int GOLD = HEADER_BAR;
+    public static final int HERO_START = HEADER_START;
+    public static final int NAV_BG = Color.parseColor("#FFFDF8");
     public static final int SUNDAY_TEXT = Color.parseColor("#C62828");
     public static final int SHUKLA_TEXT = Color.parseColor("#007A3D");
     public static final int KRISHNA_TEXT = Color.parseColor("#B0004B");
@@ -262,29 +280,69 @@ public final class NativeUi {
         button.setElevation(0);
     }
 
+    /**
+     * Section card: ivory surface, soft border and shadow, and a header with a gold marker so each
+     * part of the page is clearly separated. The title is stored as the view tag, which the
+     * section navigator reads.
+     */
     public static LinearLayout addSectionCard(LinearLayout parent, Context context, String title) {
         LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(context, 2), dp(context, 8), dp(context, 2), dp(context, 10));
-        card.setBackgroundColor(Color.TRANSPARENT);
+        card.setPadding(dp(context, 14), dp(context, 14), dp(context, 14), dp(context, 14));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(CARD_FILL);
+        bg.setCornerRadius(dp(context, CARD_RADIUS_DP));
+        bg.setStroke(dp(context, CARD_STROKE_DP), CARD_STROKE);
+        card.setBackground(bg);
+        card.setElevation(dp(context, 2));
+        card.setTag(title == null ? "" : title);
         if (title != null && !title.isEmpty()) {
+            LinearLayout headRow = new LinearLayout(context);
+            headRow.setOrientation(LinearLayout.HORIZONTAL);
+            headRow.setGravity(Gravity.CENTER_VERTICAL);
+            View marker = new View(context);
+            GradientDrawable markerBg = new GradientDrawable();
+            markerBg.setColor(GOLD);
+            markerBg.setCornerRadius(dp(context, 3));
+            marker.setBackground(markerBg);
+            headRow.addView(marker, new LinearLayout.LayoutParams(dp(context, 5), dp(context, 22)));
             TextView heading = new TextView(context);
             heading.setText(title);
             heading.setTextColor(HEADER_START);
-            heading.setTextSize(17);
+            heading.setTextSize(18);
             heading.setTypeface(bold());
-            heading.setPadding(0, 0, 0, dp(context, 4));
-            card.addView(heading);
-            View bar = new View(context);
-            bar.setBackgroundColor(HEADER_BAR);
-            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(context, 46), dp(context, 3));
-            barParams.bottomMargin = dp(context, 10);
-            card.addView(bar, barParams);
+            heading.setPadding(dp(context, 10), 0, 0, 0);
+            headRow.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams headLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            headLp.bottomMargin = dp(context, 10);
+            card.addView(headRow, headLp);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(context, 10);
+        lp.topMargin = dp(context, 12);
         parent.addView(card, lp);
         return card;
+    }
+
+    /** Section navigator chip (sticky bar below the status bar). */
+    public static TextView navChip(Context context, String label, boolean active) {
+        TextView chip = new TextView(context);
+        chip.setText(label);
+        chip.setTextSize(13.5f);
+        chip.setTypeface(bold());
+        chip.setSingleLine(true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(context, 14), dp(context, 8), dp(context, 14), dp(context, 8));
+        setNavChipActive(chip, active);
+        return chip;
+    }
+
+    public static void setNavChipActive(TextView chip, boolean active) {
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                active ? new int[]{BUTTON_START, BUTTON_END} : new int[]{Color.TRANSPARENT, Color.TRANSPARENT});
+        bg.setCornerRadius(dp(chip.getContext(), 16));
+        chip.setBackground(bg);
+        chip.setTextColor(active ? Color.WHITE : MUTED);
     }
 
     public static TextView tableCell(Context context, String value, boolean header, String tone) {

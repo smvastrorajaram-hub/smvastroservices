@@ -70,7 +70,7 @@ final class CalendarMonthView {
                 JSONObject item = new JSONObject();
                 item.put("date", iso);
                 item.put("day", day);
-                item.put("tamilDay", "—");
+                item.put("tamilDay", "");
                 item.put("tithis", new JSONArray());
                 item.put("events", new JSONArray());
                 item.put("holiday", false);
@@ -108,14 +108,15 @@ final class CalendarMonthView {
         titles.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView title = new TextView(context);
         title.setText(month.optString("title"));
-        title.setTextSize(19);
+        title.setTextSize(20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(android.graphics.Color.parseColor("#1B5E20"));
         title.setGravity(Gravity.CENTER);
         TextView subtitle = new TextView(context);
         subtitle.setText(month.optString("subtitle"));
         subtitle.setTextSize(12);
-        subtitle.setTextColor(NativeUi.MUTED);
+        subtitle.setTextColor(NativeUi.GOLD);
+        subtitle.setTypeface(Typeface.DEFAULT_BOLD);
         subtitle.setGravity(Gravity.CENTER);
         titles.addView(title);
         titles.addView(subtitle);
@@ -133,7 +134,7 @@ final class CalendarMonthView {
             w.setTypeface(Typeface.DEFAULT_BOLD);
             w.setGravity(Gravity.CENTER);
             w.setTextColor(i == 0 ? NativeUi.SUNDAY_TEXT : NativeUi.MUTED);
-            w.setPadding(0, dp(7), 0, dp(4));
+            w.setPadding(0, dp(10), 0, dp(6));
             weekRow.addView(w, weight());
         }
         card.addView(weekRow, CalendarReportView.matchWrap());
@@ -166,12 +167,17 @@ final class CalendarMonthView {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(2), dp(2), dp(2), dp(2));
-        box.setMinimumHeight(dp(64));
+        box.setMinimumHeight(dp(68));
+        box.setElevation(selected ? dp(3) : 0);
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(8));
-        bg.setColor(selected ? NativeUi.SELECTED_DAY_FILL : android.graphics.Color.WHITE);
+        bg.setCornerRadius(dp(14));
+        boolean sundayCell = day.optBoolean("sunday");
+        bg.setColor(selected ? NativeUi.SELECTED_DAY_FILL
+                : isToday ? android.graphics.Color.parseColor("#E6F3EA")
+                : sundayCell ? android.graphics.Color.parseColor("#FFF5F3")
+                : android.graphics.Color.WHITE);
         bg.setStroke(dp(selected || isToday ? 2 : 1), selected ? NativeUi.SELECTED_DAY_STROKE
-                : isToday ? NativeUi.ACCENT : android.graphics.Color.parseColor("#C5E1A5"));
+                : isToday ? NativeUi.ACCENT : android.graphics.Color.parseColor("#ECE6D2"));
         box.setBackground(bg);
         box.setFocusable(true);
         StringBuilder accessibilityLabel = new StringBuilder("Date ").append(day.optInt("day"));
@@ -196,7 +202,7 @@ final class CalendarMonthView {
         box.addView(number);
 
         TextView tamil = new TextView(context);
-        tamil.setText(day.optString("tamilDay", "—"));
+        tamil.setText(day.optString("tamilDay", ""));
         tamil.setTextSize(10);
         tamil.setGravity(Gravity.CENTER);
         tamil.setMaxLines(1);
