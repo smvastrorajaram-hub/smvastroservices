@@ -9,6 +9,7 @@
  * provider is the only selected-path difference.
  */
 import { getSwe } from './wasm-provider.mjs';
+import {utcDateFromParts,utcMillisFromParts,isoDateFromDate} from './civil-date.browser.mjs';
 import { offsetMinutesAt } from './places/timezone.mjs?v=20261201-iana-dst-range-v1';
 import { fetchDe441BarycentricStates } from '../de441-bphs/de441-horizons-provider.browser.mjs';
 import { calculateDe441CheshtaInputs } from '../de441-bphs/de441-unified-bphs-cheshta.mjs';
@@ -21,7 +22,7 @@ import { effectiveLahiriSiderealOffsetDegrees } from './effective-lahiri-frame.b
 
 const FRAME_ID='DE441_GEOMETRIC_MEAN_ECLIPTIC_OF_DATE_EFFECTIVE_LAHIRI_V1';
 const EQUATORIAL_FRAME_ID='DE441_GEOMETRIC_EQUATORIAL_OF_DATE_V1';
-const YEAR_MIN=600,YEAR_MAX=2999,DAY_MS=86400000,JD_UNIX_EPOCH=2440587.5;
+const YEAR_MIN=0,YEAR_MAX=3000,DAY_MS=86400000,JD_UNIX_EPOCH=2440587.5;
 const RAD=Math.PI/180,DEG=180/Math.PI,SOLAR_HORIZON_DEGREES=-0.8333;
 const DE441_PROVIDER_TIMEOUT_MS=12000;
 const BODY_ROWS=Object.freeze([
@@ -50,10 +51,10 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
  if(!match||!clock)throw new RangeError('Birth date YYYY-MM-DD and local time HH:mm:ss are required');
  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
  const hour=Number(clock[1]),minute=Number(clock[2]),second=Number(clock[3]||0);
- const civil=new Date(Date.UTC(year,month-1,day));
+ const civil=utcDateFromParts(year,month,day);
  if(year<YEAR_MIN||year>YEAR_MAX||civil.getUTCFullYear()!==year||
     civil.getUTCMonth()!==month-1||civil.getUTCDate()!==day)
-  throw new RangeError('DE441 BPHS Shadbala supports Gregorian civil years 600–2999');
+  throw new RangeError('DE441 BPHS Shadbala supports Gregorian civil years 0000–3000');
  if(hour>23)throw new RangeError('Birth time hour must be 00–23');
  if(!finite(latitude)||latitude< -90||latitude>90||
     !finite(longitude)||longitude< -180||longitude>180)
@@ -65,7 +66,7 @@ function validateCivilInput({date,time,latitude,longitude,timeZone,utcOffsetMinu
   offset=offsetMinutesAt(timeZone,date,time);
  }
  if(!finite(offset)||Math.abs(offset)>14*60)throw new RangeError('UTC offset is outside the supported civil-time range');
- const utcMs=Date.UTC(year,month-1,day,hour,minute,second)-offset*60000;
+ const utcMs=utcMillisFromParts(year,month,day,hour,minute,second)-offset*60000;
  return Object.freeze({year,date,time,hour,minute,second,latitude,longitude,timeZone:timeZone||null,
   utcOffsetMinutes:offset,utcMs,jdUtc:utcMs/DAY_MS+JD_UNIX_EPOCH});
 }
@@ -75,7 +76,7 @@ function ttToTdb(jdTt){
 }
 function previousCivilDate(date){
  const [y,m,d]=date.split('-').map(Number);
- return new Date(Date.UTC(y,m-1,d)-DAY_MS).toISOString().slice(0,10);
+ const value=utcDateFromParts(y,m,d);value.setTime(value.getTime()-DAY_MS);return isoDateFromDate(value);
 }
 function vectorLongitude(v){return norm360(Math.atan2(v[1],v[0])*DEG);}
 function vectorLatitude(v){
@@ -374,6 +375,6 @@ export async function createTrueBphsShadbalaDe441Engine(){
 export const TRUE_BPHS_SHADBALA_DE441_METADATA=Object.freeze({
  engine:'DE441_BPHS_SHADBALA_PRODUCTION',version:'1.0.0-de441',
  ephemeris:'JPL DE441 geometric state vectors',onlineProvider:'JPL Horizons API',
- supportedCivilYears:[600,2999],frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 outside',
+ supportedCivilYears:[YEAR_MIN,YEAR_MAX],frameSelection:'IAU-1976 for 1799–2202 inclusive; Owen 1990 outside',
  grahas:7,components:6,classicalCertification:false
 });
