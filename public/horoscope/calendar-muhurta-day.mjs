@@ -9,6 +9,7 @@ import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261203-m
 import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
 import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 import {calculateLocalGowriNallaNeram} from './calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1';
+import {formatIsoDateFromDate,utcMillisFromParts,addIsoCalendarDays} from './offline/civil-date.browser.mjs';
 
 const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
@@ -28,7 +29,7 @@ function localParts(input,ts,withSeconds=false){
  const offset=tzOffsetAt(input,ts);
  const d=new Date(ts+offset*MIN);
  const p=n=>String(n).padStart(2,'0');
- return {offset,date:d.getUTCFullYear()+'-'+p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate()),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
+ return {offset,date:formatIsoDateFromDate(d),time:p(d.getUTCHours())+':'+p(d.getUTCMinutes())+(withSeconds?':'+p(d.getUTCSeconds()):'')};
 }
 export function muhurtaTimestampFromLocal(date, clock, offsetMinutes) {
  const dateText=String(date??''),timeText=String(clock??'');
@@ -41,15 +42,15 @@ export function muhurtaTimestampFromLocal(date, clock, offsetMinutes) {
  const check=new Date(0);
  check.setUTCFullYear(year,month-1,day);
  check.setUTCHours(0,0,0,0);
- if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||
+ if(year<0||year>3000||check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day||
     hour>23||!Number.isFinite(offset)||offset < -720||offset>840) {
   throw new Error('முகூர்த்தக் கணக்கீட்டிற்கான தேதி / நேர மண்டலம் சரியாக இல்லை.');
  }
  const fractionMs=timeMatch[4]?Math.round(Number('0.'+timeMatch[4])*1000):0;
- return Date.UTC(year,month-1,day,hour,minute,second,fractionMs)-offset*MIN;
+ return utcMillisFromParts(year,month,day,hour,minute,second,fractionMs)-offset*MIN;
 }
 const tsFromLocal=muhurtaTimestampFromLocal;
-const addDays=(date,n)=>new Date(Date.parse(date+'T12:00:00Z')+n*DAY).toISOString().slice(0,10);
+const addDays=(date,n)=>addIsoCalendarDays(date,n,12);
 
 function baseInputFor(input){
  return {lat:input.lat,lon:input.lon,timezone:input.timezone||'',utcOffsetMinutes:input.utcOffsetMinutes,language:'en'};
