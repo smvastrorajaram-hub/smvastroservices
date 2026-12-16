@@ -265,14 +265,14 @@ test('native Calendar localizes the live hero date and includes the current Tami
   assert.ok(calendar.includes('WEEKDAY_TA = {"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"}'));
   assert.ok(calendar.includes('MONTH_TA = {"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்"'));
   assert.ok(calendar.includes('WEEKDAY_EN = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}'));
-  assert.ok(calendar.includes('MONTH_EN = {"January", "February", "March", "April", "May", "June"'));
+  assert.ok(calendar.includes('MONTH_EN_SHORT = {"Jan", "Feb", "Mar", "Apr", "May", "Jun"'));
 
   const heroStart = calendar.indexOf('private void showInstantHero()');
   const heroEnd = calendar.indexOf('/** Draws the last stored result', heroStart);
   const hero = calendar.slice(heroStart, heroEnd);
   assert.ok(hero.includes('englishResult ? WEEKDAY_EN[c.get(Calendar.DAY_OF_WEEK) - 1]'));
   assert.ok(hero.includes('WEEKDAY_TA[c.get(Calendar.DAY_OF_WEEK) - 1]'));
-  assert.ok(hero.includes('englishResult ? MONTH_EN[c.get(Calendar.MONTH)] : MONTH_TA[c.get(Calendar.MONTH)]'));
+  assert.ok(hero.includes('englishResult ? MONTH_EN_SHORT[c.get(Calendar.MONTH)] : MONTH_TA[c.get(Calendar.MONTH)]'));
   assert.ok(hero.includes('heroLine.setText(weekday + " · " + c.get(Calendar.DAY_OF_MONTH) + " "'));
 
   const renderStart = calendar.indexOf('private void renderMonth()');
