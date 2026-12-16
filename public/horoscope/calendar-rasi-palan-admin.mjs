@@ -46,7 +46,7 @@ function readDraft() {
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return false;
   const [year,month,day]=String(value).split('-').map(Number),d=utcDateFromParts(year,month,day,12);
-  return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value;
+  return year>=0&&year<=3000&&Number.isFinite(d.getTime())&&d.getUTCFullYear()===year&&d.getUTCMonth()===month-1&&d.getUTCDate()===day;
 }
 function normalizeAdminDate(value) {
   const raw = String(value || '').trim();
