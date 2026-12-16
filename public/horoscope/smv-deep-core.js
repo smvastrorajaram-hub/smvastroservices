@@ -274,7 +274,7 @@ function transitSign(body,dInt){
 }
 function transitWindows(body,fromMs,toMs){
   const I=NS.INGRESS;if(!I)return [];const key=body==='Ke'?'Ra':body,rows=I[key];if(!rows)return [];
-  const out=[],f=dateInt(fromMs),t=dateInt(toMs),toMsOf=n=>Date.UTC(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100);
+  const out=[],f=dateInt(fromMs),t=dateInt(toMs),toMsOf=n=>utcMs(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100);
   for(let i=0;i<rows.length;i++){const s=rows[i][0],e=i+1<rows.length?rows[i+1][0]:99991231;
     if(e<=f||s>=t)continue;
     const sign=body==='Ke'?mod(rows[i][1]+6,12):rows[i][1];
