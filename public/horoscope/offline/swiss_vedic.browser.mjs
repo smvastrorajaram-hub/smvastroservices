@@ -1,6 +1,7 @@
 /* Full V10.7 browser port generated from authoritative SOURCE-swiss_vedic.js.
    Astrology formulas below are preserved; only Node sweph/fs/path bindings are replaced. */
 import { getSwe, C as WC } from './wasm-provider.mjs';
+import {utcDateFromParts} from './civil-date.browser.mjs';
 import {initializeSwissSolarEvents,swissSolarEvents} from './swiss-solar-events.browser.mjs';
 import {classifyNodeRasiDignity} from './node-rasi-dignity.mjs';
 let swe=null;
@@ -225,8 +226,8 @@ function swissSunEquatorialAtUtcMs(utcMs){
 function setEphe(){ swe.set_ephe_path('/sweph'); return '/sweph'; }
 function requiredSwissEpheFiles(date){
  const year=Number(String(date||'').slice(0,4));
- if(!Number.isInteger(year)||year<600||year>2999)return [];
- const suffix=['06','12','18','24'][Math.floor((year-600)/600)];
+ if(!Number.isInteger(year)||year<0||year>3000)return [];
+ const suffix=['00','06','12','18','24','30'][Math.min(5,Math.floor(year/600))];
  return ['sepl_'+suffix+'.se1','semo_'+suffix+'.se1'];
 }
 function hasSwissEpheFiles(_ephe,date){
@@ -240,7 +241,7 @@ function fail(result, what){
   if(!Array.isArray(result.data) || !Number.isFinite(Number(result.data[0]))) throw new Error(`${what}: Swiss Ephemeris returned invalid data`);
 }
 function calcPlanetSafe(jdEt,id,flags,_fallbackFlags,name,useSwissFiles){
-  if(!useSwissFiles)throw new Error('Swiss .se1 files for civil years 600–2999 are not loaded; no alternate ephemeris fallback is permitted.');
+  if(!useSwissFiles)throw new Error('Swiss .se1 files for civil years 0000–3000 are not loaded; no alternate ephemeris fallback is permitted.');
   const r=swe.calc(jdEt,id,flags);
   fail(r,name);
   if(id!==nodeId&&(Number(r.flag)&C.SEFLG_SWIEPH)!==C.SEFLG_SWIEPH)
@@ -379,7 +380,7 @@ function upgUtcJd(date,time,offsetMinutes){
   // Convert seconds to fractional minutes. Adding the seconds integer
   // directly here shifts Swiss Ephemeris timestamps by up to 59 minutes.
   if(!m)return null; const local=Number(m[1])*60+Number(m[2])+Number(m[3]||0)/60; const utcTotal=local-offsetMinutes;
-  const shift=Math.floor(utcTotal/1440), mins=((utcTotal%1440)+1440)%1440; const base=new Date(Date.UTC(y,mo-1,d)); base.setUTCDate(base.getUTCDate()+shift);
+  const shift=Math.floor(utcTotal/1440), mins=((utcTotal%1440)+1440)%1440; const base=utcDateFromParts(y,mo,d); base.setUTCDate(base.getUTCDate()+shift);
   const yy=base.getUTCFullYear(), mm=base.getUTCMonth()+1, dd=base.getUTCDate(), hh=Math.floor(mins/60), mi=Math.floor(mins%60), sec=(mins-Math.floor(mins))*60;
   const r=swe.utc_to_jd(yy,mm,dd,hh,mi,sec,C.SE_GREG_CAL); return r&&r.data?[r.data[1],r.data[0]]:null;
 }
@@ -470,7 +471,7 @@ function bookUpagrahas(date,time,lat,lon,offsetMinutes,houseSystem='S'){
   const day=birthSeconds>=sunriseSecondsFloat&&birthSeconds<=sunsetSecondsFloat;
   // The weekday for the Hindu day changes at sunrise. A pre-sunrise birth
   // belongs to the previous sunrise-day and its preceding sunset-to-sunrise span.
-  const dt=new Date(Date.UTC(Y,M-1,D));
+  const dt=utcDateFromParts(Y,M,D);
   let wd=dt.getUTCDay();
   if(!day&&birthSeconds<sunriseSecondsFloat)wd=(wd+6)%7;
   const rulers=(day?UPAGRAHA_DAY:UPAGRAHA_NIGHT)[wd];
@@ -542,7 +543,7 @@ function specialLagnaSunriseReference(date,time,lat,lon,offsetMinutes,flags,mosh
   // For a birth before sunrise, Chapter 5's sunrise reference belongs to the
   // previous sunrise, not the sunrise later on the civil birth date.
   if(birthMin<same.sunrise){
-    const prev=new Date(Date.UTC(Y,M-1,D)); prev.setUTCDate(prev.getUTCDate()-1);
+    const prev=utcDateFromParts(Y,M,D); prev.setUTCDate(prev.getUTCDate()-1);
     riseDate=prev.toISOString().slice(0,10);
     rise=upgSolarRiseSet(riseDate,lat,lon,offsetMinutes);
   }
@@ -574,14 +575,14 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const [y,mo,d]=ds.split('-').map(Number);
   // Reject rollover dates (e.g. 2025-02-29 must not silently become March 1).
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
+  if(y<0||y>3000||!Number.isFinite(+civilDate)||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d) throw new Error('Swiss Ephemeris கணக்கீட்டிற்கு Gregorian ஆண்டு 0000–3000 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const offsetMinutes=Number(utcOffsetMinutes);
   if(!Number.isFinite(offsetMinutes) || offsetMinutes < -720 || offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const localTotalSeconds=hh*3600+mm*60+ss;
   const utcTotalSeconds=localTotalSeconds-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalizedSeconds=((utcTotalSeconds%86400)+86400)%86400;
-  const utcBase=new Date(Date.UTC(y,mo-1,d));
+  const utcBase=utcDateFromParts(y,mo,d);
   utcBase.setUTCDate(utcBase.getUTCDate()+dayShift);
   const uy=utcBase.getUTCFullYear(), umo=utcBase.getUTCMonth()+1, ud=utcBase.getUTCDate();
   const uhh=Math.floor(normalizedSeconds/3600), umm=Math.floor(normalizedSeconds%3600/60), uss=normalizedSeconds%60;
@@ -590,7 +591,7 @@ function calculateSwissReady({date,time,lat,lon,height=0,houseSystem,timezone='A
   const ephePath=setEphe();
   if(typeof swe.set_sid_mode==='function' && C.SE_SIDM_LAHIRI!==undefined) swe.set_sid_mode(C.SE_SIDM_LAHIRI, 0, 0);
   const useSwissFiles=hasSwissEpheFiles(ephePath,ds);
-  if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 600–2999 are required. No alternate ephemeris fallback is permitted.');
+  if(!useSwissFiles)throw new Error('Swiss Ephemeris .se1 files covering civil years 0000–3000 are required. No alternate ephemeris fallback is permitted.');
   const flags=C.SEFLG_SWIEPH|C.SEFLG_SIDEREAL|C.SEFLG_SPEED;
   const moshierFlags=0;
   const planets=[];
@@ -689,8 +690,8 @@ export const __test=Object.freeze({houseFromCusps,housePlacementFromCusps,bhavaD
 export async function calculateLahiriContextAt({date,time,utcOffsetMinutes=330}){
   await ensureSwe(date);
   const requestedYear=Number(String(date||'').slice(0,4));
-  if(!Number.isInteger(requestedYear)||requestedYear<600||requestedYear>2999)
-    throw new RangeError('Swiss Ephemeris calendar range is 600–2999.');
+  if(!Number.isInteger(requestedYear)||requestedYear<0||requestedYear>3000)
+    throw new RangeError('Swiss Ephemeris calendar range is 0000–3000.');
   const offset=Number(utcOffsetMinutes);
   if(!Number.isFinite(offset)||offset < -720||offset > 840){
     throw new Error('சூரிய ராசி மானக் கணக்கீட்டிற்கு UTC offset சரியாக இல்லை.');
@@ -732,12 +733,12 @@ export function calculateSunMoonSync({date,time,lat,lon,utcOffsetMinutes=330}){
   if(!Number.isFinite(offsetMinutes)||offsetMinutes < -720||offsetMinutes > 840) throw new Error('UTC offset சரியாக உள்ளிடவும்.');
   const [y,mo,d]=ds.split('-').map(Number);
   const civilDate=new Date(0); civilDate.setUTCFullYear(y,mo-1,d);
-  if(y<600||y>2999||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
-    throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 600–2999 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
+  if(y<0||y>3000||civilDate.getUTCFullYear()!==y||civilDate.getUTCMonth()!==mo-1||civilDate.getUTCDate()!==d)
+    throw new Error('Swiss Ephemeris பஞ்சாங்கக் கணக்கீட்டிற்கு ஆண்டு 0000–3000 வரம்புக்குள் இருக்க வேண்டும்; தேதி சரியாக உள்ளிடவும்.');
   const utcTotalSeconds=hh*3600+mm*60+ss-offsetMinutes*60;
   const dayShift=Math.floor(utcTotalSeconds/86400);
   const normalized=((utcTotalSeconds%86400)+86400)%86400;
-  const utcDate=new Date(Date.UTC(y,mo-1,d));
+  const utcDate=utcDateFromParts(y,mo,d);
   utcDate.setUTCDate(utcDate.getUTCDate()+dayShift);
   const utc=swe.utc_to_jd(utcDate.getUTCFullYear(),utcDate.getUTCMonth()+1,utcDate.getUTCDate(),
     Math.floor(normalized/3600),Math.floor(normalized%3600/60),normalized%60,C.SE_GREG_CAL);
