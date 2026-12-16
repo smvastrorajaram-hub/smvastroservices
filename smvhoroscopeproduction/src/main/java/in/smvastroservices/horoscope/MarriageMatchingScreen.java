@@ -31,6 +31,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.GregorianCalendar;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.UUID;
@@ -574,9 +576,15 @@ final class MarriageMatchingScreen {
         }
         final long startMs;
         try {
-            startMs = java.time.LocalDate.of(year, month, day).atTime(12, 0)
-                    .toInstant(java.time.ZoneOffset.UTC).toEpochMilli();
-        } catch (java.time.DateTimeException error) {
+            GregorianCalendar utc = new GregorianCalendar(TimeZone.getTimeZone("UTC"));
+            utc.setGregorianChange(new Date(Long.MIN_VALUE));
+            utc.setLenient(false);
+            utc.clear();
+            utc.set(Calendar.ERA, year == 0 ? GregorianCalendar.BC : GregorianCalendar.AD);
+            utc.set(Calendar.YEAR, year == 0 ? 1 : year);
+            utc.set(month - 1, day, 12, 0, 0);
+            startMs = utc.getTimeInMillis();
+        } catch (IllegalArgumentException error) {
             throw new IllegalArgumentException(t("தொடக்கத் தேதி சரியில்லை.", "The forecast start date is not valid."));
         }
         long todayMs = localNoonUtc(System.currentTimeMillis());
