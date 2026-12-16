@@ -11,8 +11,8 @@ final class UserMessage {
         }
         String m = all.toString().toLowerCase(java.util.Locale.ROOT);
         if (m.contains("date must") || m.contains("calendar date") || m.contains("date range"))
-            return en ? "Please enter a valid birth date (DD/MM/YYYY, years 600–2999)."
-                    : "சரியான பிறந்த தேதியை உள்ளிடவும் (DD/MM/YYYY, ஆண்டு 600–2999).";
+            return en ? "Please enter a valid birth date (DD/MM/YYYY, years 0000–3000)."
+                    : "சரியான பிறந்த தேதியை உள்ளிடவும் (DD/MM/YYYY, ஆண்டு 0000–3000).";
         if (m.contains("time must") || m.contains("24-hour"))
             return en ? "Please enter a valid birth time (HH:MM:SS)."
                     : "சரியான பிறந்த நேரத்தை உள்ளிடவும் (HH:MM:SS).";
