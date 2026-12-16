@@ -9,7 +9,7 @@ import {calculateAmantaLunarMonth} from './calendar-lunar-month.mjs?v=20261203-m
 import {calculateDhanishtaPanchamiPeriod} from './calendar-dhanishta-panchami.mjs?v=20261203-dhanishta-v1';
 import {isPushkaraNavamsa} from './calendar-muhurta-engine.mjs?v=20261203-muhurtham-event-rules-v2';
 import {calculateLocalGowriNallaNeram} from './calendar-local-gowri-neram.mjs?v=20261203-local-gowri-v1';
-import {formatIsoDateFromDate,utcMillisFromParts,addIsoCalendarDays} from './offline/civil-date.browser.mjs';
+import {isoDateFromDate,utcMillisFromParts,addIsoCalendarDays} from './offline/civil-date.browser.mjs';
 
 const MIN=60000,DAY=86400000;
 const norm=n=>((n%360)+360)%360;
