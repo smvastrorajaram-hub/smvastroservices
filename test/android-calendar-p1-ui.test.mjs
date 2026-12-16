@@ -80,7 +80,7 @@ test('Calendar report timezone drives Today labels and daily prediction date', a
   const activity = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
   assert.match(activity, /formatNow\("yyyy-MM-dd", timezone[.]getText\(\)[.]toString\(\)\)/);
   assert.match(activity, /formatNow\("dd\/MM\/yyyy", zone\)/);
-  assert.match(activity, /formatNow\("hh:mm:ss a", zone\)/);
+  assert.match(activity, /formatNow\("HH:mm:ss", zone\)/);
 });
 
 
