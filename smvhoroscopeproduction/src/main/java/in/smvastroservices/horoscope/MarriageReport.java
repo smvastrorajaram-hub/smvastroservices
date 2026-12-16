@@ -384,13 +384,16 @@ final class MarriageReport {
             String level = y.optString("lvl");
             String label = "hi".equals(level) ? t("அதிக ஆதரவு", "High support")
                     : ("lo".equals(level) ? t("கவனம் தேவை", "Needs care") : t("சமநிலை", "Balanced"));
+            // On the phone screen the Tamil period is written as two fixed lines (start / end) instead of
+            // wrapping at random into three; English short dates and the PDF keep the single-line form.
+            String periodGap = (!en && !pdfLayout) ? " –\n" : " – ";
             rows.add(new String[]{String.valueOf(y.optInt("i") + 1),
-                    shortDate(y.optLong("start")) + " – " + shortDate(y.optLong("end")),
+                    shortDate(y.optLong("start")) + periodGap + shortDate(y.optLong("end")),
                     twoDecimals(y.optDouble("O", 0)), label});
             flags.add("hi".equals(level) ? Boolean.TRUE : ("lo".equals(level) ? Boolean.FALSE : null));
         }
         subTitle(body, t("15 ஆண்டுக் கண்ணோட்டம்", "15-year overview"));
-        table(body, rows, flags, 3);
+        table(body, rows, flags, 3, new int[]{0, 2});
         subTitle(body, t("ஆண்டு வாரிப் பலன்கள்", "Year-by-year readings"));
     }
 
@@ -544,6 +547,22 @@ final class MarriageReport {
     private static final int TABLE_GRID_LINE = Color.parseColor("#D9B26A");
 
     private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn) {
+        table(card, rows, resultFlags, flagColumn, new int[0]);
+    }
+
+    private static boolean contains(int[] values, int wanted) {
+        if (values == null) return false;
+        for (int value : values) if (value == wanted) return true;
+        return false;
+    }
+
+    /**
+     * {@code centeredColumns} are body columns whose text is centred horizontally (short numbers such as the
+     * year number and the score). Every cell is stretched to the full height of its row (MATCH_PARENT), so a
+     * short cell no longer leaves the gold grid colour showing below it and PDF cell borders line up.
+     */
+    private void table(LinearLayout card, List<String[]> rows, List<Boolean> resultFlags, int flagColumn,
+                       int[] centeredColumns) {
         if (rows == null || rows.isEmpty()) return;
         float[] weights = tableWeights(rows.get(0));
         float weightSum = 0f;
@@ -576,14 +595,19 @@ final class MarriageReport {
                         : NativeUi.tableCell(context, values[c], r == 0);
                 // Screen typography is compact and Tamil-safe. PDF styling remains untouched.
                 if (screenGrid) {
-                    cell.setTextSize(r == 0 ? 11.5f : 12f);
-                    cell.setGravity(r == 0 || (resultFlags != null && c == flagColumn)
+                    boolean flagCell = resultFlags != null && c == flagColumn;
+                    boolean narrowGrid = values.length >= 4;
+                    // Header and result words are single long Tamil words (ஆண்டு, மதிப்பெண், பொருத்தமில்லை);
+                    // slightly smaller type and tighter side padding keep them from breaking in the middle.
+                    cell.setTextSize(r == 0 ? (narrowGrid ? 11f : 11.5f) : (flagCell ? 11f : 12f));
+                    cell.setGravity(r == 0 || flagCell || contains(centeredColumns, c)
                             ? Gravity.CENTER : Gravity.CENTER_VERTICAL);
                     cell.setIncludeFontPadding(false);
                     cell.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
                     cell.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
                     cell.setLineSpacing(dp(1), 1.0f);
-                    cell.setPadding(dp(4), dp(6), dp(4), dp(6));
+                    int side = (narrowGrid || flagCell) ? 3 : 4;
+                    cell.setPadding(dp(side), dp(6), dp(side), dp(6));
                 }
                 cell.setMinWidth(0);
                 if (r > 0 && resultFlags != null && c == flagColumn && r < resultFlags.size()) {
@@ -594,8 +618,9 @@ final class MarriageReport {
                     }
                 }
                 float weight = c < weights.length ? weights[c] : 1f;
+                // MATCH_PARENT height: the row is as tall as its tallest cell and every cell fills it.
                 LinearLayout.LayoutParams cellParams = new LinearLayout.LayoutParams(
-                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight);
+                        0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
                 // No per-cell margins: fixed divider views form a continuous shared grid.
                 row.addView(cell, cellParams);
                 if (screenGrid && c < values.length - 1) {
@@ -637,12 +662,12 @@ final class MarriageReport {
             }
             return pdfLayout
                     ? new float[]{0.30f, 0.25f, 0.45f}
-                    : new float[]{0.30f, 0.30f, 0.40f};
+                    : new float[]{0.26f, 0.36f, 0.38f};
         }
         if (columns == 4) {
             return pdfLayout
                     ? new float[]{0.14f, 0.36f, 0.18f, 0.32f}
-                    : new float[]{0.14f, 0.32f, 0.20f, 0.34f};
+                    : new float[]{0.15f, 0.31f, 0.21f, 0.33f};
         }
         if (columns == 2) return new float[]{0.35f, 0.65f};
         float[] equal = new float[Math.max(1, columns)];
