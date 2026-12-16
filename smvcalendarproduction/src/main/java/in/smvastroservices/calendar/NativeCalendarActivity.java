@@ -136,7 +136,7 @@ public final class NativeCalendarActivity extends Activity {
                         return;
                     }
                     runtime = value;
-                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 600–2999");
+                    status.setText("தயார் • இணையமில்லா Swiss Ephemeris • ஆண்டுகள் 0000–3000");
                     refreshCalculateEnabled();
                     loadCatalog();
                     // A saved live-mode session must refresh the date/time to the current moment.
@@ -181,9 +181,9 @@ public final class NativeCalendarActivity extends Activity {
 
         LinearLayout inputs = NativeUi.addSectionCard(page, this, "உள்ளீடுகள் / Inputs");
         String today = formatNow("dd/MM/yyyy", DEFAULT_TIMEZONE);
-        String currentTime = formatNow("hh:mm:ss a", DEFAULT_TIMEZONE).toUpperCase(Locale.US);
+        String currentTime = formatNow("HH:mm:ss", DEFAULT_TIMEZONE);
         date = field(inputs, "தேதி / Date (DD/MM/YYYY)", today);
-        time = field(inputs, "நேரம் / Time (hh:mm:ss AM/PM)", currentTime);
+        time = field(inputs, "நேரம் / Time (HH:MM:SS)", currentTime);
         date.setInputType(InputType.TYPE_CLASS_NUMBER);
         time.setInputType(InputType.TYPE_CLASS_DATETIME | InputType.TYPE_DATETIME_VARIATION_TIME);
         NativeInputParser.attachDateMask(date);
@@ -300,7 +300,7 @@ public final class NativeCalendarActivity extends Activity {
     private void goLive() {
         String zoneId = timezone == null ? DEFAULT_TIMEZONE : timezone.getText().toString().trim();
         date.setText(formatNow("dd/MM/yyyy", zoneId));
-        time.setText(formatNow("hh:mm:ss a", zoneId).toUpperCase(Locale.US));
+        time.setText(formatNow("HH:mm:ss", zoneId));
         liveMode = true;
         autoJanma = true;
         useSunrise = false;
@@ -616,7 +616,7 @@ public final class NativeCalendarActivity extends Activity {
         if (liveMode) {
             suppressLiveInputWatcher = true;
             date.setText(formatNow("dd/MM/yyyy", zone));
-            time.setText(formatNow("hh:mm:ss a", zone).toUpperCase(Locale.US));
+            time.setText(formatNow("HH:mm:ss", zone));
             suppressLiveInputWatcher = false;
         }
         refreshCalculateEnabled();
