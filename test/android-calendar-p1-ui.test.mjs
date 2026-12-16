@@ -62,10 +62,10 @@ test('Calendar Hora and Saturn tables fit the mobile screen while other dense ta
 
 test('Calendar month cells remain compact and readable on mobile', async () => {
   const month = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/CalendarMonthView.java');
-  assert.match(month, /box[.]setMinimumHeight\(dp\(64\)\)/);
-  assert.match(month, /ev[.]setTextSize\(9\)/);
-  assert.match(month, /ev[.]setMaxLines\(1\)/);
-  assert.match(month, /accessibilityLabel[.]append\(", "/);
+  assert.match(month, /box\.setMinimumHeight\(dp\(68\)\)/);
+  assert.match(month, /ev\.setTextSize\(9\)/);
+  assert.match(month, /ev\.setMaxLines\(1\)/);
+  assert.match(month, /accessibilityLabel\.append\(", "/);
 });
 
 test('Calendar permits only secure place search networking and supports Android Force Dark', async () => {
@@ -84,14 +84,16 @@ test('Calendar report timezone drives Today labels and daily prediction date', a
 });
 
 
-test('Calendar removes section outer cards and uses the full mobile width', async () => {
+test('Calendar uses the current page spacing and Panchangam Almanac section-card design', async () => {
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
-  assert.match(ui, /PAGE_PAD_DP = 6/);
-  assert.match(ui, /dp\(page, PAGE_PAD_DP\), dp\(page, 8\), dp\(page, PAGE_PAD_DP\)/);
+  assert.match(ui, /PAGE_PAD_DP = 10/);
+  assert.match(ui, /page\.setPadding\(dp\(page, PAGE_PAD_DP\), dp\(page, 8\), dp\(page, PAGE_PAD_DP\), dp\(page, 20\)\)/);
   const sections = ui.slice(ui.indexOf('public static LinearLayout addSectionCard'), ui.indexOf('public static TextView tableCell'));
-  assert.match(sections, /card[.]setBackgroundColor\(Color[.]TRANSPARENT\)/);
-  assert.match(sections, /card[.]setPadding\(dp\(context, 2\)/);
-  assert.doesNotMatch(sections, /setStroke/);
+  assert.match(sections, /card\.setPadding\(dp\(context, 14\), dp\(context, 14\), dp\(context, 14\), dp\(context, 14\)\)/);
+  assert.match(sections, /bg\.setColor\(CARD_FILL\)/);
+  assert.match(sections, /bg\.setCornerRadius\(dp\(context, CARD_RADIUS_DP\)\)/);
+  assert.match(sections, /bg\.setStroke\(dp\(context, CARD_STROKE_DP\), CARD_STROKE\)/);
+  assert.match(sections, /card\.setElevation\(dp\(context, 2\)\)/);
 });
 
 test('Calendar bride and groom Rasi, Lagna and Nakshatra selectors show full names in compact dropdowns', async () => {
@@ -126,7 +128,7 @@ test('Calendar chart directions stay in one three-column row with each bilingual
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleEast'));
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleSouth'));
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleNorth'));
-  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
+  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow(settingsCard)'),
     activity.indexOf('monthCard = NativeUi.addSectionCard'));
   assert.equal(styleRow.split('choice(styleRow').length - 1, 3);
   const compact = ui.slice(ui.indexOf('public static void styleCompactChoice'), ui.indexOf('/** Small outlined action button'));
@@ -306,7 +308,7 @@ test('Calendar chart-style buttons keep one three-column row with two-line Tamil
   assert.ok(activity.includes('styleEast = choice(styleRow, "கிழக்கு\\nEast"'));
   assert.ok(activity.includes('styleSouth = choice(styleRow, "தெற்கு\\nSouth"'));
   assert.ok(activity.includes('styleNorth = choice(styleRow, "வடக்கு\\nNorth"'));
-  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow()'),
+  const styleRow = activity.slice(activity.indexOf('LinearLayout styleRow = choiceRow(settingsCard)'),
     activity.indexOf('monthCard = NativeUi.addSectionCard'));
   assert.equal(styleRow.split('choice(styleRow').length - 1, 3);
   assert.ok(activity.includes('NativeUi.styleCompactChoice(styleSouth'));
@@ -320,14 +322,16 @@ test('Calendar chart-style buttons keep one three-column row with two-line Tamil
   assert.ok(compact.includes('button.setMinimumWidth(0)'));
 });
 
-test('Calendar header shows only a centred SMV CALENDAR title', async () => {
+test('Calendar header shows only a centred SMV CALENDAR title with a live date line', async () => {
   const ui = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
-  const header = ui.slice(ui.indexOf('public static void addHeader'), ui.indexOf('public static void styleLabel'));
-  assert.match(header, /heading[.]setText\(title\)/);
-  assert.match(header, /heading[.]setGravity\(Gravity[.]CENTER\)/);
-  assert.match(header, /heading[.]setTextAlignment\(View[.]TEXT_ALIGNMENT_CENTER\)/);
-  assert.match(header, /ViewGroup[.]LayoutParams[.]MATCH_PARENT/);
-  assert.doesNotMatch(header, /BRAND_TEXT|TextView brand|TextView detail|setText\(subtitle\)|பஞ்சாங்கம்|Offline கணக்கீடு/);
+  const header = ui.slice(ui.indexOf('public static TextView addHeader'), ui.indexOf('public static void styleLabel'));
+  assert.match(header, /heading\.setText\(title\)/);
+  assert.match(header, /heading\.setGravity\(Gravity\.CENTER\)/);
+  assert.match(header, /heading\.setTextAlignment\(View\.TEXT_ALIGNMENT_CENTER\)/);
+  assert.match(header, /ViewGroup\.LayoutParams\.MATCH_PARENT/);
+  assert.match(header, /line\.setText\(subtitle == null \? "" : subtitle\)/);
+  assert.match(header, /return line/);
+  assert.doesNotMatch(header, /BRAND_TEXT|TextView brand|TextView detail|பஞ்சாங்கம்|Offline கணக்கீடு/);
 });
 
 test('Calendar Today button has enough row and bottom spacing so its full pill remains visible', async () => {

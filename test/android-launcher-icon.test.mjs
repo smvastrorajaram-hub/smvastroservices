@@ -84,7 +84,13 @@ test('the five non-ASTRO apps use five different native UI designs (colors, shap
   for (const { module, pkg } of designed) {
     const ui = read(module + '/src/main/java/' + pkg + '/NativeUi.java');
     for (const method of ['stylePage', 'addHeader', 'styleLabel', 'styleField', 'styleButton', 'styleStatus', 'styleOutput', 'styleCard', 'addGap']) {
-      assert.ok(ui.includes('public static void ' + method + '('), module + ' ' + method);
+      // Calendar's header returns its live hero TextView so the activity can update
+      // the Tamil weekday/month/date without rebuilding the header.
+      if (module === 'smvcalendarproduction' && method === 'addHeader') {
+        assert.match(ui, /public static TextView addHeader\(/, module + ' addHeader');
+      } else {
+        assert.ok(ui.includes('public static void ' + method + '('), module + ' ' + method);
+      }
     }
     for (const name of constants) {
       const match = ui.match(new RegExp(name + ' = (?:Color\\.parseColor\\()?"([^"]+)"'));

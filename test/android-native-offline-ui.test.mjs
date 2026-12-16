@@ -256,10 +256,18 @@ test('native Antaram table is horizontally centred within its full-width viewpor
   assert.match(report, /private void table\(LinearLayout card, List<String\[\]> rows\)/);
 });
 
-test('native Calendar uses the current native bilingual header and live local date/time fields', async () => {
+test('native Calendar uses the current SMV CALENDAR hero header and live local date/time fields', async () => {
   const calendar = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeCalendarActivity.java');
-  assert.match(calendar, /NativeUi\.addHeader\(page, this, "SMV CALENDAR"/);
-  assert.match(calendar, /தமிழ் பஞ்சாங்கம் & நாட்காட்டி/);
+  const nativeUi = await read('smvcalendarproduction/src/main/java/in/smvastroservices/calendar/NativeUi.java');
+
+  // The current native Calendar design uses the short SMV CALENDAR header.
+  // Its live hero line supplies Tamil weekday/month/date instead of the old static tagline.
+  assert.match(calendar, /heroLine = NativeUi\.addHeader\(page, this, "SMV CALENDAR", ""\)/);
+  assert.match(calendar, /private static final String\[\] WEEKDAY_TA = \{"ஞாயிறு", "திங்கள்", "செவ்வாய்", "புதன்", "வியாழன்", "வெள்ளி", "சனி"\}/);
+  assert.match(calendar, /private static final String\[\] MONTH_TA = \{"ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்"/);
+  assert.match(calendar, /heroLine\.setText\(WEEKDAY_TA\[c\.get\(Calendar\.DAY_OF_WEEK\) - 1\]/);
+  assert.match(nativeUi, /public static TextView addHeader\(LinearLayout page, Context context, String title, String subtitle\)/);
+
   assert.match(calendar, /selectedIso = formatNow\("yyyy-MM-dd", DEFAULT_TIMEZONE\)/);
   assert.match(calendar, /String today = formatNow\("dd\/MM\/yyyy", DEFAULT_TIMEZONE\)/);
   assert.match(calendar, /String currentTime = formatNow\("HH:mm:ss", DEFAULT_TIMEZONE\)/);
