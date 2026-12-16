@@ -13,17 +13,12 @@ export function parseCalendarDate(value){
  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
 export function formatCalendarTime(value){
- const match=String(value||'').match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
- if(!match)return '06:00:00 AM';
- const hour=Number(match[1]),suffix=hour>=12?'PM':'AM',twelve=hour%12||12;
- return String(twelve).padStart(2,'0')+':'+match[2]+':'+(match[3]||'00')+' '+suffix;
+ const match=String(value||'').match(/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/);
+ return match?match[1]+':'+match[2]+':'+(match[3]||'00'):'06:00:00';
 }
 export function parseCalendarTime(value){
- const match=String(value||'').trim().match(/^(0[1-9]|1[0-2]):([0-5]\d):([0-5]\d)\s*(AM|PM)$/i);
- if(!match)return null;
- let hour=Number(match[1])%12;
- if(match[4].toUpperCase()==='PM')hour+=12;
- return String(hour).padStart(2,'0')+':'+match[2]+':'+match[3];
+ const match=String(value||'').trim().match(/^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/);
+ return match?match[1]+':'+match[2]+':'+match[3]:null;
 }
 
 export function maskCalendarDate(value){
